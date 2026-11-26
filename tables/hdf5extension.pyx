@@ -2090,8 +2090,10 @@ cdef class Array(Leaf):
 
     # Get the dataspace handle
     space_id = H5Dget_space(self.dataset_id)
-    # Create a memory dataspace handle
-    size = nparr.size
+    # Create a memory dataspace handle.  Both the dataspaces and the point
+    # count are in dataset elements, and a multidimensional atom holds more
+    # than one NumPy item per element.
+    size = len(coords)
     mem_space_id = H5Screate_simple(1, &size, NULL)
 
     # Select the dataspace to be read
@@ -2192,8 +2194,10 @@ cdef class Array(Leaf):
 
     # Get the dataspace handle
     space_id = H5Dget_space(self.dataset_id)
-    # Create a memory dataspace handle
-    size = nparr.size
+    # Create a memory dataspace handle.  The dataspace is in dataset
+    # elements, and a multidimensional atom holds more than one NumPy item
+    # per element.
+    size = nparr.nbytes // self.atom.dtype.itemsize
     mem_space_id = H5Screate_simple(1, &size, NULL)
 
     # Select the dataspace to be read
@@ -2292,8 +2296,10 @@ cdef class Array(Leaf):
       raise ValueError("Cannot write reference types yet")
     # Get the dataspace handle
     space_id = H5Dget_space(self.dataset_id)
-    # Create a memory dataspace handle
-    size = nparr.size
+    # Create a memory dataspace handle.  Both the dataspaces and the point
+    # count are in dataset elements, and a multidimensional atom holds more
+    # than one NumPy item per element.
+    size = len(coords)
     mem_space_id = H5Screate_simple(1, &size, NULL)
 
     # Select the dataspace to be written
@@ -2335,8 +2341,10 @@ cdef class Array(Leaf):
       raise ValueError("Cannot write reference types yet")
     # Get the dataspace handle
     space_id = H5Dget_space(self.dataset_id)
-    # Create a memory dataspace handle
-    size = nparr.size
+    # Create a memory dataspace handle.  The dataspace is in dataset
+    # elements, and a multidimensional atom holds more than one NumPy item
+    # per element.
+    size = nparr.nbytes // self.atom.dtype.itemsize
     mem_space_id = H5Screate_simple(1, &size, NULL)
 
     # Select the dataspace to be written

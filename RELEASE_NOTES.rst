@@ -40,6 +40,15 @@ Breaking changes
 Security fixes
 --------------
 
+* Fix heap buffer overflow in point and fancy selections of an Array,
+  CArray or EArray with a multidimensional atom.  The memory dataspace and
+  the selected point count were taken from the number of NumPy items in the
+  buffer instead of the number of dataset elements, so one selected point
+  of an ``Int32Atom((2, 3))`` array asked HDF5 for six points and six
+  elements: ``H5Sselect_elements`` read past the coordinates array and
+  ``H5Dread`` wrote six elements into a buffer sized for one.  Such
+  selections now transfer the right number of elements (fancy selections
+  previously failed with a dataspace mismatch).
 * Fix heap buffer over-read appending to a VLArray whose ``PSEUDOATOM``
   attribute does not match its stored datatype.  The pseudo-atom
   (``vlstring``, ``vlunicode`` or ``object``) was taken from the file without
