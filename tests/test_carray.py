@@ -2974,6 +2974,44 @@ class MDAtomTestCase(common.TempFileMixin, common.PyTablesTestCase):
             print("Second row-->", ca[:, :, 1, ...])
         self.assertTrue(common.allequal(ca[:, :, 1, ...], a[:, :, 1, ...]))
 
+    def test04a_point_selection(self):
+        """Point-select rows of a (unidimensional) CArray with a MD atom."""
+
+        a = np.arange(4 * 2 * 3, dtype="i4").reshape((4, 2, 3))
+        ca = self.h5file.create_carray(
+            "/", "test", atom=tb.Int32Atom((2, 3)), shape=(4,)
+        )
+        ca[:] = a
+        if self.reopen:
+            self._reopen("a")
+            ca = self.h5file.root.test
+
+        # A selected point is a whole atom, not one of its items.
+        self.assertTrue(common.allequal(ca[[0, 2]], a[[0, 2]]))
+        key = np.array([True, False, True, False])
+        self.assertTrue(common.allequal(ca[key], a[[0, 2]]))
+
+        ca[[1]] = np.full((1, 2, 3), 7, "i4")
+        self.assertTrue(common.allequal(ca[1], np.full((2, 3), 7, "i4")))
+
+    def test04b_fancy_selection(self):
+        """Fancy-select rows of a (multidimensional) CArray with a MD atom."""
+
+        a = np.arange(4 * 5 * 2 * 3, dtype="i4").reshape((4, 5, 2, 3))
+        ca = self.h5file.create_carray(
+            "/", "test", atom=tb.Int32Atom((2, 3)), shape=(4, 5)
+        )
+        ca[:] = a
+        if self.reopen:
+            self._reopen("a")
+            ca = self.h5file.root.test
+
+        self.assertTrue(common.allequal(ca[1, [1, 2]], a[1, [1, 2]]))
+
+        ca[2, [0, 4]] = np.full((2, 2, 3), 5, "i4")
+        self.assertTrue(common.allequal(ca[2, 0], np.full((2, 3), 5, "i4")))
+        self.assertTrue(common.allequal(ca[2, 4], np.full((2, 3), 5, "i4")))
+
 
 class MDAtomNoReopen(MDAtomTestCase):
     reopen = False
