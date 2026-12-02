@@ -14,6 +14,7 @@ import hashlib
 import tempfile
 import warnings
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 
@@ -101,6 +102,18 @@ class CreateTestCase(common.TempFileMixin, common.PyTablesTestCase):
         self.group = self.h5file.create_group(
             self.root, "agroup", "Group title"
         )
+
+    def test_node_finalizer_when_file_node_manager_is_unavailable(self):
+        manager = self.h5file._node_manager
+        del self.h5file._node_manager
+        try:
+            for node in (self.group, self.table):
+                with self.subTest(node=type(node).__name__):
+                    with patch.object(node, "_f_close") as close:
+                        node.__del__()
+                    close.assert_not_called()
+        finally:
+            self.h5file._node_manager = manager
 
     def test00_isClass(self):
         """Testing table creation."""
