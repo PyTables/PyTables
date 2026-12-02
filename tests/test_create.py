@@ -93,7 +93,6 @@ class CreateTestCase(common.TempFileMixin, common.PyTablesTestCase):
         self.table = self.h5file.create_table(
             self.root, "atable", Record, "Table title"
         )
-
         # Create an array object
         self.array = self.h5file.create_array(
             self.root, "anarray", [1], "Array title"
@@ -105,9 +104,12 @@ class CreateTestCase(common.TempFileMixin, common.PyTablesTestCase):
 
     def test_zero_length_table_field_is_rejected(self):
         data = np.empty(1, dtype=[("empty", "f8", (0,)), ("values", "f8", (4,))])
-        with self.assertRaisesRegex(ValueError, "empty.*zero-length"):
-            self.h5file.create_table("/", "unsupported", data)
-        self.assertNotIn("/unsupported", self.h5file)
+        nested = {"nested": {"empty": tb.Float64Col(shape=(2, 0))}}
+        for description in (data, nested):
+            with self.subTest(description=description):
+                with self.assertRaisesRegex(ValueError, "empty.*zero-length"):
+                    self.h5file.create_table("/", "unsupported", description)
+                self.assertNotIn("/unsupported", self.h5file)
 
     def test00_isClass(self):
         """Testing table creation."""
