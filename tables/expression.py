@@ -653,9 +653,9 @@ value of dimensions that are orthogonal (and preferably close) to the
         There is one exception to this rule though: when the dimensions
         orthogonal to the main dimension of the expression are consistent, but
         the main dimension itself differs among the inputs, then the shortest
-        one is chosen for doing the computations. In a vector expression with
-        a longer on-disk input, in-memory length-one operands are broadcast as
-        scalars. This avoids expanding very large on-disk arrays.
+        one is chosen for doing the computations to avoid expanding very large
+        on-disk arrays. In a vector expression with a longer on-disk input,
+        in-memory length-one operands are broadcast as scalars.
 
         Also, the regular Numexpr casting rules (which are similar to those of
         NumPy, although you should check the Numexpr manual for the exceptions)
