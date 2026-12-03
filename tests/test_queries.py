@@ -675,6 +675,31 @@ _gvar = None
 """Use this when a global variable is needed."""
 
 
+class QueryLimitTestCase(common.TempFileMixin, common.PyTablesTestCase):
+    def test_read_limit(self):
+        data = np.zeros(20, dtype=[("value", "i4")])
+        data["value"] = np.arange(20)
+        condition = "value % 2 == 0"
+        for indexed in (False, True):
+            with self.subTest(indexed=indexed):
+                table = self.h5file.create_table("/", f"case_{indexed}", obj=data)
+                if indexed:
+                    table.cols.value.create_index()
+                np.testing.assert_array_equal(
+                    table.get_where_list("value >= 3", limit=3), [3, 4, 5]
+                )
+                np.testing.assert_array_equal(
+                    table.read_where(condition, limit=2, start=2, field="value"),
+                    [2, 4],
+                )
+                np.testing.assert_array_equal(
+                    table.get_where_list("value >= 3"), np.arange(3, 20)
+                )
+                self.assertEqual(table.get_where_list(condition, limit=0).size, 0)
+                with self.assertRaisesRegex(ValueError, "limit"):
+                    table.read_where(condition, limit=-1)
+
+
 class ScalarTableUsageTestCase(ScalarTableMixin, BaseTableUsageTestCase):
     """Test case for query usage on scalar tables.
 
@@ -1400,6 +1425,7 @@ def suite():
                     suite_ = common.make_suite(class_, prefix=autoprefix)
                     testSuite.addTest(suite_)
         # Tests on query usage.
+        testSuite.addTest(common.make_suite(QueryLimitTestCase))
         testSuite.addTest(common.make_suite(ScalarTableUsageTestCase))
         testSuite.addTest(common.make_suite(MDTableUsageTestCase))
         testSuite.addTest(common.make_suite(IndexedTableUsage1))
