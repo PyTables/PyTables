@@ -398,6 +398,11 @@ class ExternalLink(linkextension.ExternalLink, Link):
         function (except filename, of course) so as to open the referenced
         external file.
 
+        The external filename is stored in the file containing the link, so
+        it is not trusted.  A link whose filename resolves outside the
+        directory of that file raises a :exc:`ValueError`, unless the file
+        was opened with ``allow_external_links=True``.
+
         Examples
         --------
         ::
@@ -415,10 +420,24 @@ class ExternalLink(linkextension.ExternalLink, Link):
         """
         filename, target = self._get_filename_node()
 
-        if not Path(filename).is_absolute():
-            # Resolve the external link with respect to this
-            # file's directory.  See #306.
-            filename = str(Path(self._v_file.filename).parent / filename)
+        # The external filename is stored in this file, so resolve it with
+        # respect to this file's directory (see #306) and do not let a
+        # crafted file read HDF5 files outside that directory.
+        base = Path(self._v_file.filename).resolve().parent
+        if Path(filename).is_absolute():
+            resolved = Path(filename).resolve()
+        else:
+            resolved = (base / filename).resolve()
+        if (
+            not self._v_file.params.get("ALLOW_EXTERNAL_LINKS", False)
+            and base not in resolved.parents
+        ):
+            raise ValueError(
+                f"external link target {str(resolved)!r} is outside the "
+                f"directory {str(base)!r} of the file containing the link; "
+                "open that file with allow_external_links=True to allow it"
+            )
+        filename = str(resolved)
 
         # The link target comes from this file, so do not open it with
         # unpickling enabled when this file has it disabled.
