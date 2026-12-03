@@ -245,6 +245,18 @@ class Expr:
         # Compile the expression
         self._compiled_expr = ne.necompiler.NumExpr(expr, signature, **kwargs)
 
+        # In a vector expression, an in-memory length-one operand is a
+        # broadcast factor for a longer streamed input. Keep on-disk singleton
+        # operands subject to the ordinary shortest-main-dimension rule.
+        if all(len(value.shape) <= 1 for value in values) and any(
+            isinstance(value, (tb.Leaf, tb.Column)) and value.shape[0] > 1
+            for value in values
+            if len(value.shape) == 1
+        ):
+            for index, value in enumerate(values):
+                if isinstance(value, np.ndarray) and value.shape == (1,):
+                    values[index] = value.reshape(())
+
         # Guess the shape for the outcome and the maindim of inputs
         self.shape, self.maindim = self._guess_shape()
 
@@ -641,9 +653,9 @@ value of dimensions that are orthogonal (and preferably close) to the
         There is one exception to this rule though: when the dimensions
         orthogonal to the main dimension of the expression are consistent, but
         the main dimension itself differs among the inputs, then the shortest
-        one is chosen for doing the computations.  This is so because trying to
-        expand very large on-disk arrays could be too expensive or simply not
-        possible.
+        one is chosen for doing the computations. In a vector expression with
+        a longer on-disk input, in-memory length-one operands are broadcast as
+        scalars. This avoids expanding very large on-disk arrays.
 
         Also, the regular Numexpr casting rules (which are similar to those of
         NumPy, although you should check the Numexpr manual for the exceptions)
