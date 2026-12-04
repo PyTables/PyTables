@@ -60,6 +60,14 @@ Security fixes
   them; they are now kept out of the instance dictionary when read too, and
   stay listed by ``_f_list()`` and readable as ``attrs[name]``.
 
+* Fix out-of-bounds read in :meth:`Table.modify_coordinates` (also reached
+  through ``table[coords] = rows``) when ``rows`` holds fewer records than
+  there are coordinates.  The guard measured ``len(rows)``, which counts
+  bytes for the raw buffer that :meth:`Table.append` accepts and fields for
+  a single row, so the update wrote one record per coordinate out of a
+  shorter buffer and stored the trailing heap memory in the file (a
+  segmentation fault for a large enough selection).  The record count is now
+  taken after the conversion to a record array.
 * Fix heap buffer overflow in point and fancy selections of an Array,
   CArray or EArray with a multidimensional atom.  The memory dataspace and
   the selected point count were taken from the number of NumPy items in the
