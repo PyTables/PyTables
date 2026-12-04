@@ -277,8 +277,14 @@ class Group(hdf5extension.Group, Node):
     def __del__(self) -> None:
         if (
             self._v_isopen
-            and self._v_pathname in self._v_file._node_manager.registry
             and "_v_children" in self.__dict__
+            and (
+                manager := getattr(
+                    getattr(self, "_v_file", None), "_node_manager", None
+                )
+            )
+            is not None
+            and self._v_pathname in manager.registry
         ):
             # The group is going to be killed.  Rebuild weak references
             # (that Python cancelled just before calling this method) so
