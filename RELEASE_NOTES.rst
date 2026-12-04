@@ -188,6 +188,15 @@ Security fixes
   unpickling disabled could still have pickles loaded from a second file it
   links to.  The linked file now inherits the disabled policy unless
   ``allow_pickle`` is passed explicitly to the link call.
+* Fix temporary file hijacking while optimizing an index.
+  ``Index.create_temp`` used ``tempfile.mkstemp`` only to pick a name, closed
+  the descriptor and reopened the same path through HDF5, so another local
+  user with write access to ``tmp_dir`` (by default the directory of the file
+  holding the table) could swap the name for a symbolic link between the two
+  steps and have the index temporaries truncate and overwrite any file the
+  process can write.  The temporary file is now created inside a private
+  directory of its own, which also keeps the column values it holds
+  unreadable by other users.
 * Do not use plain eval in PyTables utilities (fixes security issues
   GHSA-54cf-28h8-9p23_ and GHSA-6mmx-p77c-4hmr_).
 * Fix NULL-pointer dereference when opening a malformed HDF5 root attribute
