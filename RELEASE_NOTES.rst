@@ -192,6 +192,11 @@ Security fixes
 Bugs fixed
 ----------
 
+* Read full-width 16-, 32- and 64-bit HDF5 bitfield arrays as unsigned
+  integers, preserving their width and byte order. One-byte bitfields
+  still map to booleans, and wider bitfields with custom precision or
+  offsets remain unsupported (:issue:`1433`).
+
 * Give :class:`Array`, :class:`CArray` and :class:`EArray` independent row
   iterators, so nested and interleaved iteration does not share a cursor
   or read buffer (:issue:`293`).
