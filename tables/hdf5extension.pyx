@@ -143,6 +143,8 @@ from .definitions cimport (
     H5Tclose,
     H5Tis_variable_str,
     H5Tget_sign,
+    H5Tget_precision,
+    H5Tget_offset,
     H5Adelete,
     H5T_BITFIELD,
     H5T_ARRAY,
@@ -180,6 +182,7 @@ from .definitions cimport (
     H5ARRAYget_ndims,
     H5ARRAYget_info,
     BYTEORDER_SIZE,
+    set_order,
     set_cache_size,
     get_objinfo,
     get_linkinfo,
@@ -1864,7 +1867,21 @@ cdef class Array(Leaf):
         f"Array ``{self.name}`` has an unsupported variable-length datatype"
       )
     # Get the atom for this type
-    atom = atom_from_hdf5_type(self.type_id)
+    class_id = H5Tget_class(self.type_id)
+    if (
+        class_id == H5T_BITFIELD
+        and H5Tget_size(self.type_id) in (1, 2, 4, 8)
+        and H5Tget_precision(self.type_id) == 8 * H5Tget_size(self.type_id)
+        and H5Tget_offset(self.type_id) == 0
+    ):
+      # Keep the bitfield memory type for HDF5 conversion, but expose its
+      # full width as an unsigned NumPy value.  Booleans use one-bit
+      # precision and follow the existing atom conversion below.
+      atom = Atom.from_kind("uint", H5Tget_size(self.type_id))
+      if set_order(self.type_id, sys.byteorder.encode("ascii")) < 0:
+        raise HDF5ExtError("Unable to set native bitfield byte order.")
+    else:
+      atom = atom_from_hdf5_type(self.type_id)
 
     # Get the rank for this array object
     if H5ARRAYget_ndims(self.dataset_id, &self.rank) < 0:

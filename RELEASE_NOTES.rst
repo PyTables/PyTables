@@ -27,6 +27,15 @@ Changes from 3.11.1 to 3.12.0
 Breaking changes
 ----------------
 
+* Full-width, 8-bit HDF5 bitfield arrays now read as ``uint8`` instead of
+  ``bool``, preserving values other than zero and one (:issue:`1433`).
+  This also affects boolean :class:`Array`, :class:`CArray` and
+  :class:`EArray` datasets written by earlier PyTables versions, which
+  used full 8-bit precision. Their zero/one values are unchanged; callers
+  requiring a boolean dtype can convert the result with ``astype(bool)``.
+  Newly written boolean datasets use the documented one-bit precision
+  and continue to read as ``bool``.
+
 * The ``tests`` folders have been moved outside the ``tables`` package
   to make it lighter once installed.
 
@@ -199,6 +208,11 @@ Security fixes
 
 Bugs fixed
 ----------
+
+* Read full-width 8-, 16-, 32- and 64-bit HDF5 bitfield arrays as unsigned
+  integers, preserving their width and byte order. One-bit precision
+  bitfields still map to booleans, and wider bitfields with custom
+  precision or offsets remain unsupported (:issue:`1433`).
 
 * Give :class:`Array`, :class:`CArray` and :class:`EArray` independent row
   iterators, so nested and interleaved iteration does not share a cursor
