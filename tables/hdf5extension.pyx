@@ -1870,13 +1870,13 @@ cdef class Array(Leaf):
     class_id = H5Tget_class(self.type_id)
     if (
         class_id == H5T_BITFIELD
-        and H5Tget_size(self.type_id) in (2, 4, 8)
+        and H5Tget_size(self.type_id) in (1, 2, 4, 8)
         and H5Tget_precision(self.type_id) == 8 * H5Tget_size(self.type_id)
         and H5Tget_offset(self.type_id) == 0
     ):
       # Keep the bitfield memory type for HDF5 conversion, but expose its
-      # full width as an unsigned NumPy value.  One-byte bitfields retain
-      # their existing interpretation as PyTables booleans.
+      # full width as an unsigned NumPy value.  Booleans use one-bit
+      # precision and follow the existing atom conversion below.
       atom = Atom.from_kind("uint", H5Tget_size(self.type_id))
       if set_order(self.type_id, sys.byteorder.encode("ascii")) < 0:
         raise HDF5ExtError("Unable to set native bitfield byte order.")

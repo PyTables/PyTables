@@ -17,7 +17,7 @@ def main():
     native = "LE" if sys.byteorder == "little" else "BE"
 
     with h5py.File(args.output, "w") as file:
-        for bits in (16, 32, 64):
+        for bits in (8, 16, 32, 64):
             values = np.array(
                 [0, 1, 2, 128, 1 << (bits - 1), (1 << bits) - 1],
                 dtype=f"u{bits // 8}",
