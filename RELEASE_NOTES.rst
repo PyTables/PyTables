@@ -94,6 +94,14 @@ Security fixes
   crafted file could use a name such as ``../x`` or an absolute path to write
   outside that directory.  A stored name that is not a plain file name is
   now rejected with a ``ValueError``.
+* Fix path traversal in :class:`ExternalLink` dereferencing.  The linked
+  filename is stored in the HDF5 file that contains the link, so a crafted
+  file could use a name such as ``../private/secret.h5`` or an absolute path
+  to read HDF5 files outside its directory.  The filename is now resolved
+  (following symlinks) and a target outside the directory of the file
+  containing the link is rejected with a ``ValueError``.  Files that need
+  such links can be opened with ``allow_external_links=True``; see
+  :data:`parameters.ALLOW_EXTERNAL_LINKS`.
 * Fix heap buffer overflow reading a single-column compound datatype with
   trailing padding.  ``Description.__init__`` only rebuilt the offset-aware
   NumPy dtype (keeping the on-disk itemsize that carries the padding) when the
