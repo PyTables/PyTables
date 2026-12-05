@@ -143,6 +143,8 @@ from .definitions cimport (
     H5Tclose,
     H5Tis_variable_str,
     H5Tget_sign,
+    H5Tget_precision,
+    H5Tget_offset,
     H5Adelete,
     H5T_BITFIELD,
     H5T_ARRAY,
@@ -180,6 +182,7 @@ from .definitions cimport (
     H5ARRAYget_ndims,
     H5ARRAYget_info,
     BYTEORDER_SIZE,
+    set_order,
     set_cache_size,
     get_objinfo,
     get_linkinfo,
@@ -1658,6 +1661,8 @@ cdef class Array(Leaf):
 
   def _create_array(self, ndarray nparr, object title, object atom):
     cdef void *rbuf
+    cdef void *fill_data = NULL
+    cdef ndarray dflts
     cdef bytes complib, version, class_
     cdef object dtype_, atom_, shape
     cdef ndarray dims
@@ -1687,6 +1692,17 @@ cdef class Array(Leaf):
     self.rank = len(shape)
     self.dims = npy_malloc_dims(self.rank, <npy_intp *>PyArray_DATA(dims))
     rbuf = _array_data(nparr)
+    if rbuf == NULL and nparr.size:
+      # A zero-stride array represents one repeated value. Keep it compact
+      # by letting HDF5 fill the dataset instead of expanding the buffer.
+      if atom_.shape:
+        # The HDF5 array datatype needs a complete atom, not one scalar.
+        dflts = np.empty(atom_.shape, dtype=nparr.dtype)
+        dflts[...] = nparr.flat[0]
+        fill_data = PyArray_DATA(dflts)
+      else:
+        fill_data = PyArray_DATA(nparr)
+        atom_.dflt = nparr.flat[0]
 
     # Blosc2 optimized operations cannot be used (no chunking nor filters).
     self.blosc2_support_read = False
@@ -1698,7 +1714,8 @@ cdef class Array(Leaf):
     class_ = self._c_classid.encode("utf-8")
     self.dataset_id = H5ARRAYmake(self.parent_id, encoded_name, version,
                                   self.rank, self.dims,
-                                  self.extdim, self.disk_type_id, NULL, NULL,
+                                  self.extdim, self.disk_type_id, NULL,
+                                  fill_data,
                                   self.filters.complevel, complib,
                                   self.filters.shuffle_bitshuffle,
                                   self.filters.fletcher32,
@@ -1754,18 +1771,25 @@ cdef class Array(Leaf):
     version = self._v_version.encode("utf-8")
     class_ = self._c_classid.encode("utf-8")
 
-    # Get the fill values
-    if isinstance(atom.dflt, np.ndarray) or atom.dflt:
-      dflts = np.array(atom.dflt, dtype=atom.dtype)
-      fill_data = PyArray_DATA(dflts)
-    else:
-      dflts = np.zeros((), dtype=atom.dtype)
-      fill_data = NULL
+    # Allocate one atom, then assign its default without repeating its shape.
+    dflts = np.zeros((), dtype=atom.dtype)
+    dflts[...] = atom.dflt
     if atom.shape == ():
       # The default is preferred as a scalar value instead of 0-dim array
       atom.dflt = dflts[()]
     else:
       atom.dflt = dflts
+
+    # HDF5 interprets this buffer using disk_type_id. Keep the Atom's default
+    # native, and swap a separate buffer when the disk byte order differs.
+    if self.byteorder in ("little", "big") and self.byteorder != sys.byteorder:
+      dflts = dflts.byteswap()
+    # Keep HDF5's implicit zero fill for large atoms. Explicit fill values
+    # must fit in the dataset header; signed zero still needs its own bytes.
+    if np.any(dflts.reshape(-1).view(np.uint8)):
+      fill_data = PyArray_DATA(dflts)
+    else:
+      fill_data = NULL
 
     cdef hsize_t blocksize = int(os.environ.get("PT_DEFAULT_B2_BLOCKSIZE", "0"))
     # Create the CArray/EArray
@@ -1843,7 +1867,21 @@ cdef class Array(Leaf):
         f"Array ``{self.name}`` has an unsupported variable-length datatype"
       )
     # Get the atom for this type
-    atom = atom_from_hdf5_type(self.type_id)
+    class_id = H5Tget_class(self.type_id)
+    if (
+        class_id == H5T_BITFIELD
+        and H5Tget_size(self.type_id) in (1, 2, 4, 8)
+        and H5Tget_precision(self.type_id) == 8 * H5Tget_size(self.type_id)
+        and H5Tget_offset(self.type_id) == 0
+    ):
+      # Keep the bitfield memory type for HDF5 conversion, but expose its
+      # full width as an unsigned NumPy value.  Booleans use one-bit
+      # precision and follow the existing atom conversion below.
+      atom = Atom.from_kind("uint", H5Tget_size(self.type_id))
+      if set_order(self.type_id, sys.byteorder.encode("ascii")) < 0:
+        raise HDF5ExtError("Unable to set native bitfield byte order.")
+    else:
+      atom = atom_from_hdf5_type(self.type_id)
 
     # Get the rank for this array object
     if H5ARRAYget_ndims(self.dataset_id, &self.rank) < 0:
@@ -1957,7 +1995,9 @@ cdef class Array(Leaf):
 
     # Get the pointer to the buffer data area
     if self.atom.kind == "reference":
-      refbuf = malloc(nrows * item_size)
+      # H5ARRAYread fills every element of the selected rows, not one per
+      # row, so the buffer has to hold the whole output array.
+      refbuf = malloc(nparr.size * item_size)
       rbuf = refbuf
     else:
       rbuf = PyArray_DATA(nparr)
@@ -2067,8 +2107,10 @@ cdef class Array(Leaf):
 
     # Get the dataspace handle
     space_id = H5Dget_space(self.dataset_id)
-    # Create a memory dataspace handle
-    size = nparr.size
+    # Create a memory dataspace handle.  Both the dataspaces and the point
+    # count are in dataset elements, and a multidimensional atom holds more
+    # than one NumPy item per element.
+    size = len(coords)
     mem_space_id = H5Screate_simple(1, &size, NULL)
 
     # Select the dataspace to be read
@@ -2169,8 +2211,10 @@ cdef class Array(Leaf):
 
     # Get the dataspace handle
     space_id = H5Dget_space(self.dataset_id)
-    # Create a memory dataspace handle
-    size = nparr.size
+    # Create a memory dataspace handle.  The dataspace is in dataset
+    # elements, and a multidimensional atom holds more than one NumPy item
+    # per element.
+    size = nparr.nbytes // self.atom.dtype.itemsize
     mem_space_id = H5Screate_simple(1, &size, NULL)
 
     # Select the dataspace to be read
@@ -2269,8 +2313,10 @@ cdef class Array(Leaf):
       raise ValueError("Cannot write reference types yet")
     # Get the dataspace handle
     space_id = H5Dget_space(self.dataset_id)
-    # Create a memory dataspace handle
-    size = nparr.size
+    # Create a memory dataspace handle.  Both the dataspaces and the point
+    # count are in dataset elements, and a multidimensional atom holds more
+    # than one NumPy item per element.
+    size = len(coords)
     mem_space_id = H5Screate_simple(1, &size, NULL)
 
     # Select the dataspace to be written
@@ -2312,8 +2358,10 @@ cdef class Array(Leaf):
       raise ValueError("Cannot write reference types yet")
     # Get the dataspace handle
     space_id = H5Dget_space(self.dataset_id)
-    # Create a memory dataspace handle
-    size = nparr.size
+    # Create a memory dataspace handle.  The dataspace is in dataset
+    # elements, and a multidimensional atom holds more than one NumPy item
+    # per element.
+    size = nparr.nbytes // self.atom.dtype.itemsize
     mem_space_id = H5Screate_simple(1, &size, NULL)
 
     # Select the dataspace to be written

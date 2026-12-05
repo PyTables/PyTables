@@ -458,6 +458,17 @@ cdef class Table(Leaf):
       # Get the member name
       c_colname = H5Tget_member_name(type_id, i)
       colname = cstr_to_pystr(c_colname)
+      # Description takes ``_v_`` keys as its own settings, not as columns,
+      # so such a member would be left out of the NumPy record while it is
+      # still inserted in the HDF5 memory type below, and H5Dread would write
+      # past the read buffer.  PyTables never creates these column names, so
+      # reject the member and let the leaf open as UnImplemented.
+      if colname.startswith("_v_"):
+        H5free_memory(c_colname)
+        raise TypeError(
+          f"table ``{self.name}``, column ``{colname}``: "
+          "column names starting with ``_v_`` are reserved"
+        )
 
       # Get the member type
       member_type_id = H5Tget_member_type(type_id, i)
@@ -1159,6 +1170,14 @@ cdef class Row:
         self.totalchunks = self.totalchunks + 1
       self.nrowsread = 0
       self.nextelement = 0
+      # __next__indexed() reads one chunkmap entry per table chunk, but the
+      # chunkmap is sized after the index, which can cover fewer rows than
+      # the table (rows appended but not yet added to the index, or a file
+      # whose index is shorter than its table).  Mark the chunks the index
+      # does not cover for a full read so the condition is evaluated there.
+      if len(chunkmap) < self.totalchunks:
+        chunkmap = np.concatenate(
+          (chunkmap, np.ones(self.totalchunks - len(chunkmap), dtype=bool)))
       self.chunkmap = chunkmap
       self.chunkmap_data = PyArray_BYTES(self.chunkmap)
       table._use_index = False

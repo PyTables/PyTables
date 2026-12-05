@@ -316,8 +316,8 @@ The following drivers are not currently supported:
 .. versionadded:: 3.0
 
 .. _`Drivers section`:
-    http://www.hdfgroup.org/HDF5/doc/UG/08_TheFile.html#Drivers
-.. _`HDF5 User's Guide`: http://www.hdfgroup.org/HDF5/doc/UG/index.html
+    https://support.hdfgroup.org/documentation/hdf5/latest/_h5_f__u_g.html#subsec_file_alternate_drivers
+.. _`HDF5 User's Guide`: https://support.hdfgroup.org/documentation/hdf5/latest/_u_g.html
 
 """
 
@@ -463,6 +463,33 @@ disabling unpickling one untrusted file at a time::
 
 Setting the global parameter to ``False`` disables automatic unpickling for
 all files opened afterwards that do not specify an ``allow_pickle``
+argument.  It does not change the policy of files that are already open.
+
+.. versionadded:: 3.12
+"""
+
+
+ALLOW_EXTERNAL_LINKS: bool = False
+"""Globally allow/disallow external link targets outside the source directory.
+
+The filename of an :class:`~tables.link.ExternalLink` is stored in the HDF5
+file that contains the link.  When this parameter is false (the default),
+:meth:`tables.link.ExternalLink.__call__` raises a :exc:`ValueError` if that
+filename resolves outside the directory of the file containing the link
+(symlinks are resolved before the check).  This prevents a crafted file from
+reading arbitrary HDF5 files that the process can access.  Targets in the
+same directory or in a subdirectory of it remain readable.
+
+This parameter supplies the default for newly opened files.  Prefer allowing
+external targets one trusted file at a time::
+
+    import tables
+
+    with tables.open_file("trusted.h5", allow_external_links=True) as h5file:
+        ...
+
+Setting the global parameter to ``True`` restores the previous behaviour for
+all files opened afterwards that do not specify an ``allow_external_links``
 argument.  It does not change the policy of files that are already open.
 
 .. versionadded:: 3.12

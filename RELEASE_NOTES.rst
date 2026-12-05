@@ -10,8 +10,31 @@
 Changes from 3.11.1 to 3.12.0
 =============================
 
+* Honor the Atom default value in :meth:`File.create_array` when creating
+  an array with ``atom`` and ``shape`` instead of an explicit object.
+  Nonzero defaults and NaN were previously replaced with zeros (issue #423).
+* Preserve shaped Atom defaults and non-native byte order when initializing
+  CArray and EArray fill values. Nonuniform defaults could previously repeat
+  their first element, and foreign-endian defaults could contain incorrect data.
+* Make column descriptions (:class:`StringCol`, :class:`Int32Col`,
+  :class:`EnumCol`, ...) and :class:`Enum` objects picklable and copyable, so
+  they can be sent to other processes (issue #340).
+* Preserve ``least_significant_digit=0`` when packing and unpacking
+  :class:`Filters`; it was previously dropped and read back as ``None``.
+* Accept a :class:`numpy.dtype` in :meth:`Atom.from_sctype`, as its type hints say;
+  it previously failed with an :exc:`AssertionError`.
+
 Breaking changes
 ----------------
+
+* Full-width, 8-bit HDF5 bitfield arrays now read as ``uint8`` instead of
+  ``bool``, preserving values other than zero and one (:issue:`1433`).
+  This also affects boolean :class:`Array`, :class:`CArray` and
+  :class:`EArray` datasets written by earlier PyTables versions, which
+  used full 8-bit precision. Their zero/one values are unchanged; callers
+  requiring a boolean dtype can convert the result with ``astype(bool)``.
+  Newly written boolean datasets use the documented one-bit precision
+  and continue to read as ``bool``.
 
 * The ``tests`` folders have been moved outside the ``tables`` package
   to make it lighter once installed.
@@ -26,6 +49,48 @@ Breaking changes
 Security fixes
 --------------
 
+* Fix heap buffer overflow in point and fancy selections of an Array,
+  CArray or EArray with a multidimensional atom.  The memory dataspace and
+  the selected point count were taken from the number of NumPy items in the
+  buffer instead of the number of dataset elements, so one selected point
+  of an ``Int32Atom((2, 3))`` array asked HDF5 for six points and six
+  elements: ``H5Sselect_elements`` read past the coordinates array and
+  ``H5Dread`` wrote six elements into a buffer sized for one.  Such
+  selections now transfer the right number of elements (fancy selections
+  previously failed with a dataspace mismatch).
+* Fix heap buffer over-read appending to a VLArray whose ``PSEUDOATOM``
+  attribute does not match its stored datatype.  The pseudo-atom
+  (``vlstring``, ``vlunicode`` or ``object``) was taken from the file without
+  checking its base against the stored atom, so appending to e.g. an int64
+  VLArray marked as ``vlstring`` made HDF5 read 8 bytes per byte of the row
+  buffer and write the extra heap memory into the file.  Such leaves now open
+  as ``UnImplemented``.
+* Fix heap buffer overflow reading multidimensional object reference arrays
+  with :meth:`Array.read`.  The reference buffer was sized for one element
+  per row while HDF5 fills every element of the rows read, so a reference
+  array such as a ``(1, 3)`` MATLAB cell array overflowed it.  Reading such
+  arrays now returns all of their references.
+* Fix out-of-bounds read in indexed queries on a table with more rows than
+  its index.  The indexed row iterator read one chunkmap entry per table
+  chunk, but the chunkmap is sized after the index, so rows appended and not
+  yet added to the index (or a file whose clean index is shorter than its
+  table) made it read past the chunkmap and skip arbitrary chunks, returning
+  nondeterministic results.  Chunks not covered by the index are now read and
+  checked against the condition.
+* Fix heap buffer overflow reading a table or compound attribute with a
+  member whose name starts with ``_v_``.  ``Description`` takes such names as
+  its own settings, so the member was dropped from the NumPy dtype while
+  ``H5Dread``/``H5Aread`` still wrote it, overrunning the read buffer.  These
+  names are now rejected: such tables open as ``UnImplemented`` and such
+  attributes read as unsupported.
+* Fix heap buffer overflow reading a variable-length datatype nested in an
+  ``H5T_ARRAY`` (or in another vlen).  ``hdf5_to_np_ext_type`` mapped any
+  ``H5T_VLEN`` to the atom of its base type, which is only right for the
+  top-level vlen of a VLArray, so an array of vlens passed the existing
+  top-level checks of the Array and Table readers and was sized from the base
+  atom while ``H5Dread`` wrote one ``hvl_t`` per element, overrunning the read
+  buffer.  Nested variable-length types are now rejected and such leaves open
+  as ``UnImplemented``.
 * Honor ``allow_pickle`` for the source file in :func:`copy_file`.  The
   keyword arguments were only used to open the destination, so
   ``copy_file(src, dst, allow_pickle=False)`` still read the source with
@@ -38,6 +103,14 @@ Security fixes
   crafted file could use a name such as ``../x`` or an absolute path to write
   outside that directory.  A stored name that is not a plain file name is
   now rejected with a ``ValueError``.
+* Fix path traversal in :class:`ExternalLink` dereferencing.  The linked
+  filename is stored in the HDF5 file that contains the link, so a crafted
+  file could use a name such as ``../private/secret.h5`` or an absolute path
+  to read HDF5 files outside its directory.  The filename is now resolved
+  (following symlinks) and a target outside the directory of the file
+  containing the link is rejected with a ``ValueError``.  Files that need
+  such links can be opened with ``allow_external_links=True``; see
+  :data:`parameters.ALLOW_EXTERNAL_LINKS`.
 * Fix heap buffer overflow reading a single-column compound datatype with
   trailing padding.  ``Description.__init__`` only rebuilt the offset-aware
   NumPy dtype (keeping the on-disk itemsize that carries the padding) when the
@@ -139,6 +212,11 @@ Bugs fixed
 * Preserve boolean grouping in compound indexed table queries. Nested
   conjunctions and disjunctions could omit matching rows, including when
   only some conditions were indexable (:issue:`564`).
+
+* Read full-width 8-, 16-, 32- and 64-bit HDF5 bitfield arrays as unsigned
+  integers, preserving their width and byte order. One-bit precision
+  bitfields still map to booleans, and wider bitfields with custom
+  precision or offsets remain unsupported (:issue:`1433`).
 
 * Give :class:`Array`, :class:`CArray` and :class:`EArray` independent row
   iterators, so nested and interleaved iteration does not share a cursor

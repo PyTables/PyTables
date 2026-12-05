@@ -138,6 +138,8 @@ Miscellaneous
 
 .. autodata:: ALLOW_PICKLE
 
+.. autodata:: ALLOW_EXTERNAL_LINKS
+
 
 HDF5 driver management
 ~~~~~~~~~~~~~~~~~~~~~~

@@ -147,6 +147,7 @@ from .definitions cimport (
     H5Tget_super,
     H5Tinsert,
     H5Tis_variable_str,
+    H5Tset_precision,
     H5Tset_size,
     H5Tvlen_create,
     create_ieee_complex128,
@@ -585,7 +586,7 @@ cdef hid_t get_native_type(hid_t type_id) noexcept nogil:
 
   if class_id == H5T_FLOAT:
     native_type_id = get_native_float_type(type_id)
-  elif class_id == H5T_INTEGER:
+  elif class_id in (H5T_INTEGER, H5T_COMPOUND):
     native_type_id = H5Tget_native_type(type_id, H5T_DIR_DEFAULT)
   elif class_id == H5T_ENUM:
     # H5Tget_native_type overflows a heap buffer for an enum whose base
@@ -1195,6 +1196,8 @@ def enum_to_hdf5(object enum_atom, str byteorder):
     # Set the name and value of each of the members.
     names = enum_atom._names
     values = enum_atom._values
+    if byteorder in ("little", "big") and byteorder != sys.byteorder:
+      values = values.byteswap()
 
     # This saves the default enum value first so that we can restore it
     default_name = enum_atom._defname
@@ -1259,6 +1262,7 @@ def atom_to_hdf5_type(atom, str byteorder):
       H5Tset_size(tid, atom.itemsize)
     elif atom.kind == "bool":
       tid = H5Tcopy(H5T_STD_B8)
+      H5Tset_precision(tid, 1)
     elif atom.kind == "enum":
       tid = enum_to_hdf5(atom, byteorder)
   else:
@@ -1326,6 +1330,15 @@ def hdf5_to_np_nested_type(hid_t type_id):
     # Get the member name
     c_colname = H5Tget_member_name(type_id, i)
     colname = cstr_to_pystr(c_colname)
+    # A ``_v_`` member would be taken by Description as one of its settings
+    # and left out of the NumPy dtype, while H5Aread still writes it (see
+    # get_nested_type in tableextension.pyx).
+    if colname.startswith("_v_"):
+      H5free_memory(c_colname)
+      raise TypeError(
+        f"compound member ``{colname}``: "
+        "names starting with ``_v_`` are reserved"
+      )
 
     # Get the member type
     member_type_id = H5Tget_member_type(type_id, i)
@@ -1448,6 +1461,14 @@ def hdf5_to_np_ext_type(
       )
     # Get the variable length base component
     super_type_id = H5Tget_super(type_id)
+    # Only a VLArray's own top-level H5T_VLEN is read as hvl_t rows.  A vlen
+    # base nested in another vlen (or in an array, see below) would be mapped
+    # to its own base atom here, while H5Dread still fills one hvl_t per
+    # element, so the atom no longer matches H5Tget_size: reads hand back raw
+    # hvl_t bytes or, for an array of vlens, overflow the read buffer.
+    if H5Tget_class(super_type_id) == H5T_VLEN:
+      H5Tclose(super_type_id)
+      raise TypeError("nested variable length types are not supported yet")
     # Find the super member format
     stype, shape = hdf5_to_np_ext_type(super_type_id, pure_numpy_types)
     # Release resources
@@ -1463,6 +1484,10 @@ def hdf5_to_np_ext_type(
   elif class_id == H5T_ARRAY:
     # Get the array base component
     super_type_id = H5Tget_super(type_id)
+    # A vlen base has no fixed-size NumPy counterpart (see H5T_VLEN above).
+    if H5Tget_class(super_type_id) == H5T_VLEN:
+      H5Tclose(super_type_id)
+      raise TypeError("nested variable length types are not supported yet")
     # Find the super member format and its shape.  When the base is itself an
     # H5T_ARRAY (a foreign nested array datatype), its dimensions must be kept
     # too; dropping them would size the NumPy container below H5Tget_size and
@@ -1572,9 +1597,14 @@ cdef int load_reference(
   cdef ndarray nprefarr
   cdef int extdim
   cdef hobj_ref_t *newrefbuf = NULL
+  cdef ndarray flatarr
 
   if refbuf == NULL:
     raise ValueError("Invalid reference buffer")
+
+  # refbuf holds nelements references in C order; a multidimensional nparr
+  # is filled through a flat view, as nparr[i] only indexes its first axis.
+  flatarr = nparr.reshape(-1)
 
   try:
 
@@ -1626,7 +1656,13 @@ cdef int load_reference(
       shape = tuple(shape)
 
       nprefarr = np.empty(dtype=dtype_, shape=shape)
-      nparr[i] = [nprefarr]  # box the array in a list to store it as one object
+      if nparr.ndim == 1:
+        # box the array in a list to store it as one object
+        nparr[i] = [nprefarr]
+      else:
+        # Same as the former row assignment for (N, 1) arrays (which stores
+        # the array itself), but also valid when rows are longer than one.
+        flatarr[i:i+1] = [nprefarr]
       if stype_ == "_ref_":
         newrefbuf = <hobj_ref_t *>malloc(nprefarr.size * item_size)
         rbuf = newrefbuf
