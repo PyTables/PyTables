@@ -423,21 +423,22 @@ class ExternalLink(linkextension.ExternalLink, Link):
         # The external filename is stored in this file, so resolve it with
         # respect to this file's directory (see #306) and do not let a
         # crafted file read HDF5 files outside that directory.
-        base = Path(self._v_file.filename).resolve().parent
+        base = Path(self._v_file.filename).parent
         if Path(filename).is_absolute():
-            resolved = Path(filename).resolve()
+            path = Path(filename)
         else:
-            resolved = (base / filename).resolve()
+            path = base / filename
+        resolved = path.resolve()
         if (
             not self._v_file.params.get("ALLOW_EXTERNAL_LINKS", False)
-            and base not in resolved.parents
+            and base.resolve() not in resolved.parents
         ):
             raise ValueError(
                 f"external link target {str(resolved)!r} is outside the "
                 f"directory {str(base)!r} of the file containing the link; "
                 "open that file with allow_external_links=True to allow it"
             )
-        filename = str(resolved)
+        filename = str(path)
 
         # The link target comes from this file, so do not open it with
         # unpickling enabled when this file has it disabled.
