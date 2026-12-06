@@ -1810,6 +1810,31 @@ class VeryLargeInputs2(VeryLargeInputsTestCase):
     shape = (2**32 + 1,)  # check that arrays > 32-bit are supported
 
 
+class VectorFactorTestCase(common.TempFileMixin, common.PyTablesTestCase):
+    def test_single_numpy_value_broadcasts_with_streamed_vectors(self):
+        data = np.arange(10.0)
+        factor = np.array([3.0])
+        root = self.h5file.root
+        records = np.zeros(data.size, dtype=[("value", "f8")])
+        records["value"] = data
+        table = self.h5file.create_table(root, "table", records)
+        containers = [
+            self.h5file.create_array(root, "array", data),
+            self.h5file.create_carray(root, "fixed", obj=data),
+            self.h5file.create_earray(root, "expandable", obj=data),
+            table.cols.value,
+        ]
+
+        for disk in containers:
+            with self.subTest(type=type(disk)):
+                expression = tb.Expr("factor * disk")
+                npt.assert_array_equal(expression.eval(), factor * data)
+                expression.set_inputs_range(2, 10, 2)
+                npt.assert_array_equal(expression.eval(), factor * data[2:10:2])
+
+        self.assertEqual(tb.Expr("factor * data").eval().shape, (1,))
+
+
 def suite():
     """Return a test suite consisting of all the test cases in the module."""
 
@@ -1830,6 +1855,7 @@ def suite():
         theSuite.addTest(common.make_suite(UnalignedObject))
         theSuite.addTest(common.make_suite(NonContiguousObject))
         theSuite.addTest(common.make_suite(ExprError))
+        theSuite.addTest(common.make_suite(VectorFactorTestCase))
         theSuite.addTest(common.make_suite(Broadcast0))
         theSuite.addTest(common.make_suite(Broadcast1))
         theSuite.addTest(common.make_suite(Broadcast2))
