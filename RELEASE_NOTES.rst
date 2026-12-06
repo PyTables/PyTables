@@ -49,6 +49,17 @@ Breaking changes
 Security fixes
 --------------
 
+* Fix an attribute whose name is reserved for PyTables replacing the state
+  of the node's :class:`AttributeSet`.  Attribute names come from the file and
+  were cached in the set's own instance dictionary, which is also where it
+  keeps ``_v__nodefile``, ``_v__nodepath``, ``_v_attrnames`` and its methods,
+  so a file carrying an attribute named ``_v__nodepath`` redirected the reads,
+  writes, renames and deletes of that attribute set to the node of its choice:
+  setting an attribute on one leaf then modified another node of the file.
+  ``check_attribute_name()`` already refuses such names when PyTables writes
+  them; they are now kept out of the instance dictionary when read too, and
+  stay listed by ``_f_list()`` and readable as ``attrs[name]``.
+
 * Fix heap buffer overflow in point and fancy selections of an Array,
   CArray or EArray with a multidimensional atom.  The memory dataspace and
   the selected point count were taken from the number of NumPy items in the

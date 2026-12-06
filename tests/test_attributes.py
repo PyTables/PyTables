@@ -2048,6 +2048,69 @@ class SpecificAttrsTestCase(common.TempFileMixin, common.PyTablesTestCase):
         self.assertEqual(ea.attrs.EXTDIM, 0)
 
 
+class ReservedAttrNameTestCase(common.TempFileMixin, common.PyTablesTestCase):
+    """Test an attribute whose name is reserved for PyTables.
+
+    ``check_attribute_name()`` refuses names with a reserved prefix, so
+    ``AttributeSet`` never writes them, but another HDF5 writer can.  The set
+    caches every attribute it reads in its own instance dictionary, which is
+    also where it keeps ``_v__nodepath``, ``_v_attrnames`` and the rest of its
+    state, so such a name used to replace that state.  ``_g__setattr()``
+    stores the attribute without the name check, which is how the file below
+    gets one.
+
+    """
+
+    def _make_file(self):
+        group = self.h5file.create_group("/", "target")
+        group._v_attrs.keepme = "important"
+        array = self.h5file.create_array("/", "victim", [1, 2, 3])
+        array._v_attrs._g__setattr("_v__nodepath", "/target")
+        self._reopen("a")
+
+    def test00_state(self):
+        """Testing that a reserved name does not replace the set state."""
+
+        self._make_file()
+        attrs = self.h5file.root.victim._v_attrs
+        self.assertEqual(attrs._v__nodepath, "/victim")
+        self.assertEqual(attrs._v_node._v_pathname, "/victim")
+
+    def test01_set(self):
+        """Testing that a new attribute reaches the right node."""
+
+        self._make_file()
+        self.h5file.root.victim._v_attrs.mine = "value"
+        self._reopen("r")
+        self.assertIn("mine", self.h5file.root.victim._v_attrs)
+        self.assertNotIn("mine", self.h5file.root.target._v_attrs)
+
+    def test02_delete(self):
+        """Testing that deleting an attribute uses the right node."""
+
+        self._make_file()
+        del self.h5file.root.victim._v_attrs._v__nodepath
+        attrs = self.h5file.root.victim._v_attrs
+        self.assertNotIn("_v__nodepath", attrs)
+        self.assertEqual(attrs._v__nodepath, "/victim")
+        self.assertIn("keepme", self.h5file.root.target._v_attrs)
+
+    def test03_value(self):
+        """Testing that the stored value is still listed and readable."""
+
+        self._make_file()
+        attrs = self.h5file.root.victim._v_attrs
+        self.assertIn("_v__nodepath", attrs._f_list("all"))
+        self.assertEqual(attrs["_v__nodepath"], "/target")
+
+    def test04_copy(self):
+        """Testing that copying the node keeps the new set state."""
+
+        self._make_file()
+        copy = self.h5file.root.victim.copy("/", "copy")
+        self.assertEqual(copy._v_attrs._v__nodepath, "/copy")
+
+
 # GHSA-jc4m-9v2h-9348
 class MalformedHDF5RoorAttribute(common.PyTablesTestCase):
     def setUp(self):
@@ -2101,6 +2164,7 @@ def suite():
         theSuite.addTest(common.make_suite(VlenStrAttrTestCase))
         theSuite.addTest(common.make_suite(UnsupportedAttrTypeTestCase))
         theSuite.addTest(common.make_suite(SpecificAttrsTestCase))
+        theSuite.addTest(common.make_suite(ReservedAttrNameTestCase))
         theSuite.addTest(common.make_suite(MalformedHDF5RoorAttribute))
 
     return theSuite
