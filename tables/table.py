@@ -895,6 +895,13 @@ class Table(tableextension.Table, Leaf):
                 "dictionary, or structured array"
             )
 
+        if new and self.description is not None:
+            for column in self.description._f_walk("Col"):
+                if isinstance(column, Col) and 0 in column.shape:
+                    raise ValueError(
+                        f"table column {column._v_pathname!r} has a zero-length dimension"
+                    )
+
         # Check the chunkshape parameter
         if new and chunkshape is not None:
             if isinstance(chunkshape, (int, np.integer)):
