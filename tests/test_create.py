@@ -14,6 +14,7 @@ import hashlib
 import tempfile
 import warnings
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 
@@ -102,6 +103,17 @@ class CreateTestCase(common.TempFileMixin, common.PyTablesTestCase):
             self.root, "agroup", "Group title"
         )
 
+    def test_node_finalizer_when_file_node_manager_is_unavailable(self):
+        manager = self.h5file._node_manager
+        del self.h5file._node_manager
+        try:
+            for node in (self.group, self.table):
+                with self.subTest(node=type(node).__name__):
+                    with patch.object(node, "_f_close") as close:
+                        node.__del__()
+                    close.assert_not_called()
+        finally:
+            self.h5file._node_manager = manager
     def test_zero_length_table_field_is_rejected(self):
         data = np.empty(1, dtype=[("empty", "f8", (0,)), ("values", "f8", (4,))])
         nested = {"nested": {"empty": tb.Float64Col(shape=(2, 0))}}
