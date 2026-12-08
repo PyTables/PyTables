@@ -581,8 +581,15 @@ class Array(hdf5extension.Array, Leaf):
 
         Furthermore, NumPy-style fancy indexing, where a list of indices in a
         certain axis is specified, is also supported.  Note that only one list
-        per selection is supported right now.  Finally, NumPy-style point and
-        boolean selections are supported as well.
+        per selection is supported right now. A fancy-index list must also
+        contain distinct indices. To read repeated or reordered indices
+        along the first axis, read the unique indices once and reconstruct
+        the order on the resulting NumPy array::
+
+            unique, inverse = np.unique([2, 0, 2], return_inverse=True)
+            result = array[unique][inverse]
+
+        NumPy-style point and boolean selections are supported as well.
 
         Examples
         --------
