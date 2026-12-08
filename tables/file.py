@@ -277,6 +277,11 @@ def open_file(
         Loading pickle data can execute arbitrary code.  Pass ``False`` for
         untrusted files.  The default is expected to change to false in a
         future release.
+    allow_external_links : bool, optional
+        Allow dereferencing external links whose stored filename resolves
+        outside the directory of this file.  The default is
+        :data:`parameters.ALLOW_EXTERNAL_LINKS`, initially false.  Only
+        enable it for files you trust.
 
     Notes
     -----
@@ -695,6 +700,11 @@ class File(hdf5extension.File):
         Loading pickle data can execute arbitrary code.  Pass ``False`` for
         untrusted files.  The default is expected to change to false in a
         future release.
+    allow_external_links : bool, optional
+        Allow dereferencing external links whose stored filename resolves
+        outside the directory of this file.  The default is
+        :data:`parameters.ALLOW_EXTERNAL_LINKS`, initially false.  Only
+        enable it for files you trust.
 
     Notes
     -----

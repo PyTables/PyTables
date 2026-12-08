@@ -895,6 +895,13 @@ class Table(tableextension.Table, Leaf):
                 "dictionary, or structured array"
             )
 
+        if new and self.description is not None:
+            for column in self.description._f_walk("Col"):
+                if isinstance(column, Col) and 0 in column.shape:
+                    raise ValueError(
+                        f"table column {column._v_pathname!r} has a zero-length dimension"
+                    )
+
         # Check the chunkshape parameter
         if new and chunkshape is not None:
             if isinstance(chunkshape, (int, np.integer)):
@@ -2534,14 +2541,19 @@ very small/large chunksize, you may want to increase/decrease it.""",
         coords = self._point_selection(coords)
 
         lcoords = len(coords)
-        if len(rows) < lcoords:
+
+        # Convert rows into a recarray
+        recarr = self._conv_to_recarr(rows)
+
+        # The length of ``rows`` is not a record count: this method accepts
+        # the same values as `Table.append`, so ``rows`` may be a raw buffer
+        # (measured in bytes) or a single row (measured in fields).  Count
+        # the records that the conversion produced instead.
+        if recarr.size < lcoords:
             raise ValueError(
                 "The value has not enough elements to fill-in "
                 "the specified range"
             )
-
-        # Convert rows into a recarray
-        recarr = self._conv_to_recarr(rows)
 
         if len(coords) > 0:
             # Do the actual update of rows

@@ -147,6 +147,7 @@ from .definitions cimport (
     H5Tget_super,
     H5Tinsert,
     H5Tis_variable_str,
+    H5Tset_precision,
     H5Tset_size,
     H5Tvlen_create,
     create_ieee_complex128,
@@ -1261,6 +1262,7 @@ def atom_to_hdf5_type(atom, str byteorder):
       H5Tset_size(tid, atom.itemsize)
     elif atom.kind == "bool":
       tid = H5Tcopy(H5T_STD_B8)
+      H5Tset_precision(tid, 1)
     elif atom.kind == "enum":
       tid = enum_to_hdf5(atom, byteorder)
   else:

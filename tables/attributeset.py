@@ -11,7 +11,7 @@ import numpy as np
 
 from . import ptpickle as pickle
 from . import hdf5extension
-from .path import check_attribute_name
+from .path import isreservedname, check_attribute_name
 from .utils import SizeType
 from .filters import Filters
 from .registry import class_name_dict
@@ -443,8 +443,12 @@ class AttributeSet(hdf5extension.AttributeSet):
         else:
             retval = value
 
-        # Put this value in local directory
-        self.__dict__[name] = retval
+        # Put this value in local directory.  The instance dictionary also
+        # holds the state of the attribute set itself (``_v__nodepath``,
+        # ``_v_attrnames``, ...), and attribute names come from the file, so
+        # a reserved name must not be cached there.
+        if not isreservedname(name):
+            self.__dict__[name] = retval
         return retval
 
     def _g__setattr(self, name: str, value: Any) -> None:
@@ -496,8 +500,10 @@ class AttributeSet(hdf5extension.AttributeSet):
         self._g_setattr(self._v_node, name, stvalue)
 
         # New attribute or value. Introduce it into the local
-        # directory
-        self.__dict__[name] = value
+        # directory, unless the name is reserved (``_g_copy()`` forwards
+        # names read from a file here, bypassing ``__setattr__()``)
+        if not isreservedname(name):
+            self.__dict__[name] = value
 
         # Finally, add this attribute to the list if not present
         attrnames = self._v_attrnames
@@ -589,7 +595,8 @@ class AttributeSet(hdf5extension.AttributeSet):
 
         # Delete the attribute from the local directory
         # closes (#1049285)
-        del self.__dict__[name]
+        if not isreservedname(name):
+            del self.__dict__[name]
 
     def __delattr__(self, name: str) -> None:
         """Delete a PyTables attribute.
@@ -696,9 +703,12 @@ class AttributeSet(hdf5extension.AttributeSet):
             set_attr = newset._g__setattr
 
         for attrname in self._v_attrnamesuser:
-            # Do not copy the unimplemented attributes.
-            if attrname not in self._v_unimplemented:
-                set_attr(attrname, getattr(self, attrname))
+            # Do not copy the unimplemented attributes, nor the ones whose
+            # name is reserved: for those ``getattr()`` returns the state of
+            # this set instead of the value stored in the file.
+            if attrname in self._v_unimplemented or isreservedname(attrname):
+                continue
+            set_attr(attrname, getattr(self, attrname))
         # Copy the system attributes that we are allowed to.
         if copysysattrs:
             for attrname in self._v_attrnamessys:

@@ -462,10 +462,12 @@ Traversing the object tree
 ~~~~~~~~~~~~~~~~~~~~~~~~~~
 Let's start by opening the file we created in last tutorial section::
 
-    >>> h5file = open_file("tutorial1.h5", "a")
+    >>> h5file = open_file("tutorial1.h5", "a", allow_pickle=False)
 
-This time, we have opened the file in "a"ppend mode. We use this mode to add
-more information to the file.
+This time, we open the file in append mode so we can add information.
+On PyTables 3.12 and later, ``allow_pickle=False`` disables automatic
+unpickling. Earlier releases can accept the keyword without enforcing it.
+Use those releases only with trusted files, such as the one you just created.
 
 PyTables, following the Python tradition, offers powerful introspection
 capabilities, i.e. you can easily ask information about any component of the
@@ -566,16 +568,21 @@ during the gathering process::
     >>> table.attrs.temperature = 18.4
     >>> table.attrs.temp_scale = "Celsius"
 
-Now, let's set a somewhat more complex attribute in the /detector group::
+To store settings with several fields in the /detector group, encode them
+as JSON. PyTables stores the resulting string as a native HDF5 attribute,
+so other HDF5 readers can read it too::
 
+    >>> import json
     >>> detector = h5file.root.detector
-    >>> detector._v_attrs.stuff = [5, (2.3, 4.5), "Integer and tuple"]
+    >>> settings = {"channels": [1, 2], "unit": "ms"}
+    >>> detector._v_attrs.settings_json = json.dumps(settings)
 
-Note how the AttributeSet instance is accessed with the _v_attrs attribute
-because detector is a Group node. In general, you can save any standard
-Python data structure as an attribute node. See :ref:`AttributeSetClassDescr`
-for a more detailed explanation of how they are serialized for export to
-disk.
+Assigning the dictionary directly would use pickle. If an older application
+stores these settings as a pickled attribute, regenerate the JSON attribute
+from the original settings, or convert a trusted copy of the file. Keep
+unpickling disabled when reading files from other sources. See
+:ref:`AttributeSetClassDescr` for how PyTables handles native and pickled
+attributes.
 
 Retrieving the attributes is equally simple::
 
@@ -585,8 +592,8 @@ Retrieving the attributes is equally simple::
     18.399999999999999
     >>> table.attrs.temp_scale
     'Celsius'
-    >>> detector._v_attrs.stuff
-    [5, (2.2999999999999998, 4.5), 'Integer and tuple']
+    >>> json.loads(detector._v_attrs.settings_json)
+    {'channels': [1, 2], 'unit': 'ms'}
 
 You can probably guess how to delete attributes::
 

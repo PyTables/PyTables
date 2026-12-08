@@ -785,6 +785,78 @@ class ExternalLinkTestCase(common.TempFileMixin, common.PyTablesTestCase):
             if Path(h5fname2).is_file():
                 Path(h5fname2).unlink()
 
+    def test12_outside_source_directory_raises(self):
+        """External links cannot leave the source file's directory."""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            base = Path(tmpdir)
+            uploads = base / "uploads"
+            private = base / "private"
+            nested = uploads / "nested"
+            for directory in (uploads, private, nested):
+                directory.mkdir()
+
+            secret = private / "secret.h5"
+            with tb.open_file(secret, "w") as secret_file:
+                secret_file.create_array("/", "token", [b"PRIVATE-TOKEN"])
+
+            inner = nested / "inner.h5"
+            with tb.open_file(inner, "w") as inner_file:
+                inner_file.create_array("/", "data", [1, 2])
+
+            evil = uploads / "evil.h5"
+            with tb.open_file(evil, "w") as evil_file:
+                evil_file.create_external_link(
+                    "/", "relative", "../private/secret.h5:/token"
+                )
+                evil_file.create_external_link(
+                    "/", "absolute", f"{secret}:/token"
+                )
+                evil_file.create_external_link(
+                    "/", "nested", "nested/inner.h5:/data"
+                )
+
+            with tb.open_file(evil, "r") as evil_file:
+                for name in ("relative", "absolute"):
+                    with (
+                        self.subTest(name=name),
+                        self.assertRaises(ValueError),
+                    ):
+                        getattr(evil_file.root, name)()
+                # Targets below the source directory are still allowed.
+                self.assertEqual(list(evil_file.root.nested()[:]), [1, 2])
+
+    def test13_outside_source_directory_allowed(self):
+        """allow_external_links permits leaving the source directory."""
+        with tempfile.TemporaryDirectory() as tmpdir:
+            base = Path(tmpdir)
+            uploads = base / "uploads"
+            private = base / "private"
+            uploads.mkdir()
+            private.mkdir()
+
+            secret = private / "secret.h5"
+            with tb.open_file(secret, "w") as secret_file:
+                secret_file.create_array("/", "token", [b"PRIVATE-TOKEN"])
+
+            evil = uploads / "evil.h5"
+            with tb.open_file(evil, "w") as evil_file:
+                evil_file.create_external_link(
+                    "/", "relative", "../private/secret.h5:/token"
+                )
+                evil_file.create_external_link(
+                    "/", "absolute", f"{secret}:/token"
+                )
+
+            with tb.open_file(
+                evil, "r", allow_external_links=True
+            ) as evil_file:
+                for name in ("relative", "absolute"):
+                    with self.subTest(name=name):
+                        self.assertEqual(
+                            list(getattr(evil_file.root, name)()[:]),
+                            [b"PRIVATE-TOKEN"],
+                        )
+
 
 def suite():
     """Return a test suite consisting of all the test cases in the module."""

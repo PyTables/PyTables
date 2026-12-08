@@ -150,6 +150,14 @@ def are_arrays_equal(arr1, arr2, *, check_type=True):
 
 
 class PyTablesTestCase(unittest.TestCase):
+    def assertNodeTree(self, h5file, expected, where="/"):
+        """Assert that a subtree has exactly the expected paths and node types."""
+        actual = {node._v_pathname: node for node in h5file.walk_nodes(where)}
+        self.assertSetEqual(set(expected), set(actual))
+        for path, node_type in expected.items():
+            if node_type is not None:
+                self.assertIsInstance(actual[path], node_type, path)
+
     def tearDown(self):
         super().tearDown()
         for key in self.__dict__:

@@ -5,13 +5,15 @@ that create the tutorial1.h5 file needed here.
 
 """
 
+import json
+
 import tables as tb
 
 print()
 print("-**-**-**-**- open the previous tutorial file -**-**-**-**-**-")
 
 # Reopen the file in append mode
-h5file = tb.open_file("tutorial1.h5", "a")
+h5file = tb.open_file("tutorial1.h5", "a", allow_pickle=False)
 
 # Print the object tree created from this filename
 print("Object tree from filename:", h5file.filename)
@@ -70,16 +72,15 @@ table.attrs.temp_scale = "Celsius"
 
 # Get a pointer to '/detector' node
 detector = h5file.root.detector
-# Attach a general object to the parent (/detector) group
-detector._v_attrs.stuff = [5, (2.3, 4.5), "Integer and tuple"]
-# Reading this attribute after reopening still unpickles by default.
-# Open untrusted files with ``allow_pickle=False``.
+# Store the detector settings as a native HDF5 string.
+settings = {"channels": [1, 2], "unit": "ms"}
+detector._v_attrs.settings_json = json.dumps(settings)
 
 # Now, get the attributes
 print("gath_date attribute of /detector/readout:", table.attrs.gath_date)
 print("temperature attribute of /detector/readout:", table.attrs.temperature)
 print("temp_scale attribute of /detector/readout:", table.attrs.temp_scale)
-print("stuff attribute in /detector:", detector._v_attrs.stuff)
+print("settings in /detector:", json.loads(detector._v_attrs.settings_json))
 print()
 
 # Delete permanently the attribute gath_date of /detector/readout

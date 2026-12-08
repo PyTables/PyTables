@@ -1,4 +1,6 @@
+import os
 import copy
+import stat
 import tempfile
 from pathlib import Path
 
@@ -2940,6 +2942,50 @@ class IndexShorterThanTableTestCase(
         self.check_query(self.h5file.root.table)
 
 
+class IndexTempFileTestCase(common.TempFileMixin, common.PyTablesTestCase):
+    """Temporary file used while optimizing an index."""
+
+    def setUp(self):
+        super().setUp()
+        self.table = self.h5file.create_table(
+            "/", "table", {"x": tb.Int32Col()}
+        )
+        self.table.append([(i % 20,) for i in range(100)])
+        self.table.cols.x.create_index(
+            optlevel=0, kind="medium", _blocksizes=SMALL_BLOCKSIZES
+        )
+
+    def test_temp_file_created_in_private_directory(self):
+        index = self.table.cols.x.index
+        opened = []
+        open_file = index._openFile
+
+        def spy(filename, *args, **kwargs):
+            path = Path(filename)
+            opened.append((path, path.exists()))
+            return open_file(filename, *args, **kwargs)
+
+        index._openFile = spy
+        index.create_temp()
+        path = opened[0][0]
+        try:
+            self.assertEqual(len(opened), 1)
+            # The name has to be created by this open and not before it,
+            # and it has to sit where nobody else can replace it.
+            self.assertFalse(opened[0][1])
+            self.assertEqual(path.parent.parent, Path(index.tmp_dir))
+            self.assertEqual(list(path.parent.iterdir()), [path])
+            if os.name == "posix":
+                mode = stat.S_IMODE(path.parent.stat().st_mode)
+                self.assertEqual(mode, 0o700)
+        finally:
+            index.tmpfile.close()
+            path.unlink()
+            if path.parent != Path(index.tmp_dir):
+                path.parent.rmdir()
+            index.dirty = False
+
+
 def suite():
     theSuite = common.unittest.TestSuite()
 
@@ -2980,6 +3026,7 @@ def suite():
         theSuite.addTest(common.make_suite(MismatchedIndexCacheTestCase))
         theSuite.addTest(common.make_suite(MismatchedLastRowTestCase))
         theSuite.addTest(common.make_suite(IndexShorterThanTableTestCase))
+        theSuite.addTest(common.make_suite(IndexTempFileTestCase))
     if common.heavy:
         # These are too heavy for normal testing
         theSuite.addTest(common.make_suite(AI4bTestCase))

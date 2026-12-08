@@ -467,3 +467,30 @@ argument.  It does not change the policy of files that are already open.
 
 .. versionadded:: 3.12
 """
+
+
+ALLOW_EXTERNAL_LINKS: bool = False
+"""Globally allow/disallow external link targets outside the source directory.
+
+The filename of an :class:`~tables.link.ExternalLink` is stored in the HDF5
+file that contains the link.  When this parameter is false (the default),
+:meth:`tables.link.ExternalLink.__call__` raises a :exc:`ValueError` if that
+filename resolves outside the directory of the file containing the link
+(symlinks are resolved before the check).  This prevents a crafted file from
+reading arbitrary HDF5 files that the process can access.  Targets in the
+same directory or in a subdirectory of it remain readable.
+
+This parameter supplies the default for newly opened files.  Prefer allowing
+external targets one trusted file at a time::
+
+    import tables
+
+    with tables.open_file("trusted.h5", allow_external_links=True) as h5file:
+        ...
+
+Setting the global parameter to ``True`` restores the previous behaviour for
+all files opened afterwards that do not specify an ``allow_external_links``
+argument.  It does not change the policy of files that are already open.
+
+.. versionadded:: 3.12
+"""

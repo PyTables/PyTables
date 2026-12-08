@@ -27,6 +27,15 @@ Changes from 3.11.1 to 3.12.0
 Breaking changes
 ----------------
 
+* Full-width, 8-bit HDF5 bitfield arrays now read as ``uint8`` instead of
+  ``bool``, preserving values other than zero and one (:issue:`1433`).
+  This also affects boolean :class:`Array`, :class:`CArray` and
+  :class:`EArray` datasets written by earlier PyTables versions, which
+  used full 8-bit precision. Their zero/one values are unchanged; callers
+  requiring a boolean dtype can convert the result with ``astype(bool)``.
+  Newly written boolean datasets use the documented one-bit precision
+  and continue to read as ``bool``.
+
 * The ``tests`` folders have been moved outside the ``tables`` package
   to make it lighter once installed.
 
@@ -40,6 +49,25 @@ Breaking changes
 Security fixes
 --------------
 
+* Fix an attribute whose name is reserved for PyTables replacing the state
+  of the node's :class:`AttributeSet`.  Attribute names come from the file and
+  were cached in the set's own instance dictionary, which is also where it
+  keeps ``_v__nodefile``, ``_v__nodepath``, ``_v_attrnames`` and its methods,
+  so a file carrying an attribute named ``_v__nodepath`` redirected the reads,
+  writes, renames and deletes of that attribute set to the node of its choice:
+  setting an attribute on one leaf then modified another node of the file.
+  ``check_attribute_name()`` already refuses such names when PyTables writes
+  them; they are now kept out of the instance dictionary when read too, and
+  stay listed by ``_f_list()`` and readable as ``attrs[name]``.
+
+* Fix out-of-bounds read in :meth:`Table.modify_coordinates` (also reached
+  through ``table[coords] = rows``) when ``rows`` holds fewer records than
+  there are coordinates.  The guard measured ``len(rows)``, which counts
+  bytes for the raw buffer that :meth:`Table.append` accepts and fields for
+  a single row, so the update wrote one record per coordinate out of a
+  shorter buffer and stored the trailing heap memory in the file (a
+  segmentation fault for a large enough selection).  The record count is now
+  taken after the conversion to a record array.
 * Fix heap buffer overflow in point and fancy selections of an Array,
   CArray or EArray with a multidimensional atom.  The memory dataspace and
   the selected point count were taken from the number of NumPy items in the
@@ -94,6 +122,14 @@ Security fixes
   crafted file could use a name such as ``../x`` or an absolute path to write
   outside that directory.  A stored name that is not a plain file name is
   now rejected with a ``ValueError``.
+* Fix path traversal in :class:`ExternalLink` dereferencing.  The linked
+  filename is stored in the HDF5 file that contains the link, so a crafted
+  file could use a name such as ``../private/secret.h5`` or an absolute path
+  to read HDF5 files outside its directory.  The filename is now resolved
+  (following symlinks) and a target outside the directory of the file
+  containing the link is rejected with a ``ValueError``.  Files that need
+  such links can be opened with ``allow_external_links=True``; see
+  :data:`parameters.ALLOW_EXTERNAL_LINKS`.
 * Fix heap buffer overflow reading a single-column compound datatype with
   trailing padding.  ``Description.__init__`` only rebuilt the offset-aware
   NumPy dtype (keeping the on-disk itemsize that carries the padding) when the
@@ -160,6 +196,15 @@ Security fixes
   unpickling disabled could still have pickles loaded from a second file it
   links to.  The linked file now inherits the disabled policy unless
   ``allow_pickle`` is passed explicitly to the link call.
+* Fix temporary file hijacking while optimizing an index.
+  ``Index.create_temp`` used ``tempfile.mkstemp`` only to pick a name, closed
+  the descriptor and reopened the same path through HDF5, so another local
+  user with write access to ``tmp_dir`` (by default the directory of the file
+  holding the table) could swap the name for a symbolic link between the two
+  steps and have the index temporaries truncate and overwrite any file the
+  process can write.  The temporary file is now created inside a private
+  directory of its own, which also keeps the column values it holds
+  unreadable by other users.
 * Do not use plain eval in PyTables utilities (fixes security issues
   GHSA-54cf-28h8-9p23_ and GHSA-6mmx-p77c-4hmr_).
 * Fix NULL-pointer dereference when opening a malformed HDF5 root attribute
@@ -191,6 +236,11 @@ Security fixes
 
 Bugs fixed
 ----------
+
+* Read full-width 8-, 16-, 32- and 64-bit HDF5 bitfield arrays as unsigned
+  integers, preserving their width and byte order. One-bit precision
+  bitfields still map to booleans, and wider bitfields with custom
+  precision or offsets remain unsupported (:issue:`1433`).
 
 * Give :class:`Array`, :class:`CArray` and :class:`EArray` independent row
   iterators, so nested and interleaved iteration does not share a cursor
