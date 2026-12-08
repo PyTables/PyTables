@@ -8462,6 +8462,32 @@ class PointSelectionTestCase(common.TempFileMixin, common.PyTablesTestCase):
                 a, b, "NumPy array and PyTables modifications does not match."
             )
 
+    def test02c_write_buffer(self):
+        """Test for point-selections (write, buffer shorter than the keys)."""
+
+        table = self.table
+        before = table[:]
+        key = np.arange(len(before), dtype="i8")
+        # A raw buffer is a valid value for modify_coordinates(), but its
+        # length counts bytes, not records.
+        rows = b"A" * len(before)
+        self.assertRaises(ValueError, table.modify_coordinates, key, rows)
+        np.testing.assert_array_equal(before, table[:])
+
+    def test02d_write_single_row(self):
+        """Test for point-selections (write, one row for several keys)."""
+
+        table = self.table
+        before = table[:]
+        # The length of a single row counts fields, not records.
+        self.assertRaises(
+            ValueError, table.modify_coordinates, [0, 1], table[0]
+        )
+        self.assertRaises(
+            ValueError, table.modify_coordinates, [0, 1], (1, 1.0)
+        )
+        np.testing.assert_array_equal(before, table[:])
+
 
 # Test for building very large MD columns without defaults
 class MDLargeColTestCase(common.TempFileMixin, common.PyTablesTestCase):
