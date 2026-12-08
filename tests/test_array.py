@@ -2474,7 +2474,6 @@ class FancySelectionTestCase(common.TempFileMixin, common.PyTablesTestCase):
         # The next should raise an IndexError
         self.not_working_keyset = [
             np.array([False, True], dtype="b1"),  # boolean arrays
-            ([1, 2, 1], 2, 1),  # repeated values
             ([1, 2], 2, [1, 2]),  # several lists
             ([], 2, 1),  # empty selections
             (Ellipsis, [1, 2], Ellipsis),  # several ellipsis
@@ -2515,6 +2514,18 @@ class FancySelectionTestCase(common.TempFileMixin, common.PyTablesTestCase):
                 np.all(a == b),
                 "NumPy array and PyTables selections does not match.",
             )
+
+    def test_repeated_fancy_index_reads(self):
+        keys = (
+            ([1, 2, 1], 2, 1),
+            (0, [0, 1, 2, 0], slice(None)),
+            (slice(None), slice(None), [0, -1, 0]),
+        )
+        for key in keys:
+            np.testing.assert_array_equal(self.tbarr[key], self.nparr[key])
+
+        with self.assertRaises(IndexError):
+            self.tbarr[0, [0, 0], 0] = [10, 20]
 
     def test01b_read(self):
         """Test for fancy-selections (not working selections, read)."""
