@@ -231,6 +231,13 @@ class CompareTestCase(common.TempFileMixin, common.PyTablesTestCase):
             "Stored and retrieved values do not match.",
         )
 
+    def test_empty_time64_conversion(self):
+        table = self.h5file.create_table("/", "test", self.MyTimeRow)
+        empty = np.empty(0, dtype=table.dtype)
+
+        for sense in (0, 1):
+            table._convert_types(empty, 0, sense)
+
     def test02_CompareTable(self):
         """Comparing written time data with read data in a Table."""
 
