@@ -1,9 +1,11 @@
 """Test module for compatibility with plain HDF files."""
 
+import os
 import shutil
 import tempfile
 import warnings
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
 
@@ -1244,6 +1246,160 @@ class ReservedColumnNameTestCase(
         self.assertIsNone(attrs.attr)
 
 
+class ExternalStorageTestCase(common.PyTablesTestCase):
+    """Test for leaves whose raw data is stored in other files.
+
+    HDF5 reads the raw data of a dataset with external storage (an external
+    file list naming raw files) or of a virtual dataset (mappings naming
+    source HDF5 files) itself, inside H5Dread, and takes those names from
+    the file being read.  A crafted file could thus make reading one of its
+    leaves return the contents of any local file, with no external link
+    involved.  Unless the file is opened with ``allow_external_links=True``,
+    such leaves must open as UnImplemented, while ordinary datasets and
+    virtual datasets mapped from datasets stored in the same file still read.
+
+    external_storage.h5 was created with h5py.  `/efl_array` (16 x uint8)
+    and `/efl_table` (4 x {a: int32, b: float64}) have external storage in
+    ``external_storage.raw`` (offsets 0 and 16); `/data` is an ordinary int64
+    dataset [0, 1, 2, 3]; the int64 virtual datasets `/vds_other` and
+    `/vds_same` map `data` from ``external_storage_source.h5`` and from the
+    same file (``"."``).  The same-file virtual datasets `/vds_same_efl`,
+    `/vds_same_vds` and `/vds_same_elink` map `efl_array`, `vds_other` and
+    `elink/data`, where `/elink` is an external link to the root group of
+    ``external_storage_source.h5``.  The raw file and the source file are
+    created by the test next to a copy of the file.
+    """
+
+    raw = (
+        bytes(range(16))
+        + np.array(
+            [(i, i / 2) for i in range(4)],
+            dtype=[("a", "<i4"), ("b", "<f8")],
+        ).tobytes()
+    )
+    source_data = np.arange(10, 14, dtype="int64")
+    external = {
+        "efl_array": "1 external storage file(s)",
+        "efl_table": "1 external storage file(s)",
+        "vds_other": "virtual dataset source 'external_storage_source.h5'",
+        "vds_same_efl": (
+            "1 external storage file(s) through "
+            "virtual dataset source 'efl_array' in this file"
+        ),
+        "vds_same_vds": (
+            "virtual dataset source 'external_storage_source.h5' through "
+            "virtual dataset source 'vds_other' in this file"
+        ),
+        "vds_same_elink": (
+            "virtual dataset source 'elink/data' in this file, "
+            "not reached through hard links"
+        ),
+    }
+
+    def setUp(self):
+        super().setUp()
+        self.tmpdir = Path(tempfile.mkdtemp())
+        self.h5fname = self.tmpdir / "external_storage.h5"
+        shutil.copy(common.test_filename("external_storage.h5"), self.h5fname)
+        (self.tmpdir / "external_storage.raw").write_bytes(self.raw)
+        sourcefname = self.tmpdir / "external_storage_source.h5"
+        with tb.open_file(sourcefname, "w") as h5file:
+            h5file.create_array("/", "data", self.source_data)
+        # HDF5 resolves relative external storage names against the working
+        # directory, so make every external file reachable: only the policy
+        # may keep the leaves from reading them.
+        self.oldcwd = os.getcwd()
+        os.chdir(self.tmpdir)
+
+    def tearDown(self):
+        os.chdir(self.oldcwd)
+        shutil.rmtree(self.tmpdir)
+        super().tearDown()
+
+    def test_refused_by_default(self):
+        with tb.open_file(self.h5fname) as h5file:
+            for name, reason in self.external.items():
+                with (
+                    self.subTest(name=name),
+                    warnings.catch_warnings(record=True) as caught,
+                ):
+                    warnings.simplefilter("always")
+                    node = h5file.get_node(f"/{name}")
+                    self.assertIsInstance(node, tb.UnImplemented)
+                    self.assertEqual(len(caught), 1)
+                    self.assertIn(
+                        f"leaf '/{name}' stores its data in other files "
+                        f"({reason}); open this file with "
+                        "allow_external_links=True to read it",
+                        str(caught[0].message),
+                    )
+                    # There is no way left to read the raw data.
+                    with self.assertRaises(AttributeError):
+                        node.read()
+                    with self.assertRaises(TypeError):
+                        node[:]
+                    with self.assertRaises(TypeError):
+                        iter(node)
+
+    def test_listed_and_copied_without_data(self):
+        dstfname = self.tmpdir / "copy.h5"
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            with tb.open_file(self.h5fname) as h5file:
+                # The rest of the file still opens and lists.
+                self.assertEqual(
+                    {node._v_name for node in h5file.walk_nodes("/", "Leaf")},
+                    {"data", "vds_same", *self.external},
+                )
+                h5file.copy_file(dstfname)
+        with tb.open_file(dstfname) as h5file:
+            # Refused leaves are skipped and their raw data is not copied.
+            self.assertEqual(set(h5file.root._v_leaves), {"data", "vds_same"})
+            self.assertEqual(h5file.root.vds_same.read().tolist(), [0, 1, 2, 3])
+        self.assertNotIn(self.raw[16:], dstfname.read_bytes())
+
+    def test_same_file(self):
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            with tb.open_file(self.h5fname) as h5file:
+                for name in ("data", "vds_same"):
+                    with self.subTest(name=name):
+                        node = h5file.get_node(f"/{name}")
+                        self.assertIsInstance(node, tb.Array)
+                        self.assertEqual(node.read().tolist(), [0, 1, 2, 3])
+                        self.assertEqual(node[1:3].tolist(), [1, 2])
+                        self.assertEqual(list(node), [0, 1, 2, 3])
+
+    def check_allowed(self, h5file):
+        efl = h5file.root.efl_array
+        self.assertIsInstance(efl, tb.Array)
+        self.assertEqual(efl.read().tobytes(), self.raw[:16])
+        self.assertEqual(efl[2:5].tolist(), [2, 3, 4])
+        self.assertEqual(list(efl), list(range(16)))
+        table = h5file.root.efl_table
+        self.assertIsInstance(table, tb.Table)
+        self.assertEqual(table.read().tobytes(), self.raw[16:])
+        self.assertEqual(table.col("a").tolist(), [0, 1, 2, 3])
+        self.assertEqual(h5file.root.vds_same_efl.read().tobytes(), self.raw[:16])
+        for name in ("vds_other", "vds_same_vds", "vds_same_elink"):
+            with self.subTest(name=name):
+                self.assertEqual(
+                    h5file.get_node(f"/{name}").read().tolist(),
+                    self.source_data.tolist(),
+                )
+
+    def test_allowed(self):
+        with tb.open_file(self.h5fname, allow_external_links=True) as h5file:
+            self.check_allowed(h5file)
+
+    def test_allowed_by_parameter(self):
+        with (
+            mock.patch.object(tb.parameters, "ALLOW_EXTERNAL_LINKS", True),
+            tb.open_file(self.h5fname) as h5file,
+        ):
+            self.check_allowed(h5file)
+
+
 class SingleColPaddedCompoundTestCase(
     common.TestFileMixin, common.PyTablesTestCase
 ):
@@ -1417,6 +1573,7 @@ def suite():
         theSuite.addTest(common.make_suite(NestedArrayTypeTestCase))
         theSuite.addTest(common.make_suite(NestedVlenTypeTestCase))
         theSuite.addTest(common.make_suite(ReservedColumnNameTestCase))
+        theSuite.addTest(common.make_suite(ExternalStorageTestCase))
         theSuite.addTest(common.make_suite(SingleColPaddedCompoundTestCase))
         theSuite.addTest(common.make_suite(MatlabFileTestCase))
         theSuite.addTest(common.make_suite(ObjectReferenceTestCase))

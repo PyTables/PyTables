@@ -44,11 +44,26 @@ Breaking changes
   Moreover, the ``print_versions`` function has been moved to ``tables.utils``.
 * The setialization-de-serialization of attributes and datasets via ``pickle``
   now raised a :exc:`PickleSecurityWarning` (see section below).
+* Leaves whose raw data is stored in other files (HDF5 external storage, or
+  virtual datasets mapped from other files) now open as ``UnImplemented``
+  unless the file is opened with ``allow_external_links=True``
+  (see section below).
 
 
 Security fixes
 --------------
 
+* Refuse by default to read leaves whose raw data is stored in other files.
+  A dataset with HDF5 external storage names raw files holding its data, and
+  a virtual dataset maps its data from datasets in other HDF5 files.  HDF5
+  opens these files itself when the leaf is read, and their names (absolute
+  or relative) are stored in the file being read, so a crafted file could
+  make reading one of its leaves return the contents of any local file the
+  process can read, with no external link involved.  Such leaves now open as
+  ``UnImplemented``, with a warning, unless the file is opened with
+  ``allow_external_links=True`` (see :data:`parameters.ALLOW_EXTERNAL_LINKS`).
+  Virtual datasets whose sources are ordinary datasets of the same file still
+  read.
 * Fix an attribute whose name is reserved for PyTables replacing the state
   of the node's :class:`AttributeSet`.  Attribute names come from the file and
   were cached in the set's own instance dictionary, which is also where it

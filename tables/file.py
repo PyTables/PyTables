@@ -279,9 +279,10 @@ def open_file(
         future release.
     allow_external_links : bool, optional
         Allow dereferencing external links whose stored filename resolves
-        outside the directory of this file.  The default is
-        :data:`parameters.ALLOW_EXTERNAL_LINKS`, initially false.  Only
-        enable it for files you trust.
+        outside the directory of this file, and reading leaves whose raw
+        data is stored in other files (HDF5 external storage and virtual
+        datasets).  The default is :data:`parameters.ALLOW_EXTERNAL_LINKS`,
+        initially false.  Only enable it for files you trust.
 
     Notes
     -----
@@ -702,9 +703,10 @@ class File(hdf5extension.File):
         future release.
     allow_external_links : bool, optional
         Allow dereferencing external links whose stored filename resolves
-        outside the directory of this file.  The default is
-        :data:`parameters.ALLOW_EXTERNAL_LINKS`, initially false.  Only
-        enable it for files you trust.
+        outside the directory of this file, and reading leaves whose raw
+        data is stored in other files (HDF5 external storage and virtual
+        datasets).  The default is :data:`parameters.ALLOW_EXTERNAL_LINKS`,
+        initially false.  Only enable it for files you trust.
 
     Notes
     -----
