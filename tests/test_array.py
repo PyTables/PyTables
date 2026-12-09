@@ -568,6 +568,23 @@ class Basic32DTestCase(BasicTestCase):
     tupleChar = np.array(["121"], dtype="S3").reshape((1,) * 32)
 
 
+class BinaryTitleTestCase(common.TempFileMixin, common.PyTablesTestCase):
+    """Titles given as bytes must be accepted (issue #469)."""
+
+    def test_array_bytes_title(self):
+        array = self.h5file.create_array(
+            "/", "some_string", obj=b"binary string", title=b"binary title"
+        )
+        self.assertEqual(array.title, "binary title")
+        self.assertEqual(array.read(), b"binary string")
+
+    def test_carray_bytes_title(self):
+        carray = self.h5file.create_carray(
+            "/", "carr", obj=np.arange(3), title=b"binary title"
+        )
+        self.assertEqual(carray.title, "binary title")
+
+
 class ReadOutArgumentTests(common.TempFileMixin, common.PyTablesTestCase):
     def setUp(self):
         super().setUp()

@@ -1669,7 +1669,7 @@ cdef class Array(Leaf):
     cdef bytes encoded_title, encoded_name
     cdef H5T_cset_t cset = H5T_CSET_ASCII
 
-    encoded_title = title.encode("utf-8")
+    encoded_title = title if isinstance(title, bytes) else title.encode("utf-8")
     encoded_name = self.name.encode("utf-8")
 
     # Get the HDF5 type associated with this numpy type
@@ -1749,7 +1749,7 @@ cdef class Array(Leaf):
     cdef object atom
     cdef bytes encoded_title, encoded_name
 
-    encoded_title = title.encode("utf-8")
+    encoded_title = title if isinstance(title, bytes) else title.encode("utf-8")
     encoded_name = self.name.encode("utf-8")
 
     atom = self.atom
@@ -2415,7 +2415,7 @@ cdef class VLArray(Leaf):
     cdef bytes encoded_title, encoded_name
     cdef H5T_cset_t cset = H5T_CSET_ASCII
 
-    encoded_title = title.encode("utf-8")
+    encoded_title = title if isinstance(title, bytes) else title.encode("utf-8")
     encoded_name = self.name.encode("utf-8")
 
     atom = self.atom
