@@ -9,6 +9,7 @@ import weakref
 import operator
 import warnings
 import functools
+from itertools import islice
 from time import perf_counter as clock
 from typing import TYPE_CHECKING, Any, Literal
 from pathlib import Path
@@ -1705,6 +1706,8 @@ very small/large chunksize, you may want to increase/decrease it.""",
         start: str | None = None,
         stop: str | None = None,
         step: str | None = None,
+        *,
+        limit: int | None = None,
     ) -> np.ndarray:
         """Read table data fulfilling the given *condition*.
 
@@ -1712,14 +1715,21 @@ very small/large chunksize, you may want to increase/decrease it.""",
         arguments and return values the same meanings. However, only the rows
         fulfilling the *condition* are included in the result.
 
+        Use `limit` to return at most this many matching rows. The default
+        of None returns all matches.
+
         The meaning of the other arguments is the same as in the
         :meth:`Table.where` method.
 
         """
         self._g_check_open()
-        coords = [
-            p.nrow for p in self._where(condition, condvars, start, stop, step)
-        ]
+        if limit is not None:
+            limit = operator.index(limit)
+            if limit < 0:
+                raise ValueError("limit must be nonnegative")
+            limit = min(limit, sys.maxsize)
+        rows = self._where(condition, condvars, start, stop, step)
+        coords = [row.nrow for row in islice(rows, limit)]
         self._where_condition = None  # reset the conditions
         if len(coords) > 1:
             cstart, cstop = coords[0], coords[-1] + 1
@@ -1783,6 +1793,8 @@ very small/large chunksize, you may want to increase/decrease it.""",
         start: str | None = None,
         stop: str | None = None,
         step: str | None = None,
+        *,
+        limit: int | None = None,
     ) -> np.ndarray:
         """Get the row coordinates fulfilling the given condition.
 
@@ -1790,15 +1802,23 @@ very small/large chunksize, you may want to increase/decrease it.""",
         means that you want to retrieve the coordinates ordered. The default is
         to not sort them.
 
+        Use `limit` to return at most this many matching row coordinates.
+        The limit is applied before sorting. The default of None returns
+        all matches.
+
         The meaning of the other arguments is the same as in the
         :meth:`Table.where` method.
 
         """
         self._g_check_open()
 
-        coords = [
-            p.nrow for p in self._where(condition, condvars, start, stop, step)
-        ]
+        if limit is not None:
+            limit = operator.index(limit)
+            if limit < 0:
+                raise ValueError("limit must be nonnegative")
+            limit = min(limit, sys.maxsize)
+        rows = self._where(condition, condvars, start, stop, step)
+        coords = [row.nrow for row in islice(rows, limit)]
         coords = np.array(coords, dtype=SizeType)
         # Reset the conditions
         self._where_condition = None
