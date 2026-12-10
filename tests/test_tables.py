@@ -8280,6 +8280,49 @@ class TruncateClose2(TruncateTestCase):
     close = 1
 
 
+@common.unittest.skipIf(
+    not common.blosc2_avail, "BLOSC2 compression library not available"
+)
+class TruncateBlosc2TestCase(common.TempFileMixin, common.PyTablesTestCase):
+    class IRecord(tb.IsDescription):
+        c1 = tb.Int32Col(pos=1)
+
+    def setUp(self):
+        super().setUp()
+
+        self.table = self.h5file.create_table(
+            "/",
+            "table",
+            self.IRecord,
+            filters=tb.Filters(complevel=1, complib="blosc2"),
+            chunkshape=(2,),
+        )
+        for i in range(8):
+            self.table.row["c1"] = i
+            self.table.row.append()
+        self.table.flush()
+
+    def test00_truncate_after_read(self):
+        """Checking Table.truncate() after a blosc2 optimized read"""
+
+        table = self.table
+        # Reading fills the blosc2 chunk address cache for the four chunks
+        # the table has now.
+        self.assertEqual(list(table.read()["c1"]), list(range(8)))
+
+        table.truncate(4)
+        self.assertEqual(table.nrows, 4)
+        self.assertEqual(list(table.read()["c1"]), list(range(4)))
+
+        # Growing the table back does not bring the removed rows back: the
+        # chunks behind them are gone and the new rows hold the default.
+        table.truncate(8)
+        self.assertEqual(table.nrows, 8)
+        self.assertEqual(
+            list(table.read()["c1"]), list(range(4)) + [0, 0, 0, 0]
+        )
+
+
 class PointSelectionTestCase(common.TempFileMixin, common.PyTablesTestCase):
     def setUp(self):
         super().setUp()
@@ -9081,6 +9124,7 @@ def suite():
         theSuite.addTest(common.make_suite(TruncateOpen2))
         theSuite.addTest(common.make_suite(TruncateClose1))
         theSuite.addTest(common.make_suite(TruncateClose2))
+        theSuite.addTest(common.make_suite(TruncateBlosc2TestCase))
         theSuite.addTest(common.make_suite(PointSelectionTestCase))
         theSuite.addTest(common.make_suite(MDLargeColNoReopen))
         theSuite.addTest(common.make_suite(MDLargeColReopen))

@@ -49,6 +49,18 @@ Breaking changes
 Security fixes
 --------------
 
+* Fix out-of-bounds read reading a blosc2 compressed table after
+  :meth:`Table.truncate` changed its length.  The optimized read path caches
+  the file address of every chunk of the table and indexes it by chunk
+  number, and ``truncate()`` was the only operation that changes the number
+  of chunks without dropping that cache: growing a table that had already
+  been read made the next read index past the cached addresses and use
+  whatever followed them as a chunk offset in the file.  Shrinking a table
+  and growing it again could also return the removed rows instead of the
+  column defaults, since the cache still held the addresses of the chunks
+  that were dropped.  ``truncate()`` now discards the chunk address cache
+  and the caches for indexed queries, as ``remove_rows()`` does.
+
 * Fix an attribute whose name is reserved for PyTables replacing the state
   of the node's :class:`AttributeSet`.  Attribute names come from the file and
   were cached in the set's own instance dictionary, which is also where it
