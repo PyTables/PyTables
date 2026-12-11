@@ -2964,6 +2964,20 @@ very small/large chunksize, you may want to increase/decrease it.""",
             n += self.nrows
         self.remove_rows(start=n, stop=n + 1)
 
+    def _g_truncate(self, size: int) -> None:
+        """Truncate the table to `size` rows.
+
+        This overloads the Leaf._g_truncate() method.
+
+        """
+        super()._g_truncate(size)
+        # Both caches describe the extent the table had before this call: the
+        # blosc2 chunk address cache is indexed by chunk number, and the
+        # caches for indexed queries hold row numbers.  remove_rows() drops
+        # them for the same reason.
+        self._dirtycache = True
+        self._clean_chunk_addrs()
+
     def _g_update_dependent(self) -> None:
         super()._g_update_dependent()
 
