@@ -10,6 +10,9 @@
 Changes from 3.11.1 to 3.12.0
 =============================
 
+* Clarify that ``Time64Atom`` and ``Time64Col`` cannot preserve NaN or
+  infinity, and document the ``Float64`` alternative (issue #410).
+
 * Honor the Atom default value in :meth:`File.create_array` when creating
   an array with ``atom`` and ``shape`` instead of an explicit object.
   Nonzero defaults and NaN were previously replaced with zeros (issue #423).
