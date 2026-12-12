@@ -249,6 +249,10 @@ Security fixes
 Bugs fixed
 ----------
 
+* Preserve boolean grouping in compound indexed table queries. Nested
+  conjunctions and disjunctions could omit matching rows, including when
+  only some conditions were indexable (:issue:`564`).
+
 * Read full-width 8-, 16-, 32- and 64-bit HDF5 bitfield arrays as unsigned
   integers, preserving their width and byte order. One-bit precision
   bitfields still map to booleans, and wider bitfields with custom
