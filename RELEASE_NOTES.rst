@@ -70,6 +70,17 @@ Security fixes
   ``allow_external_data=True`` (see :data:`parameters.ALLOW_EXTERNAL_DATA`).
   Virtual datasets whose sources are ordinary datasets of the same file still
   read.
+* Fix heap buffer overflow reading a zero-element string system attribute.
+  ``H5ATTRget_attribute_string`` sizes its receive buffer with
+  ``H5Aget_storage_size``, which is zero for a fixed-length string attribute
+  that holds no elements, but the NUL terminator and the returned length still
+  used the element size, so the terminator was written past the one-byte
+  buffer and the caller read back more bytes than were stored.
+  ``is_pytables_file`` reads ``PYTABLES_FORMAT_VERSION`` through this function,
+  so merely identifying a crafted file triggered the overflow, as did reading
+  a node's ``CLASS`` attribute while opening it.  The terminator and the
+  reported length are now kept within the buffer, so such an attribute reads
+  as empty.
 * Fix out-of-bounds read reading a blosc2 compressed table after
   :meth:`Table.truncate` changed its length.  The optimized read path caches
   the file address of every chunk of the table and indexes it by chunk
