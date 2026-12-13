@@ -400,7 +400,9 @@ class Leaf(Node):
     def _g_post_init_hook(self) -> None:
         """Code to be run after node creation and before creation logging.
 
-        This method gets or sets the flavor of the leaf.
+        This method gets or sets the flavor of the leaf.  An existing leaf
+        whose raw data is stored in other files is refused unless the file
+        allows external links.
 
         """
         super()._g_post_init_hook()
@@ -411,6 +413,21 @@ class Leaf(Node):
                 if self._v_file.params["PYTABLES_SYS_ATTRS"]:
                     self._v_attrs._g__setattr("FLAVOR", self._flavor)
         else:  # get flavor of existing node (if any)
+            # The raw data of a leaf may live in other files named by this
+            # one (external storage, virtual datasets).  HDF5 opens them
+            # itself when the leaf is read, so apply the same policy as
+            # ExternalLink before any read can happen.  Raising here makes
+            # the group load the leaf as UnImplemented, which cannot read.
+            allowed = self._v_file.params.get("ALLOW_EXTERNAL_DATA", False)
+            if not allowed and self._c_classid != "UNIMPLEMENTED":
+                external = self._g_external_storage()
+                if external:
+                    raise ValueError(
+                        f"leaf {self._v_pathname!r} stores its data in "
+                        f"other files ({', '.join(external)}); open "
+                        "this file with allow_external_data=True to "
+                        "read it"
+                    )
             if self._v_file.params["PYTABLES_SYS_ATTRS"]:
                 flavor = getattr(self._v_attrs, "FLAVOR", internal_flavor)
                 self._flavor = flavor_alias_map.get(flavor, flavor)

@@ -138,7 +138,7 @@ Miscellaneous
 
 .. autodata:: ALLOW_PICKLE
 
-.. autodata:: ALLOW_EXTERNAL_LINKS
+.. autodata:: ALLOW_EXTERNAL_DATA
 
 
 HDF5 driver management
