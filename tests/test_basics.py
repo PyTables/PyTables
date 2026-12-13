@@ -2432,6 +2432,31 @@ except tb.HDF5ExtError as e:
         self.assertIsNone(cm.exception.h5backtrace)
 
 
+class ImportFromSourceTree(common.PyTablesTestCase):
+    def test_import_from_source_tree(self):
+        # Mimic the root of a source checkout where the extensions
+        # have not been built.
+        with tempfile.TemporaryDirectory() as srcdir:
+            Path(srcdir, "setup.py").touch()
+            pkgdir = Path(srcdir, "tables")
+            pkgdir.mkdir()
+            for name in ("__init__.py", "_version.py"):
+                shutil.copy(Path(tb.__file__).with_name(name), pkgdir)
+
+            env = os.environ.copy()
+            env["PYTHONPATH"] = srcdir
+            p = subprocess.run(
+                [sys.executable, "-c", "import tables"],
+                cwd=srcdir,
+                env=env,
+                capture_output=True,
+                text=True,
+            )
+
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn("from its source directory", p.stderr)
+
+
 class TestDescription(common.PyTablesTestCase):
     def test_isdescription_inheritance(self):
         # Regression test for gh-65
@@ -2661,6 +2686,7 @@ def suite():
         theSuite.addTest(common.make_suite(BloscBigEndian))
         theSuite.addTest(common.make_suite(BloscSubprocess))
         theSuite.addTest(common.make_suite(HDF5ErrorHandling))
+        theSuite.addTest(common.make_suite(ImportFromSourceTree))
         theSuite.addTest(common.make_suite(TestDescription))
         theSuite.addTest(common.make_suite(TestAtom))
         theSuite.addTest(common.make_suite(TestCol))
