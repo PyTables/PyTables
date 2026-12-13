@@ -46,7 +46,7 @@ Breaking changes
   now raised a :exc:`PickleSecurityWarning` (see section below).
 * Leaves whose raw data is stored in other files (HDF5 external storage, or
   virtual datasets mapped from other files) now open as ``UnImplemented``
-  unless the file is opened with ``allow_external_links=True``
+  unless the file is opened with ``allow_external_data=True``
   (see section below).
 
 
@@ -61,7 +61,7 @@ Security fixes
   make reading one of its leaves return the contents of any local file the
   process can read, with no external link involved.  Such leaves now open as
   ``UnImplemented``, with a warning, unless the file is opened with
-  ``allow_external_links=True`` (see :data:`parameters.ALLOW_EXTERNAL_LINKS`).
+  ``allow_external_data=True`` (see :data:`parameters.ALLOW_EXTERNAL_DATA`).
   Virtual datasets whose sources are ordinary datasets of the same file still
   read.
 * Fix an attribute whose name is reserved for PyTables replacing the state
@@ -143,8 +143,8 @@ Security fixes
   to read HDF5 files outside its directory.  The filename is now resolved
   (following symlinks) and a target outside the directory of the file
   containing the link is rejected with a ``ValueError``.  Files that need
-  such links can be opened with ``allow_external_links=True``; see
-  :data:`parameters.ALLOW_EXTERNAL_LINKS`.
+  such links can be opened with ``allow_external_data=True``; see
+  :data:`parameters.ALLOW_EXTERNAL_DATA`.
 * Fix heap buffer overflow reading a single-column compound datatype with
   trailing padding.  ``Description.__init__`` only rebuilt the offset-aware
   NumPy dtype (keeping the on-disk itemsize that carries the padding) when the

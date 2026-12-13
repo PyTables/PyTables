@@ -1254,11 +1254,12 @@ class ExternalStorageTestCase(common.PyTablesTestCase):
     source HDF5 files) itself, inside H5Dread, and takes those names from
     the file being read.  A crafted file could thus make reading one of its
     leaves return the contents of any local file, with no external link
-    involved.  Unless the file is opened with ``allow_external_links=True``,
+    involved.  Unless the file is opened with ``allow_external_data=True``,
     such leaves must open as UnImplemented, while ordinary datasets and
     virtual datasets mapped from datasets stored in the same file still read.
 
-    external_storage.h5 was created with h5py.  `/efl_array` (16 x uint8)
+    external_storage.h5 was created with h5py by
+    ``tests/_testtools/create_external_storage.py``.  `/efl_array` (16 x uint8)
     and `/efl_table` (4 x {a: int32, b: float64}) have external storage in
     ``external_storage.raw`` (offsets 0 and 16); `/data` is an ordinary int64
     dataset [0, 1, 2, 3]; the int64 virtual datasets `/vds_other` and
@@ -1330,7 +1331,7 @@ class ExternalStorageTestCase(common.PyTablesTestCase):
                     self.assertIn(
                         f"leaf '/{name}' stores its data in other files "
                         f"({reason}); open this file with "
-                        "allow_external_links=True to read it",
+                        "allow_external_data=True to read it",
                         str(caught[0].message),
                     )
                     # There is no way left to read the raw data.
@@ -1389,12 +1390,12 @@ class ExternalStorageTestCase(common.PyTablesTestCase):
                 )
 
     def test_allowed(self):
-        with tb.open_file(self.h5fname, allow_external_links=True) as h5file:
+        with tb.open_file(self.h5fname, allow_external_data=True) as h5file:
             self.check_allowed(h5file)
 
     def test_allowed_by_parameter(self):
         with (
-            mock.patch.object(tb.parameters, "ALLOW_EXTERNAL_LINKS", True),
+            mock.patch.object(tb.parameters, "ALLOW_EXTERNAL_DATA", True),
             tb.open_file(self.h5fname) as h5file,
         ):
             self.check_allowed(h5file)

@@ -418,14 +418,14 @@ class Leaf(Node):
             # itself when the leaf is read, so apply the same policy as
             # ExternalLink before any read can happen.  Raising here makes
             # the group load the leaf as UnImplemented, which cannot read.
-            allowed = self._v_file.params.get("ALLOW_EXTERNAL_LINKS", False)
+            allowed = self._v_file.params.get("ALLOW_EXTERNAL_DATA", False)
             if not allowed and self._c_classid != "UNIMPLEMENTED":
                 external = self._g_external_storage()
                 if external:
                     raise ValueError(
                         f"leaf {self._v_pathname!r} stores its data in "
                         f"other files ({', '.join(external)}); open "
-                        "this file with allow_external_links=True to "
+                        "this file with allow_external_data=True to "
                         "read it"
                     )
             if self._v_file.params["PYTABLES_SYS_ATTRS"]:

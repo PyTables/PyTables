@@ -401,7 +401,7 @@ class ExternalLink(linkextension.ExternalLink, Link):
         The external filename is stored in the file containing the link, so
         it is not trusted.  A link whose filename resolves outside the
         directory of that file raises a :exc:`ValueError`, unless the file
-        was opened with ``allow_external_links=True``.
+        was opened with ``allow_external_data=True``.
 
         Examples
         --------
@@ -430,13 +430,13 @@ class ExternalLink(linkextension.ExternalLink, Link):
             path = base / filename
         resolved = path.resolve()
         if (
-            not self._v_file.params.get("ALLOW_EXTERNAL_LINKS", False)
+            not self._v_file.params.get("ALLOW_EXTERNAL_DATA", False)
             and base.resolve() not in resolved.parents
         ):
             raise ValueError(
                 f"external link target {str(resolved)!r} is outside the "
                 f"directory {str(base)!r} of the file containing the link; "
-                "open that file with allow_external_links=True to allow it"
+                "open that file with allow_external_data=True to allow it"
             )
         filename = str(path)
 
