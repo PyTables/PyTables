@@ -26,6 +26,9 @@ Changes from 3.11.1 to 3.12.0
   :class:`Filters`; it was previously dropped and read back as ``None``.
 * Accept a :class:`numpy.dtype` in :meth:`Atom.from_sctype`, as its type hints say;
   it previously failed with an :exc:`AssertionError`.
+* Raise a clear :exc:`ImportError` when ``tables`` is imported by mistake
+  from the root of an unbuilt PyTables source checkout, instead of failing
+  on the missing ``tables.utilsextension`` module (issue #242).
 
 Breaking changes
 ----------------

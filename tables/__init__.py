@@ -60,7 +60,23 @@ if not _load_blosc2():
 from ._version import __version__
 
 # Necessary imports to get versions stored on the cython extension
-from .utilsextension import get_hdf5_version as _get_hdf5_version
+try:
+    from .utilsextension import get_hdf5_version as _get_hdf5_version
+except ModuleNotFoundError as exc:
+    from pathlib import Path
+
+    # The extensions are missing, which happens when the unbuilt package in
+    # the root of a PyTables source checkout is imported by mistake.
+    if (
+        exc.name == "tables.utilsextension"
+        and (Path(__file__).parent.parent / "setup.py").is_file()
+    ):
+        raise ImportError(
+            "Error importing tables: you should not try to import tables "
+            "from its source directory; please exit the PyTables source "
+            "tree, and relaunch your Python interpreter from there."
+        ) from exc
+    raise
 
 hdf5_version = _get_hdf5_version()
 """The underlying HDF5 library version number.
