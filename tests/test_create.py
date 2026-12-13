@@ -284,6 +284,16 @@ class CreateTestCase(common.TempFileMixin, common.PyTablesTestCase):
         # Reset the warning
         warnings.filterwarnings("default", category=tb.PerformanceWarning)
 
+    def test05_tooManyFields(self):
+        """Checking that HDF5 errors are kept when a table can't be created"""
+
+        fields = {f"column_{i}": tb.Float64Col() for i in range(5000)}
+        with self.assertWarns(tb.PerformanceWarning):
+            with self.assertRaisesRegex(
+                tb.HDF5ExtError, "object header message is too large"
+            ):
+                self.h5file.create_table(self.root, "table", fields)
+
     # The next limitation has been released
     def _test06_maxColumnNameLengthExceeded(self):
         """Checking an excess (256) of the maximum length in column names"""
