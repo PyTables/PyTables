@@ -971,7 +971,14 @@ class Time32Atom(TimeAtom):  # type: ignore[misc]
 
 
 class Time64Atom(TimeAtom):  # type: ignore[misc]
-    """Defines an atom of type time64."""
+    """Defines an atom of type time64.
+
+    Although values use ``float64`` in memory, the on-disk representation
+    stores integer seconds and microseconds. It cannot preserve NaN or
+    infinity. Use :class:`Float64Atom` instead when non-finite values are
+    needed, and keep the timestamp unit and epoch as application metadata.
+
+    """
 
     itemsize: int = 8
     type: str = "time64"  # noqa: A003

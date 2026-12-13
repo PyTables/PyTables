@@ -10,6 +10,9 @@
 Changes from 3.11.1 to 3.12.0
 =============================
 
+* Clarify that ``Time64Atom`` and ``Time64Col`` cannot preserve NaN or
+  infinity, and document the ``Float64`` alternative (issue #410).
+
 * Honor the Atom default value in :meth:`File.create_array` when creating
   an array with ``atom`` and ``shape`` instead of an explicit object.
   Nonzero defaults and NaN were previously replaced with zeros (issue #423).
@@ -64,6 +67,17 @@ Security fixes
   ``allow_external_data=True`` (see :data:`parameters.ALLOW_EXTERNAL_DATA`).
   Virtual datasets whose sources are ordinary datasets of the same file still
   read.
+* Fix out-of-bounds read reading a blosc2 compressed table after
+  :meth:`Table.truncate` changed its length.  The optimized read path caches
+  the file address of every chunk of the table and indexes it by chunk
+  number, and ``truncate()`` was the only operation that changes the number
+  of chunks without dropping that cache: growing a table that had already
+  been read made the next read index past the cached addresses and use
+  whatever followed them as a chunk offset in the file.  Shrinking a table
+  and growing it again could also return the removed rows instead of the
+  column defaults, since the cache still held the addresses of the chunks
+  that were dropped.  ``truncate()`` now discards the chunk address cache
+  and the caches for indexed queries, as ``remove_rows()`` does.
 * Fix an attribute whose name is reserved for PyTables replacing the state
   of the node's :class:`AttributeSet`.  Attribute names come from the file and
   were cached in the set's own instance dictionary, which is also where it
@@ -74,7 +88,6 @@ Security fixes
   ``check_attribute_name()`` already refuses such names when PyTables writes
   them; they are now kept out of the instance dictionary when read too, and
   stay listed by ``_f_list()`` and readable as ``attrs[name]``.
-
 * Fix out-of-bounds read in :meth:`Table.modify_coordinates` (also reached
   through ``table[coords] = rows``) when ``rows`` holds fewer records than
   there are coordinates.  The guard measured ``len(rows)``, which counts

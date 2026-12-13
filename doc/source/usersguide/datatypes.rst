@@ -70,6 +70,16 @@ H5T_TIME class. Integer times are stored on disk as such, while floating
 point times are split into two signed integer values representing seconds and
 microseconds (beware: smaller decimals will be lost!).
 
+.. warning::
+
+   The on-disk ``time64`` representation is not an IEEE floating point
+   value, even though values are represented as ``float64`` in memory.
+   It cannot preserve NaN or infinity. Do not use non-finite values as
+   missing timestamps in :class:`tables.Time64Atom` arrays or ``Time64Col``
+   columns. Use :class:`tables.Float64Atom` or ``Float64Col`` instead when these
+   values are needed, and record the unit and epoch separately in your
+   application.
+
 PyTables also supports HDF5 H5T_ENUM *enumerations* (restricted sets of
 unique name and unique value pairs). The NumPy representation of an
 enumerated value (an Enum, see :ref:`EnumClassDescr`) depends on the concrete
