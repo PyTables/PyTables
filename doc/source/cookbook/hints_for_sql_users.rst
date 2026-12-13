@@ -692,22 +692,27 @@ Sorting the results of a selection
 Grouping the results of a selection
 ===================================
 
-By making use of the :func:`itertools.groupby` utility, you can group results
-by field::
+If ``mytable`` is sorted by ``pressure``, use :func:`itertools.groupby` to
+sum ``energy`` and ``ADCcount`` for each pressure::
 
-    group = {} # dictionary to put results grouped by 'pressure'
+    import itertools
+
     def pressure_selector(row):
         return row['pressure']
-    for pressure, rows_grouped_by_pressure in itertools.groupby(mytable, pressure_selector):
-        group[pressure] = sum((r['energy'] + r['ADCcount'] for r in rows_grouped_by_pressure))
 
-However, :func:`itertools.groupby` assumes the incoming array is sorted by the
-grouping field.
-If not, there are multiple groups with the same grouper returned.
-In the example, mytable thus has to be sorted on pressure, or the last line
-should be changed to::
+    group = {}
+    for pressure, rows in itertools.groupby(mytable, pressure_selector):
+        group[pressure] = sum(r['energy'] + r['ADCcount'] for r in rows)
 
-    group[pressure] += sum((r['energy'] + r['ADCcount'] for r in rows_grouped_by_pressure))
+:func:`itertools.groupby` groups only consecutive rows with the same key.
+For example, pressures of 10, 20, and 10 produce three groups, so the last
+assignment overwrites the first total for 10.  For unsorted rows, accumulate
+each pressure's total in a single pass, starting at zero for each new key::
+
+    group = {}
+    for row in mytable:
+        pressure = row['pressure']
+        group[pressure] = group.get(pressure, 0) + row['energy'] + row['ADCcount']
 
 
 -----
