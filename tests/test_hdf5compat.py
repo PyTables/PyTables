@@ -357,6 +357,40 @@ class OversizeStringAttrTestCase(common.PyTablesTestCase):
         self.assertEqual(version, "2.1")
 
 
+class ZeroLenStringAttrTestCase(common.PyTablesTestCase):
+    """Test for a zero-element string stored in a system attribute.
+
+    H5ATTRget_attribute_string() sizes its receive buffer with
+    H5Aget_storage_size(), which is zero for a fixed-length string attribute
+    holding no elements, so the buffer is a single byte.  The terminator and
+    the returned length still used the element size (H5Tget_size), so the
+    function wrote the terminator past the one-byte buffer and reported more
+    bytes than were read.  read_f_attr() reads PYTABLES_FORMAT_VERSION through
+    this function, so merely identifying a crafted file with is_pytables_file()
+    triggered the overflow (SIGSEGV under macOS Guard Malloc for a wide element
+    size).  A real PyTables file keeps that attribute a scalar string, so a
+    zero-element one comes from a foreign file and must be read as empty.
+
+    zero_len_str_attr.h5 was created with h5py; the root group carries a
+    zero-element 65536-byte PYTABLES_FORMAT_VERSION attribute.
+
+        sid = h5s.create_simple((0,))
+        tid = h5t.C_S1.copy()
+        tid.set_size(65536)
+        tid.set_strpad(h5t.STR_NULLTERM)
+        h5a.create(f["/"].id, b"PYTABLES_FORMAT_VERSION", tid, sid)
+
+    """
+
+    h5fname = common.test_filename("zero_len_str_attr.h5")
+
+    def test(self):
+        # Reading the empty attribute must stay within the buffer and report
+        # an empty version rather than overflowing it.
+        version = tb.is_pytables_file(self.h5fname)
+        self.assertEqual(version, "")
+
+
 class EnumTestCase(common.TestFileMixin, common.PyTablesTestCase):
     """Test for enumerated datatype.
 
