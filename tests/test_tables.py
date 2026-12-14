@@ -8621,6 +8621,65 @@ class ExhaustedIter(common.TempFileMixin, common.PyTablesTestCase):
         self.assertEqual(scenario_means, [112.0, 112.0, 112.0])
 
 
+class UninitializedRowTestCase(common.TempFileMixin, common.PyTablesTestCase):
+    """Row field access before the first iteration step must be refused."""
+
+    def setUp(self):
+        super().setUp()
+        self.table = self.h5file.create_table(
+            self.h5file.root, "table", Record
+        )
+        row = self.table.row
+        for i in range(10):
+            row["var2"] = i
+            row.append()
+        self.table.flush()
+
+    def test00_getitem(self):
+        """Reading a field of a row iterator that has not been advanced."""
+
+        it = self.table.iterrows()
+        self.assertRaises(RuntimeError, it.__getitem__, "var1")
+        self.assertRaises(RuntimeError, it.__getitem__, "var2")
+
+    def test01_setitem(self):
+        """Writing a field of a row iterator that has not been advanced."""
+
+        it = self.table.iterrows()
+        self.assertRaises(RuntimeError, it.__setitem__, "var1", b"zzzz")
+        self.assertRaises(RuntimeError, it.__setitem__, "var2", 42)
+
+    def test02_update(self):
+        """Updating through a row iterator that has not been advanced."""
+
+        it = self.table.iterrows()
+        self.assertRaises(RuntimeError, it.update)
+
+    def test03_start(self):
+        """A non-zero start leaves the iterator just as uninitialized."""
+
+        it = self.table.iterrows(start=5)
+        self.assertRaises(RuntimeError, it.__getitem__, "var2")
+
+    def test04_where(self):
+        """where() hands out the same uninitialized row iterator."""
+
+        it = self.table.where("var2 < 5")
+        self.assertRaises(RuntimeError, it.__getitem__, "var2")
+        self.assertRaises(RuntimeError, it.__setitem__, "var2", 42)
+
+    def test05_advanced(self):
+        """Access works as usual once the iterator has read a row."""
+
+        it = self.table.iterrows()
+        row = next(it)
+        self.assertEqual(row["var2"], 0)
+        row["var2"] = 42
+        row.update()
+        self.table.flush()
+        self.assertEqual(self.table[0]["var2"], 42)
+
+
 class SpecialColnamesTestCase(common.TempFileMixin, common.PyTablesTestCase):
     def test00_check_names(self):
         f = self.h5file
@@ -9129,6 +9188,7 @@ def suite():
         theSuite.addTest(common.make_suite(MDLargeColNoReopen))
         theSuite.addTest(common.make_suite(MDLargeColReopen))
         theSuite.addTest(common.make_suite(ExhaustedIter))
+        theSuite.addTest(common.make_suite(UninitializedRowTestCase))
         theSuite.addTest(common.make_suite(SpecialColnamesTestCase))
         theSuite.addTest(common.make_suite(RowContainsTestCase))
         theSuite.addTest(common.make_suite(AccessClosedTestCase))

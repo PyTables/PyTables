@@ -1689,6 +1689,7 @@ cdef class Row:
         "You are only allowed to update rows through the Row.update() "
         "method if you are in the middle of a table iterator."
       )
+    self._check_iter_row()
 
     table = self._table_ref()
     if table is None or not table._v_isopen:
@@ -1735,6 +1736,24 @@ cdef class Row:
 
     self.table._flush_mod_rows()
     self._has_mod_rows = 0
+
+  cdef _check_iter_row(self):
+    """Fail if the iterator has not read any row into the buffer yet.
+
+    ``_init_loop()`` leaves ``_row`` at -1 until ``__next__()`` fills the
+    read buffer, and ``Table.iterrows()``, ``Table.where()`` and
+    ``Table.itersequence()`` hand out this very object, so the row
+    accessors are reachable before the first iteration step.  They turn
+    ``_row`` into a byte offset into the read buffer with pointer
+    arithmetic, and -1 addresses the record *before* that buffer.
+    ``fetch_all_fields()`` and ``__str__()`` already refuse an iterator in
+    this state.
+    """
+    if self._row < 0:
+      raise RuntimeError(
+        "the row iterator has not read any row yet; advance it with "
+        "next() before accessing the current row"
+      )
 
   def __contains__(self, item):
     """__contains__(item)
@@ -1790,6 +1809,7 @@ cdef class Row:
     if self._riterator:
       # If in the middle of an iterator loop, the user probably wants to
       # access the read buffer
+      self._check_iter_row()
       fieldscache = self.rfieldscache
       fields = self.rfields
       offset = <long>self._row
@@ -1865,6 +1885,7 @@ cdef class Row:
     if self._riterator:
       # If in the middle of an iterator loop, or *after*, the user
       # probably wants to access the read buffer
+      self._check_iter_row()
       fieldscache = self.rfieldscache
       fields = self.rfields
       offset = <long>self._row
