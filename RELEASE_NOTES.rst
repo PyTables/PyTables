@@ -247,6 +247,15 @@ Security fixes
   process can write.  The temporary file is now created inside a private
   directory of its own, which also keeps the column values it holds
   unreadable by other users.
+* Fix out-of-bounds read and write through a row iterator that has not read
+  any row yet.  :meth:`Table.iterrows`, :meth:`Table.where` and
+  :meth:`Table.itersequence` return the :class:`Row` object itself, and its
+  buffer position stays at the ``-1`` sentinel until the first iteration
+  step, so reading a field, assigning to one or calling
+  :meth:`Row.update` before advancing the iterator addressed the record
+  before the read buffer: the assignment wrote a field-sized value there and
+  ``update()`` copied that record into the file.  These three now raise a
+  :exc:`RuntimeError`, as :meth:`Row.fetch_all_fields` already did.
 * Do not use plain eval in PyTables utilities (fixes security issues
   GHSA-54cf-28h8-9p23_ and GHSA-6mmx-p77c-4hmr_).
 * Fix NULL-pointer dereference when opening a malformed HDF5 root attribute
