@@ -767,6 +767,18 @@ class ScalarTableUsageTestCase(ScalarTableMixin, BaseTableUsageTestCase):
 
         self.assertRaises(TypeError, where_with_locals)
 
+    def test_query_coordinates_with_local_bound(self):
+        """Both query consumers resolve caller locals for stepped reads."""
+        bound = 7
+        expected = np.arange(bound, self.nrows, 2)
+        coords = self.table.get_where_list("c_int32 >= bound", start=1, step=2)
+        values = self.table.read_where(
+            "c_int32 >= bound", field="c_int32", start=1, step=2
+        )
+        self.assertEqual(coords.dtype, tb.utils.SizeType)
+        np.testing.assert_array_equal(coords, expected)
+        np.testing.assert_array_equal(values, expected)
+
     def test_condition_vars(self):
         """Using condition variables in conditions."""
 

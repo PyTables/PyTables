@@ -1717,15 +1717,16 @@ very small/large chunksize, you may want to increase/decrease it.""",
 
         """
         self._g_check_open()
-        coords = [
-            p.nrow for p in self._where(condition, condvars, start, stop, step)
-        ]
+        rows = self._where(condition, condvars, start, stop, step)
+        coords = np.fromiter(
+            map(operator.attrgetter("nrow"), rows), dtype=SizeType
+        )
         self._where_condition = None  # reset the conditions
         if len(coords) > 1:
             cstart, cstop = coords[0], coords[-1] + 1
             if cstop - cstart == len(coords):
                 # Chances for monotonically increasing row values. Refine.
-                inc_seq = np.all(np.arange(cstart, cstop) == np.array(coords))
+                inc_seq = np.all(np.arange(cstart, cstop) == coords)
                 if inc_seq:
                     return self.read(cstart, cstop, field=field)
         return self.read_coordinates(coords, field)
@@ -1796,14 +1797,14 @@ very small/large chunksize, you may want to increase/decrease it.""",
         """
         self._g_check_open()
 
-        coords = [
-            p.nrow for p in self._where(condition, condvars, start, stop, step)
-        ]
-        coords = np.array(coords, dtype=SizeType)
+        rows = self._where(condition, condvars, start, stop, step)
+        coords = np.fromiter(
+            map(operator.attrgetter("nrow"), rows), dtype=SizeType
+        )
         # Reset the conditions
         self._where_condition = None
         if sort:
-            coords = np.sort(coords)
+            coords.sort()
         return internal_to_flavor(coords, self.flavor)
 
     def itersequence(self, sequence: Sequence) -> Iterator[tableextension.Row]:
