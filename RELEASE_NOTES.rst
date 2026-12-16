@@ -10,6 +10,9 @@
 Changes from 3.11.1 to 3.12.0
 =============================
 
+* Reduce peak memory in :meth:`Table.read_where` and
+  :meth:`Table.get_where_list` by collecting matching row numbers directly
+  into a NumPy array.
 * Clarify that ``Time64Atom`` and ``Time64Col`` cannot preserve NaN or
   infinity, and document the ``Float64`` alternative (issue #410).
 
