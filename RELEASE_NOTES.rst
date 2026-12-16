@@ -10,6 +10,8 @@
 Changes from 3.11.1 to 3.12.0
 =============================
 
+* Speed up fancy reads and writes on :class:`Array` by selecting regularly
+  spaced, increasing index lists with a single HDF5 hyperslab.
 * Reduce peak memory in :meth:`Table.read_where` and
   :meth:`Table.get_where_list` by collecting matching row numbers directly
   into a NumPy array.
