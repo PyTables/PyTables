@@ -1796,6 +1796,26 @@ class CloseAlignedPaddedTypesTestCase(TypesTestCase):
     close = True
 
 
+class NoPaddingReopenTestCase(common.TempFileMixin, common.PyTablesTestCase):
+    """Read a padded attribute from a file that disallows padding."""
+
+    def test00_read(self):
+        """Checking reading a padded attribute with ``allow_padding=False``."""
+
+        dt = np.dtype("i4,f8", align=True)
+        self.assertEqual(dt.itemsize, 16)  # 4 bytes of padding
+        value = np.array([(i, i * 1.5) for i in range(8)], dt)
+        array = self.h5file.create_array(self.h5file.root, "anarray", [1])
+        array.attrs.rs = value
+
+        self._reopen(allow_padding=False)
+        read = self.h5file.root.anarray.attrs.rs
+        # The read fills a full on-disk element, so the record has to keep
+        # the on-disk layout even though this file disallows padding.
+        self.assertEqual(read.dtype.itemsize, dt.itemsize)
+        np.testing.assert_array_equal(read, value)
+
+
 class NoSysAttrsTestCase(common.TempFileMixin, common.PyTablesTestCase):
     open_kwargs = {"pytables_sys_attrs": False}
 
@@ -2155,6 +2175,7 @@ def suite():
         theSuite.addTest(common.make_suite(NoCloseAlignedTypesTestCase))
         theSuite.addTest(common.make_suite(CloseAlignedTypesTestCase))
         theSuite.addTest(common.make_suite(CloseAlignedPaddedTypesTestCase))
+        theSuite.addTest(common.make_suite(NoPaddingReopenTestCase))
         theSuite.addTest(common.make_suite(NoSysAttrsNotClose))
         theSuite.addTest(common.make_suite(NoSysAttrsClose))
         theSuite.addTest(common.make_suite(CompatibilityTestCase))

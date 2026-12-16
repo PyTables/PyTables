@@ -669,11 +669,20 @@ class Description:
         # most of the unhandled situations.
         allow_padding = ptparams is None or ptparams["ALLOW_PADDING"]
         # allow_padding = ptparams is not None and ptparams['ALLOW_PADDING']
+        # An explicit ``_v_itemsize`` only reaches a description from the two
+        # readers that describe an existing HDF5 compound, and only when that
+        # type is larger than its packed members.  Those readers also hand the
+        # on-disk type itself to H5Dread/H5Aread as the memory type of the
+        # read, so its layout is not ours to drop here: a repacked record
+        # leaves the NumPy container shorter than the row HDF5 fills in, and
+        # the read writes past it.  ``ALLOW_PADDING`` keeps its documented
+        # effect on the descriptions built for new datasets.
+        on_disk_layout = "_v_itemsize" in newdict
         have_col_offsets = len(keys) >= 1 and all(
             o is not None for o in col_offsets
         )
         if (
-            allow_padding
+            (allow_padding or on_disk_layout)
             and len(cols_offsets) >= 1
             and len(keys) == len(cols_with_pos)
             and len(keys) == len(cols_offsets)
