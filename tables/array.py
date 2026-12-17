@@ -529,6 +529,20 @@ class Array(hdf5extension.Array, Leaf):
                 nexp = np.asarray(exp, dtype="i8")
                 # Convert negative values
                 nexp = np.where(nexp < 0, length + nexp, nexp)
+                # A strictly increasing regular list fits in one hyperslab.
+                # Avoid sorting it and subtracting every gap separately.
+                if len(nexp) > 1:
+                    step = int(nexp[1] - nexp[0])
+                    if (
+                        step > 0
+                        and nexp[-1] - nexp[0] == step * (len(nexp) - 1)
+                        and np.all(np.diff(nexp) == step)
+                    ):
+                        selection.append(
+                            (nexp[0], len(nexp), step, idx, "AND")
+                        )
+                        continue
+
                 # Check whether the list is ordered or not
                 # (only one unordered list is allowed)
                 if len(nexp) != len(np.unique(nexp)):
