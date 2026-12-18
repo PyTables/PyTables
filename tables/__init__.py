@@ -54,8 +54,10 @@ def _load_blosc2():
     return ctypes.util.find_library(lib_name)
 
 
-if not _load_blosc2():
-    raise RuntimeError("Blosc2 library not found.")
+# Builds that link the extensions to Blosc2 with a library path (e.g. an
+# rpath or an absolute install name) do not need the library to be found here.
+# Only report it as missing if the extensions cannot be loaded either.
+_blosc2_loaded = _load_blosc2()
 
 from ._version import __version__
 
@@ -76,6 +78,10 @@ except ModuleNotFoundError as exc:
             "from its source directory; please exit the PyTables source "
             "tree, and relaunch your Python interpreter from there."
         ) from exc
+    raise
+except ImportError as exc:
+    if not _blosc2_loaded:
+        raise RuntimeError("Blosc2 library not found.") from exc
     raise
 
 hdf5_version = _get_hdf5_version()
