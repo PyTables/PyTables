@@ -34,6 +34,10 @@ Changes from 3.11.1 to 3.12.0
 * Raise a clear :exc:`ImportError` when ``tables`` is imported by mistake
   from the root of an unbuilt PyTables source checkout, instead of failing
   on the missing ``tables.utilsextension`` module (issue #242).
+* Do not fail to import ``tables`` when the Blosc2 library is not found in
+  the searched locations but the extensions can load it, e.g. through an
+  rpath. "Blosc2 library not found" is now raised only if the extensions
+  cannot be loaded.
 
 Breaking changes
 ----------------

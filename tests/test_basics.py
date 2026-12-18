@@ -2457,6 +2457,51 @@ class ImportFromSourceTree(common.PyTablesTestCase):
         self.assertIn("from its source directory", p.stderr)
 
 
+class Blosc2LookupFailure(common.PyTablesTestCase):
+    # Make the Blosc2 lookup in tables/__init__.py fail. The library is
+    # still loaded, like for extensions that find it through their own
+    # library path (e.g. an rpath).
+    hide_blosc2 = """
+import ctypes, ctypes.util
+
+class CDLL(ctypes.CDLL):
+    def __init__(self, name, *args, **kwargs):
+        super().__init__(name, *args, **kwargs)
+        if "blosc2" in str(name):
+            raise OSError("hidden")
+
+ctypes.CDLL = CDLL
+ctypes.util.find_library = lambda name: None
+"""
+
+    def run_python(self, code):
+        return subprocess.run(
+            [sys.executable, "-c", self.hide_blosc2 + code],
+            capture_output=True,
+            text=True,
+        )
+
+    def test_extensions_find_blosc2(self):
+        p = self.run_python("import tables")
+        self.assertEqual(p.returncode, 0, p.stderr)
+
+    def test_extensions_do_not_load(self):
+        code = """
+import sys
+
+class Finder:
+    def find_spec(self, name, path=None, target=None):
+        if name == "tables.utilsextension":
+            raise ImportError("cannot load library")
+
+sys.meta_path.insert(0, Finder())
+import tables
+"""
+        p = self.run_python(code)
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn("RuntimeError: Blosc2 library not found.", p.stderr)
+
+
 class TestDescription(common.PyTablesTestCase):
     def test_isdescription_inheritance(self):
         # Regression test for gh-65
@@ -2687,6 +2732,7 @@ def suite():
         theSuite.addTest(common.make_suite(BloscSubprocess))
         theSuite.addTest(common.make_suite(HDF5ErrorHandling))
         theSuite.addTest(common.make_suite(ImportFromSourceTree))
+        theSuite.addTest(common.make_suite(Blosc2LookupFailure))
         theSuite.addTest(common.make_suite(TestDescription))
         theSuite.addTest(common.make_suite(TestAtom))
         theSuite.addTest(common.make_suite(TestCol))
