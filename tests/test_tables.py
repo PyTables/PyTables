@@ -7176,6 +7176,29 @@ class AlignedNoPaddingOpenCopyTestCase(CopyTestCase):
     open_kwargs = {"allow_padding": False}
 
 
+class NoPaddingReopenTestCase(common.TempFileMixin, common.PyTablesTestCase):
+    """Read a padded table from a file that disallows padding."""
+
+    def test00_read(self):
+        """Checking reading a padded table with ``allow_padding=False``."""
+
+        dtype = np.dtype("i4,f8", align=True)
+        self.assertEqual(dtype.itemsize, 16)  # 4 bytes of padding
+        data = np.zeros(8, dtype=dtype)
+        data["f0"] = np.arange(8)
+        data["f1"] = np.arange(8) * 1.5
+        self.h5file.create_table(self.h5file.root, "table", data)
+
+        self._reopen(allow_padding=False)
+        table = self.h5file.root.table
+        # The read fills a full on-disk row, so the record has to keep the
+        # on-disk layout even though this file disallows padding.
+        self.assertEqual(table.description._v_offsets, [0, 8])
+        self.assertEqual(table.description._v_itemsize, dtype.itemsize)
+        self.assertEqual(table.rowsize, dtype.itemsize)
+        np.testing.assert_array_equal(table.read(), data)
+
+
 class CopyIndexTestCase(common.TempFileMixin, common.PyTablesTestCase):
     def test01_index(self):
         """Checking Table.copy() method with indexes."""
@@ -9158,6 +9181,7 @@ def suite():
         theSuite.addTest(common.make_suite(AlignedOpenCopyTestCase))
         theSuite.addTest(common.make_suite(AlignedCloseCopyTestCase))
         theSuite.addTest(common.make_suite(AlignedNoPaddingOpenCopyTestCase))
+        theSuite.addTest(common.make_suite(NoPaddingReopenTestCase))
         theSuite.addTest(common.make_suite(CopyIndex1TestCase))
         theSuite.addTest(common.make_suite(CopyIndex2TestCase))
         theSuite.addTest(common.make_suite(CopyIndex3TestCase))

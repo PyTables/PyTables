@@ -64,6 +64,15 @@ Breaking changes
 Security fixes
 --------------
 
+* Fix heap buffer overflow reading a table or an attribute whose on-disk
+  compound type carries padding, from a file opened with
+  ``allow_padding=False`` (see :data:`parameters.ALLOW_PADDING` and
+  ``ptrepack --dont-allow-padding``).  Both readers pass the on-disk type to
+  HDF5 as the memory type of the read, while the description repacked the
+  record, so every row or element was written into a shorter NumPy container
+  and read back as garbage.  A description built from an existing compound
+  type now keeps its on-disk layout; the parameter keeps its effect on the
+  descriptions built for new datasets.
 * Refuse by default to read leaves whose raw data is stored in other files.
   A dataset with HDF5 external storage names raw files holding its data, and
   a virtual dataset maps its data from datasets in other HDF5 files.  HDF5
