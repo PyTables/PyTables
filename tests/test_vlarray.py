@@ -4891,6 +4891,55 @@ class TestCreateVLArrayArgs(common.TempFileMixin, common.PyTablesTestCase):
         )
 
 
+class IndependentIteratorTestCase(
+    common.TempFileMixin, common.PyTablesTestCase
+):
+    def make_array(self):
+        array = self.h5file.create_vlarray("/", "ragged", tb.Int32Atom())
+        array.nrowsinbuf = 2
+        for row in ([0], [1, 2], [], [3], [4, 5, 6]):
+            array.append(row)
+        return array
+
+    def test_nested_iteration(self):
+        array = self.make_array()
+        array.flavor = "python"
+        rows = array.read()
+        self.assertEqual(
+            [(a, b) for a in array for b in array],
+            [(a, b) for a in rows for b in rows],
+        )
+
+    def test_interleaved_ranges(self):
+        array = self.make_array()
+        even = array.iterrows(step=2)
+        odd = array.iterrows(1, 5, 2)
+        self.assertIs(iter(even), even)
+        np.testing.assert_array_equal(next(even), [0])
+        np.testing.assert_array_equal(next(array), [1, 2])
+        self.assertEqual((even.nrow, odd.nrow, array.nrow), (0, 1, 1))
+        self.assertEqual([row.tolist() for row in even], [[], [4, 5, 6]])
+        self.assertEqual([row.tolist() for row in odd], [[3]])
+        self.assertRaises(StopIteration, next, even)
+
+    def test_partial_iteration(self):
+        array = self.h5file.create_vlarray("/", "strings", tb.VLStringAtom())
+        self.assertEqual(list(array), [])
+        for value in (b"a", b"bc", b"def"):
+            array.append(value)
+        previous = iter(array)
+        self.assertEqual(next(previous), b"a")
+        self.assertEqual(list(array), [b"a", b"bc", b"def"])
+        self.assertEqual(list(previous), [b"bc", b"def"])
+
+    def test_closed_node(self):
+        array = self.make_array()
+        rows = iter(array)
+        next(rows)
+        array._f_close()
+        self.assertRaises(tb.ClosedNodeError, next, rows)
+
+
 def suite():
     theSuite = common.unittest.TestSuite()
     niter = 1
@@ -4917,6 +4966,7 @@ def suite():
         theSuite.addTest(common.make_suite(CloseAppendShapeTestCase))
         theSuite.addTest(common.make_suite(PythonFlavorTestCase))
         theSuite.addTest(common.make_suite(NumPyFlavorTestCase))
+        theSuite.addTest(common.make_suite(IndependentIteratorTestCase))
         theSuite.addTest(common.make_suite(ReadRangeTestCase))
         theSuite.addTest(common.make_suite(GetItemRangeTestCase))
         theSuite.addTest(common.make_suite(SetRangeTestCase))

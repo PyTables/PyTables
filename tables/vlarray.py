@@ -296,33 +296,7 @@ class VLArray(hdf5extension.VLArray, Leaf):
         self._v_chunkshape: tuple[int, ...] | None = None
         """Private storage for the `chunkshape` property of Leaf."""
 
-        # Miscellaneous iteration rubbish.
-        self._start: int | None = None
-        """Starting row for the current iteration."""
-
-        self._stop: int | None = None
-        """Stopping row for the current iteration."""
-
-        self._step: int | None = None
-        """Step size for the current iteration."""
-
-        self._nrowsread: int | None = None
-        """Number of rows read up to the current state of iteration."""
-
-        self._startb: int | None = None
-        """Starting row for current buffer."""
-
-        self._stopb: int | None = None
-        """Stopping row for current buffer. """
-
-        self._row: int | None = None
-        """Current row in iterators (sentinel)."""
-
-        self._init = False
-        """Whether we are in the middle of an iteration or not (sentinel)."""
-
-        self.listarr: npt.ArrayLike | None = None
-        """Current buffer in iterators."""
+        self._row_iterator: _VLArrayIterator | None = None
 
         # Documented (*public*) attributes.
         self.atom = atom
@@ -573,11 +547,13 @@ class VLArray(hdf5extension.VLArray, Leaf):
         start: int | None = None,
         stop: int | None = None,
         step: int | None = None,
-    ) -> VLArray:
+    ) -> _VLArrayIterator:
         """Iterate over the rows of the array.
 
         This method returns an iterator yielding an object of the current
-        flavor for each selected row in the array.
+        flavor for each selected row in the array. Each call returns an
+        independent iterator. The array's ``nrow`` attribute refers to the
+        most recently yielded row.
 
         If a range is not supplied, *all the rows* in the array are iterated
         upon. You can also use the :meth:`VLArray.__iter__` special method for
@@ -597,13 +573,12 @@ class VLArray(hdf5extension.VLArray, Leaf):
            In PyTables < 3.0 only one element was returned.
 
         """
-        self._start, self._stop, self._step = self._process_range(
-            start, stop, step
-        )
-        self._init_loop()
-        return self
+        self._g_check_open()
+        start, stop, step = self._process_range(start, stop, step)
+        self._row_iterator = _VLArrayIterator(self, start, stop, step)
+        return self._row_iterator
 
-    def __iter__(self) -> VLArray:
+    def __iter__(self) -> _VLArrayIterator:
         """Iterate over the rows of the array.
 
         This is equivalent to calling :meth:`VLArray.iterrows` with default
@@ -620,45 +595,14 @@ class VLArray(hdf5extension.VLArray, Leaf):
             result = [row for row in vlarray.iterrows()]
 
         """
-        if not self._init:
-            # If the iterator is called directly, assign default variables
-            self._start = 0
-            self._stop = self.nrows
-            self._step = 1
-            # and initialize the loop
-            self._init_loop()
+        return self.iterrows()
 
-        return self
-
-    def _init_loop(self) -> None:
-        """Initialize the __iter__ iterator."""
-        self._nrowsread = self._start
-        self._startb = self._start
-        self._row = -1  # Sentinel
-        self._init = True  # Sentinel
-        self.nrow = SizeType(self._start - self._step)  # row number
-
-    def __next__(self) -> list | np.ndarray:
-        """Get the next element of the array during an iteration.
-
-        The element is returned as a list of objects of the current
-        flavor.
-
-        """
-        if self._nrowsread >= self._stop:
-            self._init = False
-            raise StopIteration  # end of iteration
-
-        # Read a chunk of rows
-        if self._row + 1 >= self.nrowsinbuf or self._row < 0:
-            self._stopb = self._startb + self._step * self.nrowsinbuf
-            self.listarr = self.read(self._startb, self._stopb, self._step)
-            self._row = -1
-            self._startb = self._stopb
-        self._row += 1
-        self.nrow += self._step
-        self._nrowsread += self._step
-        return self.listarr[self._row]
+    def __next__(self) -> Any:
+        """Get the next row from the most recently created iterator."""
+        self._g_check_open()
+        if self._row_iterator is None:
+            self.iterrows()
+        return next(self._row_iterator)
 
     def __getitem__(
         self, key: int | slice | Sequence[int] | np.ndarray
@@ -940,3 +884,42 @@ class VLArray(hdf5extension.VLArray, Leaf):
   byteorder = {self.byteorder!r}
   nrows = {self.nrows}
   flavor = {self.flavor!r}"""
+
+
+class _VLArrayIterator:
+    """An independent range and read buffer for a VLArray."""
+
+    def __init__(
+        self, array: VLArray, start: int, stop: int, step: int
+    ) -> None:
+        self._array = array
+        self._next = start
+        self._stop = stop
+        self._step = step
+        self._buffer = []
+        self._row = 0
+        self.nrow = SizeType(start - step)
+        array.nrow = self.nrow
+
+    def __iter__(self) -> _VLArrayIterator:
+        return self
+
+    def __next__(self) -> Any:
+        if self._next >= self._stop:
+            self._buffer = []
+            self._array = None
+            raise StopIteration
+
+        array = self._array
+        array._g_check_open()
+        if self._row == len(self._buffer):
+            stop = min(self._next + self._step * array.nrowsinbuf, self._stop)
+            self._buffer = array.read(self._next, stop, self._step)
+            self._row = 0
+
+        row = self._buffer[self._row]
+        self._row += 1
+        self.nrow = SizeType(self._next)
+        array.nrow = self.nrow
+        self._next += self._step
+        return row
