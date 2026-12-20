@@ -831,6 +831,10 @@ class Array(hdf5extension.Array, Leaf):
                 )
             if not out.flags["C_CONTIGUOUS"]:
                 raise ValueError("output array not C contiguous")
+            # HDF5 writes through the raw pointer, so NumPy never gets the
+            # chance to refuse a buffer that is not writeable.
+            if not out.flags["WRITEABLE"]:
+                raise ValueError("output array is read-only")
             arr = out
         # Protection against reading empty arrays
         if 0 not in shape:

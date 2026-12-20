@@ -622,6 +622,13 @@ class ReadOutArgumentTests(common.TempFileMixin, common.PyTablesTestCase):
         ):
             disk_array.read(0, self.size, 2, out_buffer_slice)
 
+    def test_read_only_buffer(self):
+        _, disk_array = self.create_array()
+        out_buffer = np.frombuffer(bytes(self.size * 8), dtype="f8")
+
+        with self.assertRaisesRegex(ValueError, "output array is read-only"):
+            disk_array.read(0, self.size, 1, out_buffer)
+
     def test_buffer_too_small(self):
         _, disk_array = self.create_array()
         out_buffer = np.empty((self.size // 2,), "f8")

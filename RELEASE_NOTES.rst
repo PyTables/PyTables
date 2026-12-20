@@ -68,6 +68,14 @@ Breaking changes
 Security fixes
 --------------
 
+* Fix writes into a read-only ``out`` buffer in :meth:`Array.read`,
+  :meth:`Table.read` and :meth:`Leaf.read_chunk`.  The buffer was checked for
+  size and contiguity but not for writeability, and HDF5 fills it through the
+  raw pointer exported by the buffer protocol, so one that Python refuses to
+  modify was written anyway: a NumPy array from ``np.frombuffer(data)`` or a
+  ``memoryview`` over a :class:`bytes` object is read-only, and filling one
+  overwrites an immutable object that the rest of the program may share.  A
+  read-only buffer is now rejected with a :exc:`ValueError`.
 * Fix heap buffer overflow reading a table or an attribute whose on-disk
   compound type carries padding, from a file opened with
   ``allow_padding=False`` (see :data:`parameters.ALLOW_PADDING` and

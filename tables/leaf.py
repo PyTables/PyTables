@@ -1018,6 +1018,10 @@ class Leaf(Node):
 
         if out is not None:
             out = np.ndarray((len(out),), dtype="u1", buffer=out)
+            # An immutable object still exports a buffer, and HDF5 writes
+            # through the raw pointer taken from it.
+            if not out.flags["WRITEABLE"]:
+                raise ValueError("output buffer is read-only")
 
         coords = np.array(coords, dtype=SizeType)
         chunk = self._g_read_chunk(coords, out)
