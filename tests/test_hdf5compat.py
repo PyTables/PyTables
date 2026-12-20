@@ -427,6 +427,7 @@ class InvalidUTF8AttributeNameTestCase(common.PyTablesTestCase):
             )
             self.assertEqual(result.returncode, 1, result.stderr)
             self.assertIn("UnicodeDecodeError", result.stderr)
+            self.assertNotIn("UnclosedFileWarning", result.stderr)
 
 
 class EnumTestCase(common.TestFileMixin, common.PyTablesTestCase):
