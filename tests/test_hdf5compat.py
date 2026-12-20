@@ -2,6 +2,8 @@
 
 import os
 import shutil
+import subprocess
+import sys
 import tempfile
 import warnings
 from pathlib import Path
@@ -389,6 +391,42 @@ class ZeroLenStringAttrTestCase(common.PyTablesTestCase):
         # an empty version rather than overflowing it.
         version = tb.is_pytables_file(self.h5fname)
         self.assertEqual(version, "")
+
+
+class InvalidUTF8AttributeNameTestCase(common.PyTablesTestCase):
+    """Invalid attribute names must raise an exception instead of crashing."""
+
+    def test_open_file(self):
+        name = b"PROBE_ATTR"
+        with tempfile.TemporaryDirectory() as tmp:
+            control = Path(tmp) / "control.h5"
+            malformed = Path(tmp) / "invalid-name.h5"
+            with tb.open_file(control, "w") as h5file:
+                h5file.root._v_attrs[name.decode()] = np.bytes_(b"marker")
+
+            with tb.open_file(control) as h5file:
+                self.assertEqual(h5file.root._v_attrs[name.decode()], b"marker")
+
+            data = bytearray(control.read_bytes())
+            offset = data.find(name)
+            self.assertGreaterEqual(offset, 0)
+            self.assertEqual(data.find(name, offset + 1), -1)
+            data[offset] = 0x80
+            malformed.write_bytes(data)
+
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    "-c",
+                    "import tables, sys; tables.open_file(sys.argv[1])",
+                    str(malformed),
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 1, result.stderr)
+            self.assertIn("UnicodeDecodeError", result.stderr)
 
 
 class EnumTestCase(common.TestFileMixin, common.PyTablesTestCase):
@@ -1583,6 +1621,7 @@ def suite():
         theSuite.addTest(common.make_suite(PaddedCompoundAttrTestCase))
         theSuite.addTest(common.make_suite(WideBitfieldAttrTestCase))
         theSuite.addTest(common.make_suite(OversizeStringAttrTestCase))
+        theSuite.addTest(common.make_suite(InvalidUTF8AttributeNameTestCase))
         theSuite.addTest(common.make_suite(EnumTestCase))
         theSuite.addTest(common.make_suite(EnumAttributeTestCase))
         theSuite.addTest(common.make_suite(EnumAttributeTypesTestCase))
