@@ -176,6 +176,14 @@ class DirectChunkingTestCase(common.TempFileMixin, common.PyTablesTestCase):
         self.assertEqual(zlib.decompress(bytes(chunk)), expected_bytes)
         self.assertEqual(zlib.decompress(bytes(chunk_out)), expected_bytes)
 
+    def test_read_chunk_out_read_only(self):
+        chunk_start = (0,) * self.obj.ndim
+        chunk_size = len(self.array.read_chunk(chunk_start))
+        chunk_out = bytes(chunk_size)
+
+        with self.assertRaisesRegex(ValueError, "output buffer is read-only"):
+            self.array.read_chunk(chunk_start, out=chunk_out)
+
     def test_read_chunk_unaligned(self):
         self.assertRaises(
             tb.NotChunkAlignedError,

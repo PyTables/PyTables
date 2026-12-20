@@ -2056,6 +2056,10 @@ very small/large chunksize, you may want to increase/decrease it.""",
                 )
             if not out.flags["C_CONTIGUOUS"]:
                 raise ValueError("output array not C contiguous")
+            # HDF5 writes through the raw pointer, so NumPy never gets the
+            # chance to refuse a buffer that is not writeable.
+            if not out.flags["WRITEABLE"]:
+                raise ValueError("output array is read-only")
             result = out
 
         # Call the routine to fill-up the resulting array

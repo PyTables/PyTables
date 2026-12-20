@@ -2990,6 +2990,18 @@ class NonNestedTableReadTestCase(
         except ValueError as exc:
             self.assertEqual("output array not C contiguous", str(exc))
 
+    def test_all_fields_read_only_buffer(self):
+        output = np.frombuffer(bytes(self.table.rowsize * 100), self.dtype)
+
+        with self.assertRaisesRegex(ValueError, "output array is read-only"):
+            self.table.read(out=output)
+
+    def test_specified_field_read_only_buffer(self):
+        output = np.frombuffer(bytes(4 * 100), "i4")
+
+        with self.assertRaisesRegex(ValueError, "output array is read-only"):
+            self.table.read(field="f1", out=output)
+
     def test_all_fields_buffer_too_small(self):
         output = np.empty((99,), self.dtype)
         self.assertRaises(ValueError, lambda: self.table.read(out=output))
