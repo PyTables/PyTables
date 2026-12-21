@@ -547,9 +547,9 @@ class Leaf(Node):
     # This method is appropriate for calls to __getitem__ methods
     def _process_range(
         self,
-        start: int,
-        stop: int,
-        step: int,
+        start: int | None,
+        stop: int | None,
+        step: int | None,
         dim: int | None = None,
         warn_negstep: bool = True,
     ) -> tuple[int, int, int]:

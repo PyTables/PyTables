@@ -4916,11 +4916,37 @@ class IndependentIteratorTestCase(
         odd = array.iterrows(1, 5, 2)
         self.assertIs(iter(even), even)
         np.testing.assert_array_equal(next(even), [0])
-        np.testing.assert_array_equal(next(array), [1, 2])
-        self.assertEqual((even.nrow, odd.nrow, array.nrow), (0, 1, 1))
+        np.testing.assert_array_equal(next(odd), [1, 2])
+        self.assertEqual((even.nrow, odd.nrow), (0, 1))
+        self.assertIsNone(array.nrow)
         self.assertEqual([row.tolist() for row in even], [[], [4, 5, 6]])
         self.assertEqual([row.tolist() for row in odd], [[3]])
         self.assertRaises(StopIteration, next, even)
+
+    def test_iterrows_does_not_replace_default_iterator(self):
+        array = self.make_array()
+        rows = iter(array)
+        np.testing.assert_array_equal(next(rows), [0])
+        other = array.iterrows(start=3)
+        np.testing.assert_array_equal(next(other), [3])
+        self.assertEqual(other.nrow, 3)
+        self.assertEqual(array.nrow, 0)
+        with self.assertWarns(DeprecationWarning):
+            np.testing.assert_array_equal(next(array), [1, 2])
+        self.assertEqual(array.nrow, 1)
+
+    def test_deprecated_next_initializes_iterator(self):
+        array = self.make_array()
+        with self.assertWarns(DeprecationWarning):
+            np.testing.assert_array_equal(next(array), [0])
+        self.assertEqual(array.nrow, 0)
+
+    def test_deprecated_listarr(self):
+        array = self.make_array()
+        with self.assertWarns(DeprecationWarning):
+            self.assertIsNone(array.listarr)
+        with self.assertRaises(AttributeError):
+            array.listarr = []
 
     def test_partial_iteration(self):
         array = self.h5file.create_vlarray("/", "strings", tb.VLStringAtom())

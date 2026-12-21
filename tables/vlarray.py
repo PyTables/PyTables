@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sys
 import operator
+import warnings
 from typing import TYPE_CHECKING, Any, NoReturn
 from collections.abc import Sequence
 
@@ -209,7 +210,8 @@ class VLArray(hdf5extension.VLArray, Leaf):
 
     .. attribute:: nrow
 
-        On iterators, this is the index of the current row.
+        Index of the current row of the iterator created by ``iter(array)``.
+        For explicit ranges, use the iterator's own ``nrow`` attribute.
 
     .. attribute:: nrows
 
@@ -306,8 +308,6 @@ class VLArray(hdf5extension.VLArray, Leaf):
         use a *pseudo-atom* for storing a serialized object or
         variable length string per row.
         """
-        self.nrow: int | None = None
-        """On iterators, this is the index of the current row."""
 
         self.nrows: int | None = None
         """The current number of rows in the array."""
@@ -542,6 +542,23 @@ class VLArray(hdf5extension.VLArray, Leaf):
         self._append(nparr, nobjects)
         self.nrows += 1
 
+    @property
+    def nrow(self) -> int | None:
+        """Current row of the default iterator, or None before iteration."""
+        if self._row_iterator is None:
+            return None
+        return self._row_iterator.nrow
+
+    @property
+    def listarr(self) -> None:
+        """Deprecated compatibility attribute for the former row buffer."""
+        warnings.warn(
+            "VLArray.listarr is deprecated and always returns None.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        return None
+
     def iterrows(
         self,
         start: int | None = None,
@@ -552,8 +569,7 @@ class VLArray(hdf5extension.VLArray, Leaf):
 
         This method returns an iterator yielding an object of the current
         flavor for each selected row in the array. Each call returns an
-        independent iterator. The array's ``nrow`` attribute refers to the
-        most recently yielded row.
+        independent iterator whose ``nrow`` attribute tracks the current row.
 
         If a range is not supplied, *all the rows* in the array are iterated
         upon. You can also use the :meth:`VLArray.__iter__` special method for
@@ -564,8 +580,9 @@ class VLArray(hdf5extension.VLArray, Leaf):
         --------
         ::
 
-            for row in vlarray.iterrows(step=4):
-                print(f"{vlarray.name}[{vlarray.nrow}]--> {row}")
+            rows = vlarray.iterrows(step=4)
+            for row in rows:
+                print(f"{vlarray.name}[{rows.nrow}]--> {row}")
 
         .. versionchanged:: 3.0
            If the *start* parameter is provided and *stop* is None then the
@@ -575,8 +592,7 @@ class VLArray(hdf5extension.VLArray, Leaf):
         """
         self._g_check_open()
         start, stop, step = self._process_range(start, stop, step)
-        self._row_iterator = _VLArrayIterator(self, start, stop, step)
-        return self._row_iterator
+        return _VLArrayIterator(self, start, stop, step)
 
     def __iter__(self) -> _VLArrayIterator:
         """Iterate over the rows of the array.
@@ -595,13 +611,20 @@ class VLArray(hdf5extension.VLArray, Leaf):
             result = [row for row in vlarray.iterrows()]
 
         """
-        return self.iterrows()
+        self._row_iterator = self.iterrows()
+        return self._row_iterator
 
     def __next__(self) -> Any:
-        """Get the next row from the most recently created iterator."""
+        """Get the next row from the default iterator (deprecated)."""
+        warnings.warn(
+            "Calling next() on a VLArray is deprecated. "
+            "Call next() on the iterator returned by iter(array) instead.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
         self._g_check_open()
         if self._row_iterator is None:
-            self.iterrows()
+            self._row_iterator = self.iterrows()
         return next(self._row_iterator)
 
     def __getitem__(
@@ -899,7 +922,6 @@ class _VLArrayIterator:
         self._buffer = []
         self._row = 0
         self.nrow = SizeType(start - step)
-        array.nrow = self.nrow
 
     def __iter__(self) -> _VLArrayIterator:
         return self
@@ -920,6 +942,5 @@ class _VLArrayIterator:
         row = self._buffer[self._row]
         self._row += 1
         self.nrow = SizeType(self._next)
-        array.nrow = self.nrow
         self._next += self._step
         return row
