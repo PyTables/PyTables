@@ -882,7 +882,11 @@ class File(hdf5extension.File):
         """The *root* of the object tree hierarchy (a Group instance)."""
         # Complete the creation of the root node
         # (see the explanation in ``RootGroup.__init__()``).
-        root._g_post_init_hook()
+        try:
+            root._g_post_init_hook()
+        except Exception:
+            self.close()
+            raise
         self._node_manager.node_factory = self.root._g_load_child
 
         # Save the PyTables format version for this file.
