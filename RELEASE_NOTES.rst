@@ -47,6 +47,9 @@ Changes from 3.11.1 to 3.12.0
   the searched locations but the extensions can load it, e.g. through an
   rpath. "Blosc2 library not found" is now raised only if the extensions
   cannot be loaded.
+* Include the HDF5 back trace in the :exc:`HDF5ExtError` raised when a table
+  cannot be created, for instance because it has too many columns
+  (issue #655).
 
 Breaking changes
 ----------------
