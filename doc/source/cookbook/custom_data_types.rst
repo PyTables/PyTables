@@ -1,99 +1,35 @@
-:author: KennethArnold
-:date: 2009-07-14 21:51:07
-
-
 ================================
 Using your own custom data types
 ================================
 
-You can make your own data types by subclassing Table (or other PyTables types,
-such as :class:`tables.Leaf`).
-This can be useful for storing a specialized type of data or presenting a
-customized API.
+A :class:`tables.IsDescription` defines the columns in a table. If you also
+want table-specific methods, subclass :class:`tables.Table` and give the
+subclass a unique ``_c_classid``. PyTables stores this identifier in the
+table's ``CLASS`` attribute and uses it to select the class when reopening
+the table. The class definition must have been imported in the process
+reading the file; the Python code is not stored in the file.
 
-Submitted by Kevin R. Thornton.
-
-::
+For example, the following subclass adds a method for reading a column.
+Create the table with the subclass constructor, not with
+:meth:`tables.File.create_table`, which creates an ordinary table::
 
     import numpy as np
+    import tables as tb
 
-    import tables
-    from tables import File, Table
-    from tables.file import _checkfilters
+    class MeasurementTable(tb.Table):
+        _c_classid = "MEASUREMENT_TABLE"
 
-    from tables.parameters import EXPECTED_ROWS_TABLE
+        def read_values(self):
+            return self.read(field="value")
 
+    data = np.array([(5.0,), (7.0,)], dtype=[("value", "f8")])
+    with tb.open_file("measurements.h5", "w") as h5file:
+        measurements = MeasurementTable(h5file.root, "readings", data)
+        np.testing.assert_array_equal(measurements.read_values(), [5.0, 7.0])
 
-    class DerivedFromTable(Table):
-        _c_classId = 'DerivedFromTable'
+    with tb.open_file("measurements.h5") as h5file:
+        measurements = h5file.root.readings
+        assert isinstance(measurements, MeasurementTable)
+        np.testing.assert_array_equal(measurements.read_values(), [5.0, 7.0])
 
-        def __init__(self, parentNode, name, description=None,
-                     title="", filters=None,
-                     expectedrows=EXPECTED_ROWS_TABLE,
-                     chunkshape=None, byteorder=None, _log=True):
-            super().__init__(parentNode, name,
-                             description=description, title=title,
-                             filters=filters,
-                             expectedrows=expectedrows,
-                             chunkshape=chunkshape, byteorder=byteorder,
-                             _log=_log)
-
-        def read(self, start=None, stop=None, step=None, field=None):
-            print("HERE!")
-            data = Table.read(self, start=start, stop=stop, step=step,
-                              field=field)
-            return data
-
-
-    def createDerivedFromTable(self, where, name, data, title="",
-                               filters=None, expectedrows=10000,
-                               chunkshape=None, byteorder=None,
-                               createparents=False):
-        parentNode = self._get_or_create_path(where, createparents)
-
-        _checkfilters(filters)
-        return DerivedFromTable(parentNode, name, data,
-                                title=title, filters=filters,
-                                expectedrows=expectedrows,
-                                chunkshape=chunkshape, byteorder=byteorder)
-
-
-    File.createDerivedFromTable = createDerivedFromTable
-
-
-    if __name__ == '__main__':
-        x = np.random.rand(100).reshape(50,2)
-        x = x.view(dtype=[('x',float), ('y',float)])
-        h5file = tables.open_file('tester.hdf5', 'w')
-        mtab = h5file.createDerivedFromTable(h5file.root, 'random', x)
-
-        h5file.flush()
-        print(type(mtab))
-        mtab_read = mtab.read()
-        h5file.close()
-        h5file = tables.open_file('tester.hdf5', 'r')
-        mtab = h5file.root.random
-
-        print(type(mtab))
-        mtab_read2 = mtab.read()
-        print(np.array_equal(mtab_read, mtab_read2))
-
-
-There is an issue that the DerivedFromTable read function will not be called
-when the file is re-opened. The notion that the H5 file contains a derived
-object gets lost. The output shows that the read function is only called before
-the function is closed:
-
-::
-        <class '__main__.DerivedFromTable'>
-        HERE!
-        <class 'tables.table.Table'>
-        True
-        Closing remaining open files:tester.hdf5...done
-
-
-I ran into this because I wanted a custom read that returned a more complex
-object implemented in C++. Using pybind11, I'm easily able to write to a
-Table via a record array. I was hoping that I could read back in, construct the
-correct C++-based type, and return it. The example seems to suggest that this
-is not possible.
+Based on the original recipe submitted by Kevin R. Thornton.
