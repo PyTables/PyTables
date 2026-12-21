@@ -767,6 +767,32 @@ class ScalarTableUsageTestCase(ScalarTableMixin, BaseTableUsageTestCase):
 
         self.assertRaises(TypeError, where_with_locals)
 
+    def test_where_limit(self):
+        """Limit matches rather than the range of input row numbers."""
+        bound = 7
+        matches = list(range(bound, 12, 2))
+        for indexed in (False, True):
+            if indexed:
+                self.table.cols.c_int32.create_index()
+            for limit, expected in (
+                (0, []),
+                (2, matches[:2]),
+                (None, matches),
+                (2**64, matches),
+            ):
+                with self.subTest(indexed=indexed, limit=limit):
+                    rows = self.table.where(
+                        "c_int32 >= bound",
+                        start=1,
+                        stop=12,
+                        step=2,
+                        limit=limit,
+                    )
+                    self.assertEqual([row.nrow for row in rows], expected)
+
+        with self.assertRaises(ValueError):
+            self.table.where("c_int32 >= bound", limit=-1)
+
     def test_query_coordinates_with_local_bound(self):
         """Both query consumers resolve caller locals for stepped reads."""
         bound = 7
