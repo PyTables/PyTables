@@ -7,13 +7,25 @@
 
 .. py:currentmodule:: tables
 
-Upcoming version
-----------------
-
-* Avoid a crash when opening files with invalid UTF-8 HDF5 attribute names.
 
 Changes from 3.11.1 to 3.12.0
 =============================
+
+Highlights
+----------
+
+* Iterators for `Tables` and `Array*` objects are now separate objects
+  allowing to use multiple (independent) iterators simultaneously.
+* It is now possible to configure PyTables to not use `pickle`.
+  This behavior will become the default one starting form the next PyTables
+  version.
+* Tests has been moved out of the main PyTables packages and are no longer
+  installed together with the code.
+* A very long list of security fixes and C level sanitization has been
+  implemented by several contributors. A huge thank you to all of them.
+
+Improvements
+------------
 
 * Give each :meth:`VLArray.iterrows` iterator its own buffer and row index.
   Use ``rows.nrow`` for explicit iterators. ``array.nrow`` tracks the
@@ -26,7 +38,6 @@ Changes from 3.11.1 to 3.12.0
   into a NumPy array.
 * Clarify that ``Time64Atom`` and ``Time64Col`` cannot preserve NaN or
   infinity, and document the ``Float64`` alternative (issue #410).
-
 * Honor the Atom default value in :meth:`File.create_array` when creating
   an array with ``atom`` and ``shape`` instead of an explicit object.
   Nonzero defaults and NaN were previously replaced with zeros (issue #423).
@@ -62,14 +73,13 @@ Breaking changes
   requiring a boolean dtype can convert the result with ``astype(bool)``.
   Newly written boolean datasets use the documented one-bit precision
   and continue to read as ``bool``.
-
 * The ``tests`` folders have been moved outside the ``tables`` package
   to make it lighter once installed.
 
   Consequently the `tables.test` function is no longer available.
 
   Moreover, the ``print_versions`` function has been moved to ``tables.utils``.
-* The setialization-de-serialization of attributes and datasets via ``pickle``
+* The serialization-de-serialization of attributes and datasets via ``pickle``
   now raised a :exc:`PickleSecurityWarning` (see section below).
 * Leaves whose raw data is stored in other files (HDF5 external storage, or
   virtual datasets mapped from other files) now open as ``UnImplemented``
@@ -80,6 +90,7 @@ Breaking changes
 Security fixes
 --------------
 
+* Avoid a crash when opening files with invalid UTF-8 HDF5 attribute names.
 * Fix writes into a read-only ``out`` buffer in :meth:`Array.read`,
   :meth:`Table.read` and :meth:`Leaf.read_chunk`.  The buffer was checked for
   size and contiguity but not for writeability, and HDF5 fills it through the
@@ -322,6 +333,17 @@ Security fixes
 
   See also GHSA-3r7g-mq96-7hhc_.
 
+Deprecations
+------------
+
+* The `__next__` method and the `listarr` attribute of the `Table` and `Array`
+  objects is now deprecated. Such methods/attributes will be removed in the
+  next PyTables version.
+* The use of `pickle`` in PyTables is considered unsafe and is now deprecated.
+  There is no concrete plan to remove it for the time being but, starting from
+  the next version, PyTables will not use `pickle` by default.
+  The possibility to opt-in will be kept for the time being for backward
+  compatibility.
 
 Bugs fixed
 ----------
@@ -330,7 +352,6 @@ Bugs fixed
   integers, preserving their width and byte order. One-bit precision
   bitfields still map to booleans, and wider bitfields with custom
   precision or offsets remain unsupported (:issue:`1433`).
-
 * Give :class:`Array`, :class:`CArray` and :class:`EArray` independent row
   iterators, so nested and interleaved iteration does not share a cursor
   or read buffer (:issue:`293`).
