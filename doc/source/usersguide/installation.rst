@@ -23,6 +23,8 @@ PyTables usually distributes its own binary wheel packages too; see
 .. _pixi: https://pixi.prefix.dev
 
 
+.. _pytables-installation-from-source:
+
 Installation from source
 ------------------------
 
