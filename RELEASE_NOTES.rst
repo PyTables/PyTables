@@ -15,6 +15,10 @@ Upcoming version
 Changes from 3.11.1 to 3.12.0
 =============================
 
+* Give each :meth:`VLArray.iterrows` iterator its own buffer and row index.
+  Use ``rows.nrow`` for explicit iterators. ``array.nrow`` tracks the
+  iterator created by ``iter(array)``. Calling ``next(array)`` directly
+  and accessing ``VLArray.listarr`` are deprecated.
 * Speed up fancy reads and writes on :class:`Array` by selecting regularly
   spaced, increasing index lists with a single HDF5 hyperslab.
 * Reduce peak memory in :meth:`Table.read_where` and
