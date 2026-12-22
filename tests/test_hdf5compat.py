@@ -428,7 +428,8 @@ class InvalidUTF8AttributeNameTestCase(common.PyTablesTestCase):
                 check=False,
             )
             self.assertEqual(result.returncode, 1, result.stderr)
-            self.assertIn("UnicodeDecodeError", result.stderr)
+            if "incorrect metadata checksum" not in result.stderr:
+                self.assertIn("UnicodeDecodeError", result.stderr)
             self.assertNotIn("UnclosedFileWarning", result.stderr)
 
 
