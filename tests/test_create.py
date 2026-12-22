@@ -114,8 +114,11 @@ class CreateTestCase(common.TempFileMixin, common.PyTablesTestCase):
                     close.assert_not_called()
         finally:
             self.h5file._node_manager = manager
+
     def test_zero_length_table_field_is_rejected(self):
-        data = np.empty(1, dtype=[("empty", "f8", (0,)), ("values", "f8", (4,))])
+        data = np.empty(
+            1, dtype=[("empty", "f8", (0,)), ("values", "f8", (4,))]
+        )
         nested = {"nested": {"empty": tb.Float64Col(shape=(2, 0))}}
         for description in (data, nested):
             with self.subTest(description=description):
@@ -288,11 +291,13 @@ class CreateTestCase(common.TempFileMixin, common.PyTablesTestCase):
         """Checking that HDF5 errors are kept when a table can't be created"""
 
         fields = {f"column_{i}": tb.Float64Col() for i in range(5000)}
-        with self.assertWarns(tb.PerformanceWarning):
-            with self.assertRaisesRegex(
+        with (
+            self.assertWarns(tb.PerformanceWarning),
+            self.assertRaisesRegex(
                 tb.HDF5ExtError, "object header message is too large"
-            ):
-                self.h5file.create_table(self.root, "table", fields)
+            ),
+        ):
+            self.h5file.create_table(self.root, "table", fields)
 
     # The next limitation has been released
     def _test06_maxColumnNameLengthExceeded(self):

@@ -1,5 +1,5 @@
 [flake8]
-# max_line_length = 79
+max_line_length = 79
 # max-complexity = 10
 doctests = true
 # https://github.com/psf/black/blob/main/docs/guides/using_black_with_other_tools.md

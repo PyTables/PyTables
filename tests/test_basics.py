@@ -2449,6 +2449,7 @@ class ImportFromSourceTree(common.PyTablesTestCase):
                 [sys.executable, "-c", "import tables"],
                 cwd=srcdir,
                 env=env,
+                check=False,
                 capture_output=True,
                 text=True,
             )
@@ -2477,6 +2478,7 @@ ctypes.util.find_library = lambda name: None
     def run_python(self, code):
         return subprocess.run(
             [sys.executable, "-c", self.hide_blosc2 + code],
+            check=False,
             capture_output=True,
             text=True,
         )

@@ -557,7 +557,6 @@ class VLArray(hdf5extension.VLArray, Leaf):
             DeprecationWarning,
             stacklevel=2,
         )
-        return None
 
     def iterrows(
         self,

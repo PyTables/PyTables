@@ -1830,7 +1830,9 @@ class VectorFactorTestCase(common.TempFileMixin, common.PyTablesTestCase):
                 expression = tb.Expr("factor * disk")
                 npt.assert_array_equal(expression.eval(), factor * data)
                 expression.set_inputs_range(2, 10, 2)
-                npt.assert_array_equal(expression.eval(), factor * data[2:10:2])
+                npt.assert_array_equal(
+                    expression.eval(), factor * data[2:10:2]
+                )
 
         self.assertEqual(tb.Expr("factor * data").eval().shape, (1,))
 
