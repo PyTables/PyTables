@@ -292,23 +292,25 @@ def get_default_dirs(conda_prefix: Path | None = None) -> DefaultDirs:
         add_from_path("C_INCLUDE_PATH", header_dirs)
         add_from_flags("CPPFLAGS", "-I", header_dirs)
         add_from_flags("CFLAGS", "-I", header_dirs)
-        # conda prefix
+
         if conda_prefix:
-            header_dirs.append(conda_prefix / "include")
-        # hardcoded system paths
-        header_dirs.extend(_tree / "include" for _tree in prefix_paths)
+            header_dirs.insert(0, conda_prefix / "include")
+        else:
+            # hardcoded system paths
+            header_dirs.extend(_tree / "include" for _tree in prefix_paths)
 
         library_dirs = []
         # C/CXX flags
         add_from_flags("LDFLAGS", "-L", library_dirs)
         _archs = ("lib64", "lib")
-        # conda prefix
+
         if conda_prefix:
             library_dirs.extend(conda_prefix / _arch for _arch in _archs)
-        # hardcoded system paths
-        library_dirs.extend(
-            _tree / _arch for _tree in prefix_paths for _arch in _archs
-        )
+        else:
+            # hardcoded system paths
+            library_dirs.extend(
+                _tree / _arch for _tree in prefix_paths for _arch in _archs
+            )
         runtime_dirs = library_dirs
 
     elif os.name == "nt":
