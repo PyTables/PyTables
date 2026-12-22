@@ -118,6 +118,12 @@ The following methods automatically trigger actions when a :class:`VLArray`
 instance is accessed in a special way (e.g., vlarray[2:5] will be equivalent
 to a call to vlarray.__getitem__(slice(2, 5, None)).
 
+A truth test checks the number of rows, not whether the node exists.
+For example, immediately after creating an array at ``/samples``,
+``bool(h5file.root.samples)`` is false, but ``"/samples" in h5file``
+is true. Appending a row makes the array truthy even if that row has no
+elements.
+
 .. automethod:: VLArray.__getitem__
 
 .. automethod:: VLArray.__iter__
