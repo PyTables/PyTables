@@ -1,11 +1,11 @@
 """Test module for compatibility with plain HDF files."""
 
 import os
-import shutil
-import subprocess
 import sys
+import shutil
 import tempfile
 import warnings
+import subprocess
 from pathlib import Path
 from unittest import mock
 
@@ -405,7 +405,9 @@ class InvalidUTF8AttributeNameTestCase(common.PyTablesTestCase):
                 h5file.root._v_attrs[name.decode()] = np.bytes_(b"marker")
 
             with tb.open_file(control) as h5file:
-                self.assertEqual(h5file.root._v_attrs[name.decode()], b"marker")
+                self.assertEqual(
+                    h5file.root._v_attrs[name.decode()], b"marker"
+                )
 
             data = bytearray(control.read_bytes())
             offset = data.find(name)
@@ -1429,7 +1431,9 @@ class ExternalStorageTestCase(common.PyTablesTestCase):
         with tb.open_file(dstfname) as h5file:
             # Refused leaves are skipped and their raw data is not copied.
             self.assertEqual(set(h5file.root._v_leaves), {"data", "vds_same"})
-            self.assertEqual(h5file.root.vds_same.read().tolist(), [0, 1, 2, 3])
+            self.assertEqual(
+                h5file.root.vds_same.read().tolist(), [0, 1, 2, 3]
+            )
         self.assertNotIn(self.raw[16:], dstfname.read_bytes())
 
     def test_same_file(self):
@@ -1454,7 +1458,9 @@ class ExternalStorageTestCase(common.PyTablesTestCase):
         self.assertIsInstance(table, tb.Table)
         self.assertEqual(table.read().tobytes(), self.raw[16:])
         self.assertEqual(table.col("a").tolist(), [0, 1, 2, 3])
-        self.assertEqual(h5file.root.vds_same_efl.read().tobytes(), self.raw[:16])
+        self.assertEqual(
+            h5file.root.vds_same_efl.read().tobytes(), self.raw[:16]
+        )
         for name in ("vds_other", "vds_same_vds", "vds_same_elink"):
             with self.subTest(name=name):
                 self.assertEqual(
@@ -1658,8 +1664,6 @@ def suite():
 
 
 if __name__ == "__main__":
-    import sys
-
     print_versions()
     common.parse_argv(sys.argv)
     common.unittest.main(defaultTest="suite")
