@@ -138,5 +138,9 @@ ANNOUNCE.txt: ANNOUNCE.txt.in $(TARGET)/__init__.py
 	cat "$<" | sed -e 's/@VERSION@/$(VERSION)/g' > "$@"
 
 %.txt: %.in
-	pip-compile -U --allow-unsafe --generate-hashes --strip-extras $<
-	# uv pip compile --python 3.11 -U --allow-unsafe --generate-hashes --strip-extras -o $@ $<
+	# pip-compile -U --allow-unsafe --generate-hashes --strip-extras $<
+	uv pip compile --python 3.11 -U --allow-unsafe --generate-hashes --strip-extras -o $@ $<
+
+requirements-docs.txt: requirements-docs.in
+	# pip-compile -U --allow-unsafe --generate-hashes --strip-extras $<
+	uv pip compile -U --allow-unsafe --generate-hashes --strip-extras -o $@ $<
