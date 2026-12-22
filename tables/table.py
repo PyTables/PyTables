@@ -12,7 +12,6 @@ import functools
 from time import perf_counter as clock
 from typing import TYPE_CHECKING, Any, Literal
 from pathlib import Path
-from itertools import islice
 from collections.abc import Callable, Iterable, Iterator, Sequence, Generator
 
 import numpy as np
@@ -1551,8 +1550,6 @@ very small/large chunksize, you may want to increase/decrease it.""",
         start: str | None = None,
         stop: str | None = None,
         step: str | None = None,
-        *,
-        limit: int | None = None,
     ) -> Iterator[tableextension.Row]:
         r"""Iterate over values fulfilling a condition.
 
@@ -1576,9 +1573,7 @@ very small/large chunksize, you may want to increase/decrease it.""",
         If a range is supplied (by setting some of the start, stop or step
         parameters), only the rows in that range and fulfilling the condition
         are used. The meaning of the start, stop and step parameters is the
-        same as for Python slices. The optional nonnegative integer *limit*
-        caps the number of matching rows returned, not the number of input
-        rows examined. By default all matching rows are returned.
+        same as for Python slices.
 
         When possible, indexed columns participating in the condition will be
         used to speed up the search. It is recommended that you place the
@@ -1608,6 +1603,15 @@ very small/large chunksize, you may want to increase/decrease it.""",
                 if your_function(row["col2"])
             ]
             print("Values that pass the cuts:", passvalues)
+
+        To collect values from at most ten matching rows, use
+        ``itertools.islice`` on the iterator. In contrast, the ``stop``
+        argument limits the range of input rows searched::
+
+            from itertools import islice
+
+            matches = table.where("col2 <= 20")
+            values = [row["col3"] for row in islice(matches, 10)]
 
         .. note::
 
@@ -1651,10 +1655,7 @@ very small/large chunksize, you may want to increase/decrease it.""",
            In PyTables < 3.12.0 only one row was considered.
 
         """
-        rows = self._where(condition, condvars, start, stop, step)
-        if limit is None:
-            return rows
-        return islice(rows, min(operator.index(limit), sys.maxsize))
+        return self._where(condition, condvars, start, stop, step)
 
     def _where(
         self,

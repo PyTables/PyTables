@@ -10,8 +10,6 @@
 Upcoming version
 ----------------
 
-* Add a keyword-only ``limit`` to :meth:`Table.where` to return at most
-  the requested number of matching rows (issue #577).
 * Avoid a crash when opening files with invalid UTF-8 HDF5 attribute names.
 
 Changes from 3.11.1 to 3.12.0
