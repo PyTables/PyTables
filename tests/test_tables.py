@@ -3221,6 +3221,151 @@ class TableAppendStructuredArrayTestCase(
         )
         self.check_append(rows, expected)
 
+    def test_time64_input_unchanged(self):
+        description = {"t": tb.Time64Col(pos=0), "n": tb.Int32Col(pos=1)}
+        expected = np.array([(1.5, 1), (2.25, 2)], [("t", "f8"), ("n", "i4")])
+        for byteorder in ("=", "S"):
+            dtype = expected.dtype.newbyteorder(byteorder)
+            for step in (1, 2):
+                with self.subTest(byteorder=byteorder, step=step):
+                    rows = np.repeat(expected, step).astype(dtype)[::step]
+                    rows.flags.writeable = False
+                    self.check_append(rows, expected, description)
+
+    def test_copy_only_if_needed(self):
+        dtype = np.dtype([("z", "i4"), ("a", [("x", "f8"), ("y", "S3")])])
+        rows = np.zeros(4, dtype=dtype)
+        swapped = rows.astype(dtype.newbyteorder("S"))
+        for array, copy, shared in (
+            (rows, False, True),
+            (rows, True, False),
+            (swapped, False, False),
+        ):
+            result = tb.table._convert_structured(array, dtype, copy=copy)
+            self.assertEqual(result.dtype, dtype)
+            self.assertIs(np.shares_memory(result, array), shared)
+
+
+class TableModifyStructuredArrayTestCase(
+    common.TempFileMixin, common.PyTablesTestCase
+):
+    def check_modify(self, rows, expected, description=None, cast=False):
+        names = list(expected.dtype.names)
+        modifiers = {
+            "modify_rows": lambda t: t.modify_rows(0, 3, 2, rows),
+            "modify_coordinates": lambda t: t.modify_coordinates([0, 2], rows),
+            "slice": lambda t: t.__setitem__(slice(0, 3, 2), rows),
+            "list": lambda t: t.__setitem__([0, 2], rows),
+            "record": lambda t: [
+                t.__setitem__(2 * i, row) for i, row in enumerate(rows)
+            ],
+        }
+        if not cast:  # Table.modify_columns only converts the byteorder
+            modifiers["modify_columns"] = lambda t: t.modify_columns(
+                0, 3, 2, rows, names
+            )
+        original = rows.tobytes()
+        result = np.zeros(4, dtype=expected.dtype)
+        result[::2] = expected
+        for byteorder in ("little", "big"):
+            for name, modify in modifiers.items():
+                with self.subTest(byteorder=byteorder, modifier=name):
+                    self._reopen("w")
+                    table = self.h5file.create_table(
+                        "/",
+                        "table",
+                        expected.dtype if description is None else description,
+                        byteorder=byteorder,
+                    )
+                    table.append(np.zeros(4, dtype=expected.dtype))
+                    table.flush()
+                    modify(table)
+                    np.testing.assert_array_equal(table.read(), result)
+                    self._reopen()
+                    np.testing.assert_array_equal(
+                        self.h5file.root.table[:], result
+                    )
+                    self.assertEqual(rows.tobytes(), original)
+
+    def test_byteorders(self):
+        expected = np.array(
+            [(0x12345678, -123, b"one"), (0x90ABCDEF, 456, b"two")],
+            dtype=[("z", "u4"), ("a", "i2"), ("label", "S3")],
+        )
+        for formats in ("<u4,<i2,S3", ">u4,>i2,S3", ">u4,<i2,S3"):
+            with self.subTest(formats=formats):
+                rows = np.repeat(expected, 2).astype(formats)[::2]
+                rows.flags.writeable = False
+                self.check_modify(rows, expected)
+
+    def test_table_dtype(self):
+        # Nothing to convert, so the input is written without copying it
+        expected = np.array(
+            [(12345, (1.25, b"one")), (-45678, (-2.5, b"two"))],
+            dtype=[("z", "i4"), ("a", [("x", "f8"), ("y", "S3")])],
+        )
+        rows = expected.copy()
+        rows.flags.writeable = False
+        self.check_modify(rows, expected)
+
+    def test_nested_subarrays(self):
+        expected = np.array(
+            [(12345, ([1.25, -2.5], -123)), (-45678, ([3.75, 4.5], 456))],
+            dtype=[("z", "i4"), ("a", [("vector", "f8", 2), ("code", "i2")])],
+        )
+        rows = expected.astype(expected.dtype.newbyteorder("S"))
+        self.check_modify(rows, expected)
+
+    def test_cast_to_table_dtype(self):
+        rows = np.array([(123, 1.25), (-456, -2.5)], dtype=">i8,>f8")
+        expected = rows.astype([("z", "i4"), ("a", "f4")])
+        self.check_modify(rows, expected, cast=True)
+
+    def test_reordered_schema_fields(self):
+        description = np.dtype(
+            {"names": ["z", "a"], "formats": ["i4", "i4"], "offsets": [4, 0]}
+        )
+        expected = np.array([(22, 11), (44, 33)], [("a", "i4"), ("z", "i4")])
+        for byteorder in ("=", "S"):
+            with self.subTest(byteorder=byteorder):
+                rows = np.array(
+                    [(11, 22), (33, 44)], description.newbyteorder(byteorder)
+                )
+                self.check_modify(rows, expected, description)
+
+    def test_time64_input_unchanged(self):
+        description = {"t": tb.Time64Col(pos=0), "n": tb.Int32Col(pos=1)}
+        expected = np.array([(1.5, 1), (2.25, 2)], [("t", "f8"), ("n", "i4")])
+        for byteorder in ("=", "S"):
+            dtype = expected.dtype.newbyteorder(byteorder)
+            for step in (1, 2):
+                with self.subTest(input_byteorder=byteorder, step=step):
+                    rows = np.repeat(expected, step).astype(dtype)[::step]
+                    rows.flags.writeable = False
+                    self.check_modify(rows, expected, description)
+
+    def test_nested_column(self):
+        dtype = np.dtype([("a", "i4"), ("n", [("x", "i4"), ("y", "i2")])])
+        expected = np.array([(0, (5, 6)), (0, (7, 8))], dtype=dtype)
+        swapped = dtype["n"].newbyteorder("S")
+        for column_dtype in (swapped, np.dtype([("n", swapped)])):
+            column = expected["n"].astype(swapped).view(column_dtype)
+            modifiers = {
+                "modify_column": lambda t: t.modify_column(
+                    column=column, colname="n"
+                ),
+                "modify_columns": lambda t: t.modify_columns(
+                    columns=column, names=["n"]
+                ),
+            }
+            for name, modify in modifiers.items():
+                with self.subTest(dtype=column_dtype, modifier=name):
+                    self._reopen("w")
+                    table = self.h5file.create_table("/", "table", dtype)
+                    table.append(np.zeros(2, dtype=dtype))
+                    modify(table)
+                    np.testing.assert_array_equal(table.read(), expected)
+
 
 class TableReadByteorderTestCase(
     common.TempFileMixin, common.PyTablesTestCase
@@ -9172,6 +9317,7 @@ def suite():
         theSuite.addTest(common.make_suite(NonNestedTableReadTestCase))
         theSuite.addTest(common.make_suite(TableReadByteorderTestCase))
         theSuite.addTest(common.make_suite(TableAppendStructuredArrayTestCase))
+        theSuite.addTest(common.make_suite(TableModifyStructuredArrayTestCase))
         theSuite.addTest(common.make_suite(IterRangeTestCase))
         theSuite.addTest(common.make_suite(RecArrayRangeTestCase))
         theSuite.addTest(common.make_suite(GetColRangeTestCase))

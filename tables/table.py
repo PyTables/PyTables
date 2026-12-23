@@ -137,6 +137,20 @@ def _dtype_in_table_order(dtype: np.dtype, target: np.dtype) -> np.dtype:
     )
 
 
+def _convert_structured(
+    array: np.ndarray, target: np.dtype, copy: bool
+) -> np.ndarray:
+    """Convert a structured array by field values, not by their bytes.
+
+    Unless *copy* is true, the result shares the memory of *array* when no
+    conversion is needed.
+    """
+    dtype = _dtype_in_table_order(array.dtype, target)
+    return np.array(
+        array.view(dtype), dtype=target, copy=copy or array.dtype != target
+    )
+
+
 def _index_name_of(node: Node) -> str:
     return f"_i_{node._v_name}"
 
@@ -2475,6 +2489,8 @@ very small/large chunksize, you may want to increase/decrease it.""",
             and not self.description._v_is_nested
             and rows.dtype == self.dtype
             and rows.flags.c_contiguous
+            # Time64 values are converted in place when they are written
+            and not self._time64colnames
         ):
             # Shortcut for compliant arrays
             # (for some reason, not valid for nested types)
@@ -2489,10 +2505,9 @@ very small/large chunksize, you may want to increase/decrease it.""",
                     isinstance(rows, np.ndarray)
                     and rows.dtype.names is not None
                 ):
-                    # Convert field values, not their byte representation.
-                    dtype = _dtype_in_table_order(rows.dtype, self._v_dtype)
-                    wbuf_ra = np.array(
-                        rows.view(dtype), dtype=self._v_dtype, copy=True
+                    # Time64 values are converted in place, so copy them
+                    wbuf_ra = _convert_structured(
+                        rows, self._v_dtype, copy=bool(self._time64colnames)
                     )
                 else:
                     # Works for Python structures and always copies the original,
@@ -2518,7 +2533,14 @@ very small/large chunksize, you may want to increase/decrease it.""",
             iflavor = flavor_of(obj)
             if iflavor != "python":
                 obj = array_as_internal(obj, iflavor)
-            if hasattr(obj, "shape") and obj.shape == ():
+            if isinstance(obj, np.ndarray) and obj.dtype.names is not None:
+                # Time64 values are converted in place, so copy them
+                recarr = _convert_structured(
+                    obj, self._v_dtype, copy=bool(self._time64colnames)
+                )
+                # A single record becomes an array with one row
+                recarr = np.atleast_1d(recarr)
+            elif hasattr(obj, "shape") and obj.shape == ():
                 # To allow conversion of scalars (void type) into arrays.
                 # See http://projects.scipy.org/scipy/numpy/ticket/315
                 # for discussion on how to pass buffers to constructors
@@ -2694,6 +2716,10 @@ very small/large chunksize, you may want to increase/decrease it.""",
         try:
             # If the column is a recarray (or kind of), convert into ndarray
             if hasattr(column, "dtype") and column.dtype.kind == "V":
+                # The bytes are reinterpreted below, so they must be native
+                column = column.astype(
+                    column.dtype.newbyteorder("="), copy=False
+                )
                 column = np.rec.array(column, dtype=descr).field(0)
             else:
                 # Make sure the result is always a *copy* of the original,
@@ -2791,6 +2817,10 @@ very small/large chunksize, you may want to increase/decrease it.""",
             iflavor = flavor_of(columns)
             if iflavor != "python":
                 columns = array_as_internal(columns, iflavor)
+                # The bytes are reinterpreted below, so they must be native
+                columns = columns.astype(
+                    columns.dtype.newbyteorder("="), copy=False
+                )
                 recarray = np.rec.array(columns, dtype=descr)
             else:
                 recarray = np.rec.fromarrays(columns, dtype=descr)
