@@ -3221,6 +3221,32 @@ class TableAppendStructuredArrayTestCase(
         )
         self.check_append(rows, expected)
 
+    def test_time64_input_unchanged(self):
+        description = {"t": tb.Time64Col(pos=0), "n": tb.Int32Col(pos=1)}
+        expected = np.array([(1.5, 1), (2.25, 2)], [("t", "f8"), ("n", "i4")])
+        for byteorder in ("=", "S"):
+            dtype = expected.dtype.newbyteorder(byteorder)
+            for step in (1, 2):
+                with self.subTest(byteorder=byteorder, step=step):
+                    rows = np.repeat(expected, step).astype(dtype)[::step]
+                    rows.flags.writeable = False
+                    self.check_append(rows, expected, description)
+
+    def test_copy_only_if_needed(self):
+        dtype = np.dtype([("z", "i4"), ("a", [("x", "f8"), ("y", "S3")])])
+        rows = np.zeros(4, dtype=dtype)
+        swapped = rows.astype(dtype.newbyteorder("S"))
+        for array, copy, shared in (
+            (rows, False, True),
+            (rows, True, False),
+            (rows[::2], False, False),
+            (swapped, False, False),
+        ):
+            result = tb.table._convert_structured(array, dtype, copy=copy)
+            self.assertEqual(result.dtype, dtype)
+            self.assertTrue(result.flags.c_contiguous)
+            self.assertIs(np.shares_memory(result, array), shared)
+
 
 class TableModifyStructuredArrayTestCase(
     common.TempFileMixin, common.PyTablesTestCase
@@ -3271,7 +3297,18 @@ class TableModifyStructuredArrayTestCase(
         for formats in ("<u4,<i2,S3", ">u4,>i2,S3", ">u4,<i2,S3"):
             with self.subTest(formats=formats):
                 rows = np.repeat(expected, 2).astype(formats)[::2]
+                rows.flags.writeable = False
                 self.check_modify(rows, expected)
+
+    def test_table_dtype(self):
+        # Nothing to convert, so the input is written without copying it
+        expected = np.array(
+            [(12345, (1.25, b"one")), (-45678, (-2.5, b"two"))],
+            dtype=[("z", "i4"), ("a", [("x", "f8"), ("y", "S3")])],
+        )
+        rows = expected.copy()
+        rows.flags.writeable = False
+        self.check_modify(rows, expected)
 
     def test_nested_subarrays(self):
         expected = np.array(
@@ -3301,7 +3338,13 @@ class TableModifyStructuredArrayTestCase(
     def test_time64_input_unchanged(self):
         description = {"t": tb.Time64Col(pos=0), "n": tb.Int32Col(pos=1)}
         expected = np.array([(1.5, 1), (2.25, 2)], [("t", "f8"), ("n", "i4")])
-        self.check_modify(expected.copy(), expected, description)
+        for byteorder in ("=", "S"):
+            dtype = expected.dtype.newbyteorder(byteorder)
+            for step in (1, 2):
+                with self.subTest(input_byteorder=byteorder, step=step):
+                    rows = np.repeat(expected, step).astype(dtype)[::step]
+                    rows.flags.writeable = False
+                    self.check_modify(rows, expected, description)
 
     def test_nested_column(self):
         dtype = np.dtype([("a", "i4"), ("n", [("x", "i4"), ("y", "i2")])])

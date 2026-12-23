@@ -416,6 +416,8 @@ Bugs fixed
   :meth:`Table.modify_coordinates`, or assigned to table rows.
   :meth:`Table.modify_column` and :meth:`Table.modify_columns` now preserve
   the values of structured arrays with a non-native byteorder (:issue:`658`).
+* :meth:`Table.append` no longer overwrites the :class:`Time64Col` values of
+  a structured array that matches the table's dtype.
 * Fix :meth:`Table.remove_rows` with a *step* greater than 1, which removed
   the wrong rows or raised ``OverflowError``.  An empty range now removes
   nothing instead of raising ``HDF5ExtError``, and :meth:`Table.remove_row`

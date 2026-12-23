@@ -137,10 +137,18 @@ def _dtype_in_table_order(dtype: np.dtype, target: np.dtype) -> np.dtype:
     )
 
 
-def _convert_structured(array: np.ndarray, target: np.dtype) -> np.ndarray:
-    """Copy a structured array converting field values, not their bytes."""
+def _convert_structured(
+    array: np.ndarray, target: np.dtype, copy: bool
+) -> np.ndarray:
+    """Convert a structured array by field values, not by their bytes.
+
+    The result is C contiguous.  Unless *copy* is true, it shares the memory
+    of *array* when no conversion is needed.
+    """
     dtype = _dtype_in_table_order(array.dtype, target)
-    return np.array(array.view(dtype), dtype=target, copy=True)
+    return np.array(
+        array.view(dtype), dtype=target, copy=copy or None, order="C"
+    )
 
 
 def _index_name_of(node: Node) -> str:
@@ -2472,6 +2480,8 @@ very small/large chunksize, you may want to increase/decrease it.""",
             and not self.description._v_is_nested
             and rows.dtype == self.dtype
             and rows.flags.c_contiguous
+            # Time64 values are converted in place when they are written
+            and not self._time64colnames
         ):
             # Shortcut for compliant arrays
             # (for some reason, not valid for nested types)
@@ -2486,7 +2496,10 @@ very small/large chunksize, you may want to increase/decrease it.""",
                     isinstance(rows, np.ndarray)
                     and rows.dtype.names is not None
                 ):
-                    wbuf_ra = _convert_structured(rows, self._v_dtype)
+                    # Time64 values are converted in place, so copy them
+                    wbuf_ra = _convert_structured(
+                        rows, self._v_dtype, copy=bool(self._time64colnames)
+                    )
                 else:
                     # Works for Python structures and always copies the original,
                     # so the resulting object is safe for in-place conversion.
@@ -2512,8 +2525,12 @@ very small/large chunksize, you may want to increase/decrease it.""",
             if iflavor != "python":
                 obj = array_as_internal(obj, iflavor)
             if isinstance(obj, np.ndarray) and obj.dtype.names is not None:
+                # Time64 values are converted in place, so copy them
+                recarr = _convert_structured(
+                    obj, self._v_dtype, copy=bool(self._time64colnames)
+                )
                 # A single record becomes an array with one row
-                recarr = np.atleast_1d(_convert_structured(obj, self._v_dtype))
+                recarr = np.atleast_1d(recarr)
             elif hasattr(obj, "shape") and obj.shape == ():
                 # To allow conversion of scalars (void type) into arrays.
                 # See http://projects.scipy.org/scipy/numpy/ticket/315
