@@ -429,6 +429,10 @@ Bugs fixed
   ``table.where("a > b")`` or ``table.where("a == a")``, no longer raise
   ``AttributeError: 'Column' object has no attribute 'tolist'``.  The index
   of such a column is not used for that comparison.
+* Fix :meth:`Table.read_sorted`, :meth:`Index.read_indices` and
+  :meth:`Index.read_sorted` returning only one row when both *start* and
+  *step* were given without *stop*.  Passing *start* alone still selects
+  a single row.
 * :meth:`Table.iterrows` and :meth:`Table.read` with a negative *step* now
   return the same rows as the equivalent Python slice.  Before, they could
   raise ``OverflowError``, skip the last row or (for :meth:`Table.read`)
