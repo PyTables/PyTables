@@ -412,6 +412,10 @@ Bugs fixed
 * Preserve field values when :meth:`Table.append` converts structured arrays
   with a different dtype or byteorder (:issue:`658`), and copy strided arrays
   before appending their records.
+* Do the same for structured arrays passed to :meth:`Table.modify_rows` and
+  :meth:`Table.modify_coordinates`, or assigned to table rows.
+  :meth:`Table.modify_column` and :meth:`Table.modify_columns` now preserve
+  the values of structured arrays with a non-native byteorder (:issue:`658`).
 * Fix :meth:`Table.remove_rows` with a *step* greater than 1, which removed
   the wrong rows or raised ``OverflowError``.  An empty range now removes
   nothing instead of raising ``HDF5ExtError``, and :meth:`Table.remove_row`
