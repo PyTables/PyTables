@@ -24,6 +24,7 @@ def suite():
         "tests.test_vlarray",
         "tests.test_tree",
         "tests.test_timetype",
+        "tests.test_datetime64",
         "tests.test_do_undo",
         "tests.test_enum",
         "tests.test_nestedtypes",

@@ -224,6 +224,7 @@ __all__ = [
     "TimeAtom",
     "Time32Atom",
     "Time64Atom",
+    "DateTime64Atom",
     "EnumAtom",
     "PseudoAtom",
     "ObjectAtom",

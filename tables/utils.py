@@ -19,7 +19,7 @@ from collections.abc import Callable
 import numpy as np
 import numpy.typing as npt
 
-from .flavor import array_of_flavor
+from .flavor import array_of_flavor, convert_datetime
 
 if TYPE_CHECKING:
     from .atom import Atom
@@ -113,6 +113,8 @@ def convert_to_np_atom(
     """Convert a generic object into a NumPy object compliant with atom."""
     # First, convert the object into a NumPy array
     nparr = array_of_flavor(arr, "numpy")
+    if atom.kind == "datetime":
+        nparr = convert_datetime(nparr, atom.dtype.base)
     # Copy of data if necessary for getting a contiguous buffer, or if
     # dtype is not the correct one.
     if atom.shape == ():

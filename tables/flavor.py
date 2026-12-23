@@ -36,6 +36,7 @@ Variables
 
 from __future__ import annotations
 
+import datetime
 import warnings
 from typing import Any, Literal
 from collections.abc import Callable, Sequence
@@ -410,9 +411,59 @@ def _conv_numpy_to_numpy(array: npt.ArrayLike) -> np.ndarray:
     return nparr
 
 
+def convert_datetime(array: Any, dtype: np.dtype) -> np.ndarray:
+    """Convert `array` to the datetime `dtype`, but only if it is exact.
+
+    NumPy silently truncates the values that need a finer unit, and wraps
+    around the ones that are out of range.  It also does that when it looks
+    for a common unit, so the items of lists are converted one by one.
+    Strings are refused because NumPy parses them with the same problems.
+
+    """
+    if isinstance(array, (list, tuple)):
+        items = [convert_datetime(item, dtype) for item in array]
+        return np.array(items, dtype=dtype)
+    if array is None:
+        array = np.datetime64("NaT")
+    elif hasattr(array, "to_datetime64"):
+        array = array.to_datetime64()  # pandas, NumPy ignores its nanoseconds
+    elif isinstance(array, datetime.date):
+        array = np.datetime64(array)
+
+    nparr = np.asarray(array)
+    if nparr.dtype == dtype or nparr.size == 0:
+        return nparr.astype(dtype, copy=False)
+    if nparr.dtype.kind == "O" and nparr.ndim > 0:
+        items = convert_datetime(nparr.ravel().tolist(), dtype)
+        return items.reshape(nparr.shape)
+    if nparr.dtype.kind in "iu":  # already in the final unit
+        integers = nparr.astype("int64")
+        result = integers.view(dtype)
+        exact = integers == nparr
+    elif nparr.dtype.kind == "M":
+        try:
+            result = nparr.astype(dtype)
+            exact = (result.astype(nparr.dtype) == nparr) | np.isnat(nparr)
+        except OverflowError:  # the units are too different
+            exact = False
+    else:
+        raise TypeError(
+            f"``{nparr.dtype}`` values can not be stored as ``{dtype}``; "
+            "please convert them to datetime64 first"
+        )
+    if not np.all(exact):
+        raise ValueError(
+            f"some ``{nparr.dtype}`` values can not be represented exactly "
+            f"as ``{dtype}``"
+        )
+    return result
+
+
 @_numpy_contiguous
 def _conv_python_to_numpy(array: npt.ArrayLike) -> np.ndarray:
     nparr = toarray(array)
+    if nparr.dtype.kind == "M":
+        return convert_datetime(array, nparr.dtype)
     if nparr.dtype.kind == "U":
         # from Python 3 loads of common strings are disguised as Unicode
         try:

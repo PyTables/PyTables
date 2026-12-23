@@ -43,6 +43,7 @@ SYS_ATTRS = [
     "NODE_TYPE",
     "NODE_TYPE_VERSION",
     "PSEUDOATOM",
+    "DATETIME_UNIT",
 ]
 # Prefixes of other system attributes
 SYS_ATTRS_PREFIXES = ["FIELD_"]
@@ -65,6 +66,7 @@ SYS_ATTRS_NOTTOBECOPIED = [
     "PYTABLES_FORMAT_VERSION",
     "FILTERS",
     "ENCODING",
+    "DATETIME_UNIT",
 ]
 # Attributes forced to be copied during node copies
 FORCE_COPY_CLASS = ["CLASS", "VERSION"]

@@ -27,6 +27,11 @@ Highlights
 Improvements
 ------------
 
+* Add :class:`DateTime64Atom` to store NumPy ``datetime64`` arrays in
+  :class:`Array`, :class:`CArray`, :class:`EArray` and :class:`VLArray`
+  datasets, without losing the unit, ``NaT`` or any date.  Older versions of
+  PyTables read them as 64-bit integers.  Table columns are not supported yet
+  (issue #820).
 * Give each :meth:`VLArray.iterrows` iterator its own buffer and row index.
   Use ``rows.nrow`` for explicit iterators. ``array.nrow`` tracks the
   iterator created by ``iter(array)``. Calling ``next(array)`` directly

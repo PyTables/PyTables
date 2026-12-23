@@ -221,6 +221,7 @@ pttype_to_hdf5 = {
   "float32": H5T_IEEE_F32, "float64": H5T_IEEE_F64,
   "float96": H5T_NATIVE_LDOUBLE, "float128": H5T_NATIVE_LDOUBLE,
   "time32" : H5T_UNIX_D32, "time64" : H5T_UNIX_D64,
+  "datetime64": H5T_STD_I64,  # the unit goes in an attribute of the leaf
 }
 
 # Special cases whose byteorder cannot be directly changed

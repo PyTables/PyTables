@@ -339,6 +339,10 @@ class VLArray(hdf5extension.VLArray, Leaf):
     def _g_post_init_hook(self) -> None:
         super()._g_post_init_hook()
         self.nrowsinbuf = 100  # maybe enough for most applications
+        self._g_sync_datetime_unit()
+        if self.atom.kind == "datetime":
+            self._atomicdtype = self.atom.dtype
+            self._atomictype = self.atom.type
 
     # This is too specific for moving it into Leaf
     def _calc_chunkshape(self, expectedrows: int) -> tuple[int]:

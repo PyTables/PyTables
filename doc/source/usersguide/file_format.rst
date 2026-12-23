@@ -335,10 +335,17 @@ the complete row entry in the dataset has to be used in order to fully
 serialize the object or the variable length string.
 
 
+.. _LeafOptionalAttrsDescr:
+
 Optional attributes for Leaves
 ------------------------------
 The next attributes are optional for *leaves*:
 
+* *DATETIME_UNIT*: The presence of this attribute in an Array, CArray, EArray
+  or VLArray of 64-bit signed integers means that its elements are NumPy
+  ``datetime64`` values. It is a string with their unit, like 'D', 'ns' or
+  '25s'. The integers count units since 1970-01-01T00:00:00, and the smallest
+  one (-2**63) is ``NaT``. It is ignored in datasets of any other type.
 * *FLAVOR*: This is meant to provide the information about the kind of object
   kept in the Leaf, i.e. when the dataset is read, it will be converted to
   the indicated flavor.
