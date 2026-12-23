@@ -2777,6 +2777,41 @@ class TestIndexingNans(common.TempFileMixin, common.PyTablesTestCase):
         results = table.read_where("(values > 0)")
         self.assertEqual(len(results), 100 * 2)
 
+    def test_full_slices(self):
+        """NaNs in a full slice of the index don't hide its other values."""
+        rng = np.random.default_rng(0)
+        values = rng.permutation(np.arange(960.0))
+        values[::4] = np.nan
+        queries = {
+            "values == 501": values == 501,
+            "values > 950": values > 950,
+            "(values >= 100) & (values < 105)": (values >= 100)
+            & (values < 105),
+            "values <= 5": values <= 5,
+        }
+        for dtype in ("float32", "float64"):
+            data = np.rec.fromarrays([values.astype(dtype)], names="values")
+            for kind in ("ultralight", "light", "medium", "full"):
+                for optlevel in (0, 9):
+                    table = self.h5file.create_table("/", "table", data)
+                    table.cols.values.create_index(
+                        kind=kind,
+                        optlevel=optlevel,
+                        _blocksizes=SMALL_BLOCKSIZES,
+                    )
+                    for query, expected in queries.items():
+                        with self.subTest(
+                            dtype=dtype,
+                            kind=kind,
+                            optlevel=optlevel,
+                            query=query,
+                        ):
+                            np.testing.assert_array_equal(
+                                table.get_where_list(query),
+                                np.flatnonzero(expected),
+                            )
+                    table.remove()
+
 
 class IndexLimitsTestCase(common.TempFileMixin, common.PyTablesTestCase):
     """The limits of an index search leave no matching row out."""

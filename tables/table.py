@@ -1604,6 +1604,15 @@ very small/large chunksize, you may want to increase/decrease it.""",
             ]
             print("Values that pass the cuts:", passvalues)
 
+        To collect values from at most ten matching rows, use
+        ``itertools.islice`` on the iterator. In contrast, the ``stop``
+        argument limits the range of input rows searched::
+
+            from itertools import islice
+
+            matches = table.where("col2 <= 20")
+            values = [row["col3"] for row in islice(matches, 10)]
+
         .. note::
 
             A special care should be taken when the query condition includes
