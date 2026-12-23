@@ -2883,6 +2883,24 @@ class IndexLimitsTestCase(common.TempFileMixin, common.PyTablesTestCase):
         )
 
 
+class LightIndexBlocksTestCase(common.TempFileMixin, common.PyTablesTestCase):
+    """A light index finds all rows past its first block."""
+
+    def test_blocks_not_aligned_with_chunks(self):
+        values = np.random.RandomState(0).randint(0, 4, 173)
+        data = np.rec.fromarrays([values], names="x")
+        table = self.h5file.create_table("/", "table", data, chunkshape=(5,))
+        table.cols.x.create_index(
+            kind="light", optlevel=8, _blocksizes=(64, 32, 16, 8)
+        )
+        for value in range(4):
+            with self.subTest(value=value):
+                np.testing.assert_array_equal(
+                    table.get_where_list("x == value", {"value": value}),
+                    np.flatnonzero(values == value),
+                )
+
+
 class Issue699TestCase(common.TempFileMixin, common.PyTablesTestCase):
     """Modifying a nested column of an indexed table."""
 
@@ -3129,6 +3147,7 @@ def suite():
         theSuite.addTest(common.make_suite(Issue119Time64ColTestCase))
         theSuite.addTest(common.make_suite(TestIndexingNans))
         theSuite.addTest(common.make_suite(IndexLimitsTestCase))
+        theSuite.addTest(common.make_suite(LightIndexBlocksTestCase))
         theSuite.addTest(common.make_suite(Issue699TestCase))
         theSuite.addTest(common.make_suite(MismatchedIndexCacheTestCase))
         theSuite.addTest(common.make_suite(MismatchedLastRowTestCase))
