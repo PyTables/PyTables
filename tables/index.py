@@ -2060,8 +2060,8 @@ class Index(NotLoggedMixin, Group, indexesextension.Index):
         self, start: int | None, stop: int | None, step: int | None
     ) -> tuple[int, int, int]:
         """Get a range specific for the index usage."""
-        if start is not None and stop is None:
-            # Special case for the behaviour of PyTables iterators
+        if start is not None and stop is None and step is None:
+            # Match Table.read: only a start without a step selects one row.
             stop = idx2long(start + 1)
         if start is None:
             start = 0

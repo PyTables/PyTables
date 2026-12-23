@@ -2213,6 +2213,15 @@ class CompletelySortedIndexTestCase(
             print("The values from read_sorted:", sortedtable2)
         self.assertTrue(common.allequal(sortedtable, sortedtable2))
 
+    def test_read_sorted_with_start_and_step(self):
+        """An explicit step selects rows through the end of the index."""
+        expected = np.sort(self.table[:], order="icol")[33::5]
+        rows = self.table.read_sorted("icol", start=33, step=5)
+        np.testing.assert_array_equal(rows, expected)
+        np.testing.assert_array_equal(
+            self.icol.index.read_sorted(start=33, step=5), expected["icol"]
+        )
+
     def test05_readSorted5(self):
         """Testing the Table.read_sorted() method with only a step."""
 
