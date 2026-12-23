@@ -601,13 +601,19 @@ Example conditions where an index can be used:
 
 - (var1 >= "foo") | (var3 > 10) (var1 and var3 are used)
 
-- ~(var1 >= "foo") | ~(var3 > 10) (var1 and var3 are used)
+- ~(var1 >= "foo") | ~(var2 > 10) (var1 and var2 are used; var2 is an
+  integer column)
 
 Example conditions where an index can *not* be used:
 
 - var4 > 0.0 (var4 is not indexed)
 
 - var1 != 0.0 (range has two pieces)
+
+- ~(var1 == "foo") (negated equality)
+
+- ~(var3 > 10) (var3 is a floating point column; NaN rows match the negation,
+  but not var3 <= 10)
 
 - ~(("bar" <= var1) & (var1 < "foo")) & (var4 > 0.0) (negation of a complex boolean expression)
 

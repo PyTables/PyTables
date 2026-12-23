@@ -497,6 +497,10 @@ Bugs fixed
 * Queries on an indexed float column no longer miss rows because of NaNs.
   These are sorted last in every slice of the index, and a full slice that
   ends in a NaN was left out almost completely.
+* Negated comparisons on indexed columns, e.g. ``~(col == 0)``, no longer
+  return wrong rows or raise ``KeyError`` or ``TypeError``.  Negated ``==``
+  on non-boolean columns and negated comparisons with floating point values
+  now scan the table.
 
 
 Other changes

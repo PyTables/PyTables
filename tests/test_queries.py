@@ -1385,6 +1385,39 @@ class FunctionNamedColumnsTestCase(
         self.assertEqual(self.query(condition), [2])
 
 
+class NegatedIndexedConditionTestCase(
+    common.TempFileMixin, common.PyTablesTestCase
+):
+    """Negated comparisons give the same rows with and without an index."""
+
+    def test_negated_comparisons(self):
+        nrows = 1000
+        data = np.zeros(nrows, dtype=[("i", "i4"), ("x", "f8"), ("s", "S1")])
+        data["i"] = data["x"] = np.arange(nrows) // 100
+        data["x"][900:] = np.nan
+        data["s"] = np.where(data["i"] < 5, b"a", b"b")
+        table = self.h5file.create_table("/", "t", data, chunkshape=(10,))
+        i, x, s = data["i"], data["x"], data["s"]
+        expected = {
+            "~(i == 0)": ~(i == 0),
+            "~(i == 1)": ~(i == 1),
+            "~(i == 2)": ~(i == 2),
+            "~(i == v)": ~(i == 1),
+            "~(s == b'a')": ~(s == b"a"),
+            "~(x == 0.0)": ~(x == 0.0),
+            "~(x < 2)": ~(x < 2),
+        }
+        for name in data.dtype.names:
+            table.cols._f_col(name).create_index()
+
+        for condition, mask in expected.items():
+            with self.subTest(condition=condition):
+                np.testing.assert_array_equal(
+                    table.get_where_list(condition, {"v": 1}),
+                    np.flatnonzero(mask),
+                )
+
+
 # Main part
 # ---------
 def suite():
@@ -1449,6 +1482,7 @@ def suite():
         testSuite.addTest(common.make_suite(IndexedTableUsage33))
         testSuite.addTest(common.make_suite(IndexedTableUsage34))
         testSuite.addTest(common.make_suite(FunctionNamedColumnsTestCase))
+        testSuite.addTest(common.make_suite(NegatedIndexedConditionTestCase))
 
     return testSuite
 
