@@ -1,6 +1,7 @@
 import os
 import copy
 import stat
+import operator
 import tempfile
 from pathlib import Path
 
@@ -2812,6 +2813,67 @@ class TestIndexingNans(common.TempFileMixin, common.PyTablesTestCase):
                     table.remove()
 
 
+class IndexLimitsTestCase(common.TempFileMixin, common.PyTablesTestCase):
+    """The limits of an index search leave no matching row out."""
+
+    symbols = {"lt": "<", "le": "<=", "ge": ">=", "gt": ">"}
+
+    def _check(self, values, *queries):
+        # Sorted values in small chunks: a chunk that the search leaves out is
+        # not read because of some other value that it holds.
+        data = np.rec.fromarrays([np.sort(values)], names="values")
+        for kind in ("ultralight", "light", "medium", "full"):
+            table = self.h5file.create_table(
+                "/", "table", data, chunkshape=(4,)
+            )
+            table.cols.values.create_index(
+                kind=kind, _blocksizes=SMALL_BLOCKSIZES
+            )
+            for op, limit in queries:
+                expected = getattr(operator, op)(data["values"], limit)
+                query = f"values {self.symbols[op]} limit"
+                with self.subTest(kind=kind, query=query, limit=limit):
+                    np.testing.assert_array_equal(
+                        table.get_where_list(query, {"limit": limit}),
+                        np.flatnonzero(expected),
+                    )
+            table.remove()
+
+    def test_infinity(self):
+        for dtype in ("float32", "float64"):
+            self._check(
+                np.repeat([-np.inf, -1, 0, 1, np.inf], 100).astype(dtype),
+                ("gt", 1.0),
+                ("ge", np.inf),
+                ("lt", -1.0),
+                ("le", -np.inf),
+            )
+
+    def test_empty_string(self):
+        self._check(
+            np.repeat([b"", b"ab", b"c"], 100),
+            ("lt", b"ab"),
+            ("le", b"ab"),
+        )
+
+    def test_non_ascii_string(self):
+        self._check(
+            np.repeat([b"abc", b"xyz"], 100),
+            ("gt", "m\xe9".encode()),
+            ("lt", "m\xe9".encode()),
+        )
+
+    def test_fractional_limit(self):
+        self._check(
+            np.repeat([-2, -1, 0], 100),
+            ("gt", -0.5),
+            ("gt", -1.5),
+            ("ge", -0.5),
+            ("lt", -0.5),
+            ("le", -1.5),
+        )
+
+
 class Issue699TestCase(common.TempFileMixin, common.PyTablesTestCase):
     """Modifying a nested column of an indexed table."""
 
@@ -3057,6 +3119,7 @@ def suite():
         theSuite.addTest(common.make_suite(Issue119Time32ColTestCase))
         theSuite.addTest(common.make_suite(Issue119Time64ColTestCase))
         theSuite.addTest(common.make_suite(TestIndexingNans))
+        theSuite.addTest(common.make_suite(IndexLimitsTestCase))
         theSuite.addTest(common.make_suite(Issue699TestCase))
         theSuite.addTest(common.make_suite(MismatchedIndexCacheTestCase))
         theSuite.addTest(common.make_suite(MismatchedLastRowTestCase))

@@ -469,6 +469,10 @@ Bugs fixed
   identifying a foreign file could trigger the overflow; the buffer is now
   sized for the whole attribute.
 * Fix typos in docstrings, comments and error messages.
+* Indexed queries no longer miss infinite values in ``float32`` columns, empty
+  strings with ``<`` and ``<=``, or integers with a negative fractional limit
+  (e.g. the zeros in ``col > -0.5``).  String limits ending in a byte that is
+  not ASCII no longer raise :exc:`UnicodeEncodeError`.
 * Queries on an indexed float column no longer miss rows because of NaNs.
   These are sorted last in every slice of the index, and a full slice that
   ends in a NaN was left out almost completely.
