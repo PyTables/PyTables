@@ -295,8 +295,8 @@ int bisect_right_e(npy_float16 *a, npy_float64 x, int hi, int offset) {
   if (a[hi-1+offset] <= x) return hi;
   while (lo < hi) {
     mid = lo + (hi-lo)/2;
-    if (x < a[mid+offset]) hi = mid;
-    else lo = mid+1;
+    if (a[mid+offset] <= x) lo = mid+1;
+    else hi = mid;  /* also for NaN, which is sorted last */
   }
   return lo;
 }
@@ -325,8 +325,8 @@ int bisect_right_f(npy_float32 *a, npy_float64 x, int hi, int offset) {
   if (a[hi-1+offset] <= x) return hi;
   while (lo < hi) {
     mid = lo + (hi-lo)/2;
-    if (x < a[mid+offset]) hi = mid;
-    else lo = mid+1;
+    if (a[mid+offset] <= x) lo = mid+1;
+    else hi = mid;  /* also for NaN, which is sorted last */
   }
   return lo;
 }
@@ -355,8 +355,8 @@ int bisect_right_d(npy_float64 *a, npy_float64 x, int hi, int offset) {
   if (a[hi-1+offset] <= x) return hi;
   while (lo < hi) {
     mid = lo + (hi-lo)/2;
-    if (x < a[mid+offset]) hi = mid;
-    else lo = mid+1;
+    if (a[mid+offset] <= x) lo = mid+1;
+    else hi = mid;  /* also for NaN, which is sorted last */
   }
   return lo;
 }
@@ -385,8 +385,8 @@ int bisect_right_g(npy_longdouble *a, npy_longdouble x, int hi, int offset) {
   if (a[hi-1+offset] <= x) return hi;
   while (lo < hi) {
     mid = lo + (hi-lo)/2;
-    if (x < a[mid+offset]) hi = mid;
-    else lo = mid+1;
+    if (a[mid+offset] <= x) lo = mid+1;
+    else hi = mid;  /* also for NaN, which is sorted last */
   }
   return lo;
 }

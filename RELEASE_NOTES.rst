@@ -469,6 +469,9 @@ Bugs fixed
   identifying a foreign file could trigger the overflow; the buffer is now
   sized for the whole attribute.
 * Fix typos in docstrings, comments and error messages.
+* Queries on an indexed float column no longer miss rows because of NaNs.
+  These are sorted last in every slice of the index, and a full slice that
+  ends in a NaN was left out almost completely.
 
 
 Other changes

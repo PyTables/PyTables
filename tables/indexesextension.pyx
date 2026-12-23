@@ -1363,7 +1363,7 @@ cdef class IndexArray(Array):
 
       # Look if item1 is in this row
       if item1 > rbufrv[rvrow]:
-        if item1 <= rbufrv[rvrow+1]:
+        if not item1 > rbufrv[rvrow+1]:  # may be NaN
           # Get the bounds row from the LRU cache or read them.
           rbufbc = <npy_float16 *>self.get_lru_bounds(nrow, nbounds)
           bread = 1
@@ -1377,7 +1377,7 @@ cdef class IndexArray(Array):
         start = 0
       # Now, for item2
       if item2 >= rbufrv[rvrow]:
-        if item2 < rbufrv[rvrow+1]:
+        if not item2 >= rbufrv[rvrow+1]:  # may be NaN
           if not bread:
             # Get the bounds row from the LRU cache or read them.
             rbufbc = <npy_float16 *>self.get_lru_bounds(nrow, nbounds)
@@ -1424,7 +1424,7 @@ cdef class IndexArray(Array):
       nchunk = -1
       # Look if item1 is in this row
       if item1 > rbufrv[rvrow]:
-        if item1 <= rbufrv[rvrow+1]:
+        if not item1 > rbufrv[rvrow+1]:  # may be NaN
           # Get the bounds row from the LRU cache or read them.
           rbufbc = <npy_float32 *>self.get_lru_bounds(nrow, nbounds)
           bread = 1
@@ -1438,7 +1438,7 @@ cdef class IndexArray(Array):
         start = 0
       # Now, for item2
       if item2 >= rbufrv[rvrow]:
-        if item2 < rbufrv[rvrow+1]:
+        if not item2 >= rbufrv[rvrow+1]:  # may be NaN
           if not bread:
             # Get the bounds row from the LRU cache or read them.
             rbufbc = <npy_float32 *>self.get_lru_bounds(nrow, nbounds)
@@ -1487,7 +1487,7 @@ cdef class IndexArray(Array):
 
       # Look if item1 is in this row
       if item1 > rbufrv[rvrow]:
-        if item1 <= rbufrv[rvrow+1]:
+        if not item1 > rbufrv[rvrow+1]:  # may be NaN
           # Get the bounds row from the LRU cache or read them.
           rbufbc = <npy_float64 *>self.get_lru_bounds(nrow, nbounds)
           bread = 1
@@ -1501,7 +1501,7 @@ cdef class IndexArray(Array):
         start = 0
       # Now, for item2
       if item2 >= rbufrv[rvrow]:
-        if item2 < rbufrv[rvrow+1]:
+        if not item2 >= rbufrv[rvrow+1]:  # may be NaN
           if not bread:
             # Get the bounds row from the LRU cache or read them.
             rbufbc = <npy_float64 *>self.get_lru_bounds(nrow, nbounds)
@@ -1550,7 +1550,7 @@ cdef class IndexArray(Array):
 
       # Look if item1 is in this row
       if item1 > rbufrv[rvrow]:
-        if item1 <= rbufrv[rvrow+1]:
+        if not item1 > rbufrv[rvrow+1]:  # may be NaN
           # Get the bounds row from the LRU cache or read them.
           rbufbc = <npy_longdouble *>self.get_lru_bounds(nrow, nbounds)
           bread = 1
@@ -1564,7 +1564,7 @@ cdef class IndexArray(Array):
         start = 0
       # Now, for item2
       if item2 >= rbufrv[rvrow]:
-        if item2 < rbufrv[rvrow+1]:
+        if not item2 >= rbufrv[rvrow+1]:  # may be NaN
           if not bread:
             # Get the bounds row from the LRU cache or read them.
             rbufbc = <npy_longdouble *>self.get_lru_bounds(nrow, nbounds)
