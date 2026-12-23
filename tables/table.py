@@ -142,12 +142,12 @@ def _convert_structured(
 ) -> np.ndarray:
     """Convert a structured array by field values, not by their bytes.
 
-    The result is C contiguous.  Unless *copy* is true, it shares the memory
-    of *array* when no conversion is needed.
+    Unless *copy* is true, the result shares the memory of *array* when no
+    conversion is needed.
     """
     dtype = _dtype_in_table_order(array.dtype, target)
     return np.array(
-        array.view(dtype), dtype=target, copy=copy or None, order="C"
+        array.view(dtype), dtype=target, copy=copy or array.dtype != target
     )
 
 

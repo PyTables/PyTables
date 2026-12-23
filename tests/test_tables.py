@@ -3239,12 +3239,10 @@ class TableAppendStructuredArrayTestCase(
         for array, copy, shared in (
             (rows, False, True),
             (rows, True, False),
-            (rows[::2], False, False),
             (swapped, False, False),
         ):
             result = tb.table._convert_structured(array, dtype, copy=copy)
             self.assertEqual(result.dtype, dtype)
-            self.assertTrue(result.flags.c_contiguous)
             self.assertIs(np.shares_memory(result, array), shared)
 
 
