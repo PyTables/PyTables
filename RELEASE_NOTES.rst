@@ -369,6 +369,11 @@ Bugs fixed
 * Normalize ``Table``'s ``expectedrows`` to a Python integer, as for
   ``EArray`` and ``VLArray``, so large NumPy integer estimates do not
   overflow when calculating the chunk size (gh-961).
+* :meth:`Table.read_sorted`, :meth:`Index.read_sorted`,
+  :meth:`Index.read_indices` and index slicing now treat a negative *start*
+  or *stop*, or one past the end, like a slice.  Before, they returned extra
+  or no rows, or raised ``OverflowError``.  A *start* without *stop* and
+  *step* still selects a single row.
 * Preserve input array flavor conversion after expression evaluation fails
   or an expression iterator is suspended or closed.  Existing conversion
   settings are restored after each input buffer is evaluated.

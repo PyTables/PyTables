@@ -2060,21 +2060,20 @@ class Index(NotLoggedMixin, Group, indexesextension.Index):
         self, start: int | None, stop: int | None, step: int | None
     ) -> tuple[int, int, int]:
         """Get a range specific for the index usage."""
-        if start is not None and stop is None and step is None:
-            # Match Table.read: only a start without a step selects one row.
+        if start is not None and stop is None and step is None and start != -1:
+            # As Leaf._process_range_read: a start alone selects one row.
+            # A start of -1 keeps the stop open, which selects the last row.
             stop = idx2long(start + 1)
-        if start is None:
-            start = 0
-        else:
+        if start is not None:
             start = idx2long(start)
-        if stop is None:
-            stop = idx2long(self.nelements)
-        else:
+        if stop is not None:
             stop = idx2long(stop)
         if step is None:
             step = 1
         else:
             step = idx2long(step)
+        # Resolve negative bounds and limit both to the length of the index.
+        start, stop, _ = slice(start, stop).indices(self.nelements)
         return (start, stop, step)
 
     def __getitem__(self, key: int | slice) -> int | np.ndarray:
@@ -2094,6 +2093,8 @@ class Index(NotLoggedMixin, Group, indexesextension.Index):
             if key < 0:
                 # To support negative values
                 key += self.nelements
+            if not 0 <= key < self.nelements:
+                raise IndexError("Index out of range")
             return self.read_indices(key, key + 1, 1)[0]
         if isinstance(key, slice):
             return self.read_indices(key.start, key.stop, key.step)
