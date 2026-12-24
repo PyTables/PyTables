@@ -2340,7 +2340,6 @@ class Index(NotLoggedMixin, Group, indexesextension.Index):
         nslices = self.nslices
         lbucket = self.lbucket
         indsize = self.indsize
-        bucketsinblock = self.blocksize / lbucket
         nchunks = math.ceil(self.nelements / lbucket)
         chunkmap = np.zeros(shape=nchunks, dtype="bool")
         reduction = self.reduction
@@ -2362,8 +2361,13 @@ class Index(NotLoggedMixin, Group, indexesextension.Index):
                 elif indsize == 2:
                     # The chunkmap size cannot be never larger than 'int_'
                     idx = idx.astype("int_")
-                    offset = int((nslice // nsb) * bucketsinblock)
+                    offset, rest = divmod(
+                        (nslice // nsb) * self.blocksize, lbucket
+                    )
                     idx += offset
+                    if rest:
+                        # The stored bucket can be one below the true one.
+                        chunkmap[np.minimum(idx + 1, nchunks - 1)] = True
                 elif indsize == 1:
                     # The chunkmap size cannot be never larger than 'int_'
                     idx = idx.astype("int_")
