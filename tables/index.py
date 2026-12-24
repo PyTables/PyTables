@@ -2448,6 +2448,13 @@ class Index(NotLoggedMixin, Group, indexesextension.Index):
             elif ops == ("ge", "le"):  # lower <= col <= upper
                 range_ = (lower, upper)
 
+        if coldtype.kind in "iu":
+            # The searches convert the range to the type of the column.
+            range_ = (
+                max(range_[0], inftype(coldtype, itemsize, sign=-1)),
+                min(range_[1], inftype(coldtype, itemsize, sign=+1)),
+            )
+
         return range_
 
     def _f_remove(self, recursive: bool = False) -> None:
