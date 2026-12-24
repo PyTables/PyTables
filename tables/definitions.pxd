@@ -133,7 +133,8 @@ cdef extern from "hdf5.h" nogil:
     H5D_COMPACT         = 0     # raw data is very small
     H5D_CONTIGUOUS      = 1     # the default
     H5D_CHUNKED         = 2     # slow and fancy
-    H5D_NLAYOUTS        = 3     # this one must be last!
+    H5D_VIRTUAL         = 3     # raw data mapped from other datasets
+    H5D_NLAYOUTS        = 4     # this one must be last!
 
   # Byte orders
   cdef enum H5T_order_t:
@@ -425,6 +426,12 @@ cdef extern from "hdf5.h" nogil:
                       size_t rdcc_nbytes, double rdcc_w0)
   herr_t H5Pset_sieve_buf_size(hid_t fapl_id, hsize_t size)
   H5D_layout_t H5Pget_layout(hid_t plist)
+  int H5Pget_external_count(hid_t plist)
+  herr_t H5Pget_virtual_count(hid_t dcpl_id, size_t *count)
+  ssize_t H5Pget_virtual_filename(hid_t dcpl_id, size_t index, char *name,
+                                  size_t size)
+  ssize_t H5Pget_virtual_dsetname(hid_t dcpl_id, size_t index, char *name,
+                                  size_t size)
   int H5Pget_chunk(hid_t plist, int max_ndims, hsize_t *dims)
 
   hid_t H5Pget_driver(hid_t plist_id)

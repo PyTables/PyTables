@@ -826,7 +826,7 @@ class ExternalLinkTestCase(common.TempFileMixin, common.PyTablesTestCase):
                 self.assertEqual(list(evil_file.root.nested()[:]), [1, 2])
 
     def test13_outside_source_directory_allowed(self):
-        """allow_external_links permits leaving the source directory."""
+        """allow_external_data permits leaving the source directory."""
         with tempfile.TemporaryDirectory() as tmpdir:
             base = Path(tmpdir)
             uploads = base / "uploads"
@@ -848,7 +848,7 @@ class ExternalLinkTestCase(common.TempFileMixin, common.PyTablesTestCase):
                 )
 
             with tb.open_file(
-                evil, "r", allow_external_links=True
+                evil, "r", allow_external_data=True
             ) as evil_file:
                 for name in ("relative", "absolute"):
                     with self.subTest(name=name):

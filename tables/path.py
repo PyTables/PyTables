@@ -211,3 +211,20 @@ def isvisiblename(name: str) -> bool:
 def isvisiblepath(path: str) -> bool:
     """Return `True` if `path` makes the named node visible."""
     return _hidden_path_re.search(path) is None
+
+
+def isreservedname(name: str) -> bool:
+    """Return `True` if `name` is reserved for PyTables' own use.
+
+    `check_attribute_name()` refuses these names, so PyTables never writes
+    them, but a file written by other means may still carry them.
+
+    >>> isreservedname("a")
+    False
+    >>> isreservedname("_v_attrnames")
+    True
+    >>> isreservedname("__members__")
+    True
+
+    """
+    return _reserved_id_re.match(name) is not None or name == "__members__"

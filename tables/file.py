@@ -277,11 +277,12 @@ def open_file(
         Loading pickle data can execute arbitrary code.  Pass ``False`` for
         untrusted files.  The default is expected to change to false in a
         future release.
-    allow_external_links : bool, optional
+    allow_external_data : bool, optional
         Allow dereferencing external links whose stored filename resolves
-        outside the directory of this file.  The default is
-        :data:`parameters.ALLOW_EXTERNAL_LINKS`, initially false.  Only
-        enable it for files you trust.
+        outside the directory of this file, and reading leaves whose raw
+        data is stored in other files (HDF5 external storage and virtual
+        datasets).  The default is :data:`parameters.ALLOW_EXTERNAL_DATA`,
+        initially false.  Only enable it for files you trust.
 
     Notes
     -----
@@ -700,11 +701,12 @@ class File(hdf5extension.File):
         Loading pickle data can execute arbitrary code.  Pass ``False`` for
         untrusted files.  The default is expected to change to false in a
         future release.
-    allow_external_links : bool, optional
+    allow_external_data : bool, optional
         Allow dereferencing external links whose stored filename resolves
-        outside the directory of this file.  The default is
-        :data:`parameters.ALLOW_EXTERNAL_LINKS`, initially false.  Only
-        enable it for files you trust.
+        outside the directory of this file, and reading leaves whose raw
+        data is stored in other files (HDF5 external storage and virtual
+        datasets).  The default is :data:`parameters.ALLOW_EXTERNAL_DATA`,
+        initially false.  Only enable it for files you trust.
 
     Notes
     -----
@@ -880,7 +882,11 @@ class File(hdf5extension.File):
         """The *root* of the object tree hierarchy (a Group instance)."""
         # Complete the creation of the root node
         # (see the explanation in ``RootGroup.__init__()``).
-        root._g_post_init_hook()
+        try:
+            root._g_post_init_hook()
+        except Exception:
+            self.close()
+            raise
         self._node_manager.node_factory = self.root._g_load_child
 
         # Save the PyTables format version for this file.

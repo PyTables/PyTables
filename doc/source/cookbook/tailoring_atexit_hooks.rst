@@ -14,9 +14,11 @@ The responsible of this behaviour is the ``close_all()`` method of
 ``tables.file._open_files``, which is registered via :func:`atexit.register`
 Python function. It issues an ``UnclosedFileWarning`` for each file that is
 still open and then closes it.
-Although you can't de-register already registered cleanup functions, you can
-register new ones to tailor the existing behaviour.
-For example, if you  register this function::
+Python provides `atexit.unregister()
+<https://docs.python.org/3/library/atexit.html#atexit.unregister>`_ to remove
+registered cleanup functions. You can also register a new function to tailor
+the existing behaviour while keeping PyTables' cleanup function registered.
+For example, if you register this function::
 
     def my_close_open_files(verbose):
         from packaging.version import Version

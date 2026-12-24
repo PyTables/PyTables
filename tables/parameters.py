@@ -469,8 +469,8 @@ argument.  It does not change the policy of files that are already open.
 """
 
 
-ALLOW_EXTERNAL_LINKS: bool = False
-"""Globally allow/disallow external link targets outside the source directory.
+ALLOW_EXTERNAL_DATA: bool = False
+"""Globally allow/disallow reading data from files named by the file read.
 
 The filename of an :class:`~tables.link.ExternalLink` is stored in the HDF5
 file that contains the link.  When this parameter is false (the default),
@@ -480,16 +480,24 @@ filename resolves outside the directory of the file containing the link
 reading arbitrary HDF5 files that the process can access.  Targets in the
 same directory or in a subdirectory of it remain readable.
 
+The raw data of a dataset may also be stored in other files: HDF5 external
+storage names raw files holding the data, and a virtual dataset maps it from
+datasets in other HDF5 files.  HDF5 opens these files itself when the data
+is read, wherever they are, so when this parameter is false such a leaf is
+loaded as an :class:`~tables.UnImplemented` node, with a warning, and its
+data cannot be read.  A virtual dataset whose sources are ordinary datasets
+of the same file still reads.
+
 This parameter supplies the default for newly opened files.  Prefer allowing
 external targets one trusted file at a time::
 
     import tables
 
-    with tables.open_file("trusted.h5", allow_external_links=True) as h5file:
+    with tables.open_file("trusted.h5", allow_external_data=True) as h5file:
         ...
 
 Setting the global parameter to ``True`` restores the previous behaviour for
-all files opened afterwards that do not specify an ``allow_external_links``
+all files opened afterwards that do not specify an ``allow_external_data``
 argument.  It does not change the policy of files that are already open.
 
 .. versionadded:: 3.12

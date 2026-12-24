@@ -138,6 +138,7 @@ hid_t H5TBOmake_table(  const char *table_title,
  hid_t   dataset_id;
  hid_t   space_id;
  hid_t   plist_id;
+ hid_t   error_stack;
  hsize_t dims[1];
  hsize_t dims_chunk[1];
  hsize_t maxdims[1] = { H5S_UNLIMITED };
@@ -291,11 +292,14 @@ hid_t H5TBOmake_table(  const char *table_title,
 
 /* error zone, gracefully close */
 out:
+ /* The calls below clear the error stack, so keep it for HDF5ExtError */
+ error_stack = H5Eget_current_stack();
  H5E_BEGIN_TRY {
   H5Dclose(dataset_id);
   H5Sclose(space_id);
   H5Pclose(plist_id);
  } H5E_END_TRY;
+ H5Eset_current_stack(error_stack);
  return -1;
 
 }

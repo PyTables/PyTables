@@ -187,7 +187,7 @@ The next attributes are mandatory for *array* structures:
 * *CLASS*: Must be set to 'ARRAY'.
 * *TITLE*: A string where the user can put some description on what is this
   dataset used for.
-* *VERSION*: Should contain the string '2.3'.
+* *VERSION*: Should contain the string '2.5'.
 
 
 Storage Layout
@@ -225,7 +225,7 @@ The next attributes are mandatory for *CArray* structures:
 * *CLASS*: Must be set to 'CARRAY'.
 * *TITLE*: A string where the user can put some description on what is this
   dataset used for.
-* *VERSION*: Should contain the string '1.0'.
+* *VERSION*: Should contain the string '1.2'.
 
 
 Storage Layout
@@ -263,7 +263,7 @@ The next attributes are mandatory for *earray* structures:
   extendable dimension is supported right now.
 * *TITLE*: A string where the user can put some description on what is this
   dataset used for.
-* *VERSION*: Should contain the string '1.3'.
+* *VERSION*: Should contain the string '1.2'.
 
 
 Storage Layout
@@ -300,7 +300,7 @@ The next attributes are mandatory for *vlarray* structures:
   you should not specify it.
 * *TITLE*: A string where the user can put some description on what is this
   dataset used for.
-* *VERSION*: Should contain the string '1.3'.
+* *VERSION*: Should contain the string '1.5'.
 
 
 Storage Layout
@@ -335,10 +335,17 @@ the complete row entry in the dataset has to be used in order to fully
 serialize the object or the variable length string.
 
 
+.. _LeafOptionalAttrsDescr:
+
 Optional attributes for Leaves
 ------------------------------
 The next attributes are optional for *leaves*:
 
+* *DATETIME_UNIT*: The presence of this attribute in an Array, CArray, EArray
+  or VLArray of 64-bit signed integers means that its elements are NumPy
+  ``datetime64`` values. It is a string with their unit, like 'D', 'ns' or
+  '25s'. The integers count units since 1970-01-01T00:00:00, and the smallest
+  one (-2**63) is ``NaT``. It is ignored in datasets of any other type.
 * *FLAVOR*: This is meant to provide the information about the kind of object
   kept in the Leaf, i.e. when the dataset is read, it will be converted to
   the indicated flavor.

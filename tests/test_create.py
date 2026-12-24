@@ -14,6 +14,7 @@ import hashlib
 import tempfile
 import warnings
 from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 
@@ -101,6 +102,29 @@ class CreateTestCase(common.TempFileMixin, common.PyTablesTestCase):
         self.group = self.h5file.create_group(
             self.root, "agroup", "Group title"
         )
+
+    def test_node_finalizer_when_file_node_manager_is_unavailable(self):
+        manager = self.h5file._node_manager
+        del self.h5file._node_manager
+        try:
+            for node in (self.group, self.table):
+                with self.subTest(node=type(node).__name__):
+                    with patch.object(node, "_f_close") as close:
+                        node.__del__()
+                    close.assert_not_called()
+        finally:
+            self.h5file._node_manager = manager
+
+    def test_zero_length_table_field_is_rejected(self):
+        data = np.empty(
+            1, dtype=[("empty", "f8", (0,)), ("values", "f8", (4,))]
+        )
+        nested = {"nested": {"empty": tb.Float64Col(shape=(2, 0))}}
+        for description in (data, nested):
+            with self.subTest(description=description):
+                with self.assertRaisesRegex(ValueError, "empty.*zero-length"):
+                    self.h5file.create_table("/", "unsupported", description)
+                self.assertNotIn("/unsupported", self.h5file)
 
     def test00_isClass(self):
         """Testing table creation."""
@@ -262,6 +286,18 @@ class CreateTestCase(common.TempFileMixin, common.PyTablesTestCase):
             self.fail("expected an tables.PerformanceWarning")
         # Reset the warning
         warnings.filterwarnings("default", category=tb.PerformanceWarning)
+
+    def test05_tooManyFields(self):
+        """Checking that HDF5 errors are kept when a table can't be created"""
+
+        fields = {f"column_{i}": tb.Float64Col() for i in range(5000)}
+        with (
+            self.assertWarns(tb.PerformanceWarning),
+            self.assertRaisesRegex(
+                tb.HDF5ExtError, "object header message is too large"
+            ),
+        ):
+            self.h5file.create_table(self.root, "table", fields)
 
     # The next limitation has been released
     def _test06_maxColumnNameLengthExceeded(self):

@@ -767,6 +767,18 @@ class ScalarTableUsageTestCase(ScalarTableMixin, BaseTableUsageTestCase):
 
         self.assertRaises(TypeError, where_with_locals)
 
+    def test_query_coordinates_with_local_bound(self):
+        """Both query consumers resolve caller locals for stepped reads."""
+        bound = 7
+        expected = np.arange(bound, self.nrows, 2)
+        coords = self.table.get_where_list("c_int32 >= bound", start=1, step=2)
+        values = self.table.read_where(
+            "c_int32 >= bound", field="c_int32", start=1, step=2
+        )
+        self.assertEqual(coords.dtype, tb.utils.SizeType)
+        np.testing.assert_array_equal(coords, expected)
+        np.testing.assert_array_equal(values, expected)
+
     def test_condition_vars(self):
         """Using condition variables in conditions."""
 
@@ -1327,6 +1339,43 @@ class IndexedTableUsage33(IndexedTableUsage):
             )
 
 
+class IndexedLimitsOutsideRangeTestCase(
+    common.TempFileMixin, common.PyTablesTestCase
+):
+    """Limits outside the range of an indexed integer column are valid."""
+
+    def test_limits(self):
+        for name in ("i1", "u1", "i2", "u2", "i4", "u4", "i8"):
+            info = np.iinfo(name)
+            data = np.repeat(np.array([info.min, 5, info.max], name), 100)
+            table = self.h5file.create_table(
+                "/", name, np.rec.fromarrays([data], names="x")
+            )
+            # Two full slices of 128 rows and a last row
+            table.cols.x.create_index(_blocksizes=(512, 256, 128, 32))
+            self.assertEqual(table.cols.x.index.nslices, 2)
+            below, above = [-np.inf, -1e19], [np.inf, 1e19]
+            if name != "i8":
+                below.append(int(info.min) - 1)
+                above.append(int(info.max) + 1)
+
+            expected = {"x < v": 0, "x <= v": 0, "x > v": 300, "x >= v": 300}
+            expected |= {"x == v": 0, "(x > v) & (x < 9)": 200}
+            for condition, nrows in expected.items():
+                for v in below:
+                    with self.subTest(name=name, condition=condition, v=v):
+                        coords = table.get_where_list(condition, {"v": v})
+                        self.assertEqual(len(coords), nrows)
+
+            expected = {"x < v": 300, "x <= v": 300, "x > v": 0, "x >= v": 0}
+            expected |= {"x == v": 0, "(x > 2) & (x < v)": 200}
+            for condition, nrows in expected.items():
+                for v in above:
+                    with self.subTest(name=name, condition=condition, v=v):
+                        coords = table.get_where_list(condition, {"v": v})
+                        self.assertEqual(len(coords), nrows)
+
+
 class IndexedTableUsage34(IndexedTableUsage):
     """Other indexed columns are still used next to such comparisons."""
 
@@ -1483,6 +1532,39 @@ class FunctionNamedColumnsTestCase(
         self.assertEqual(self.query(condition), [2])
 
 
+class NegatedIndexedConditionTestCase(
+    common.TempFileMixin, common.PyTablesTestCase
+):
+    """Negated comparisons give the same rows with and without an index."""
+
+    def test_negated_comparisons(self):
+        nrows = 1000
+        data = np.zeros(nrows, dtype=[("i", "i4"), ("x", "f8"), ("s", "S1")])
+        data["i"] = data["x"] = np.arange(nrows) // 100
+        data["x"][900:] = np.nan
+        data["s"] = np.where(data["i"] < 5, b"a", b"b")
+        table = self.h5file.create_table("/", "t", data, chunkshape=(10,))
+        i, x, s = data["i"], data["x"], data["s"]
+        expected = {
+            "~(i == 0)": ~(i == 0),
+            "~(i == 1)": ~(i == 1),
+            "~(i == 2)": ~(i == 2),
+            "~(i == v)": ~(i == 1),
+            "~(s == b'a')": ~(s == b"a"),
+            "~(x == 0.0)": ~(x == 0.0),
+            "~(x < 2)": ~(x < 2),
+        }
+        for name in data.dtype.names:
+            table.cols._f_col(name).create_index()
+
+        for condition, mask in expected.items():
+            with self.subTest(condition=condition):
+                np.testing.assert_array_equal(
+                    table.get_where_list(condition, {"v": 1}),
+                    np.flatnonzero(mask),
+                )
+
+
 # Main part
 # ---------
 def suite():
@@ -1545,9 +1627,11 @@ def suite():
         testSuite.addTest(common.make_suite(IndexedTableUsage31))
         testSuite.addTest(common.make_suite(IndexedTableUsage32))
         testSuite.addTest(common.make_suite(IndexedTableUsage33))
+        testSuite.addTest(common.make_suite(IndexedLimitsOutsideRangeTestCase))
         testSuite.addTest(common.make_suite(IndexedTableUsage34))
         testSuite.addTest(common.make_suite(NestedIndexConditionsTestCase))
         testSuite.addTest(common.make_suite(FunctionNamedColumnsTestCase))
+        testSuite.addTest(common.make_suite(NegatedIndexedConditionTestCase))
 
     return testSuite
 

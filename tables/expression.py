@@ -44,14 +44,10 @@ class Expr:
         complexity of implement some of them when dealing with huge amount of
         data.
 
-    All the internal computations are performed via the Numexpr package,
-    so all the broadcast and upcasting rules of Numexpr applies here too.
-    These rules are very similar to the NumPy ones, but with some exceptions
-    due to the particularities of having to deal with potentially very large
-    disk-based arrays.  Be sure to read the documentation of the Expr
-    constructor and methods as well as that of Numexpr, if you want to fully
-    grasp these particularities.
-
+    Numexpr performs the element-wise computations and upcasting. PyTables
+    chooses which rows to evaluate before passing them to Numexpr, so its
+    broadcasting behavior can differ along the main dimension; see
+    :meth:`eval`.
 
     Parameters
     ----------
@@ -101,6 +97,20 @@ class Expr:
         >>> sum(expr)
         array([ 8, 12], dtype=int64)
         >>> f.close()
+
+    In the following example, both inputs are NumPy arrays, so the main
+    dimension is the first axis. A row vector with shape ``(1, 3)``
+    limits the result to one row. Numexpr alone would broadcast the row
+    vector across the matrix. To subtract the same three values from
+    every row with PyTables, pass a one-dimensional vector with shape
+    ``(3,)``::
+
+        >>> m = np.arange(6).reshape(2, 3)
+        >>> v = np.array([10, 20, 30])
+        >>> tb.Expr("m - v", {"m": m, "v": v[None, :]}).eval().tolist()
+        [[-10, -19, -28]]
+        >>> tb.Expr("m - v", {"m": m, "v": v}).eval().tolist()
+        [[-10, -19, -28], [-7, -16, -25]]
 
     .. rubric:: Expr attributes
 
@@ -244,6 +254,18 @@ class Expr:
 
         # Compile the expression
         self._compiled_expr = ne.necompiler.NumExpr(expr, signature, **kwargs)
+
+        # In a vector expression, an in-memory length-one operand is a
+        # broadcast factor for a longer streamed input. Keep on-disk singleton
+        # operands subject to the ordinary shortest-main-dimension rule.
+        if all(len(value.shape) <= 1 for value in values) and any(
+            isinstance(value, (tb.Leaf, tb.Column)) and value.shape[0] > 1
+            for value in values
+            if len(value.shape) == 1
+        ):
+            for index, value in enumerate(values):
+                if isinstance(value, np.ndarray) and value.shape == (1,):
+                    values[index] = value.reshape(())
 
         # Guess the shape for the outcome and the maindim of inputs
         self.shape, self.maindim = self._guess_shape()
@@ -641,9 +663,9 @@ value of dimensions that are orthogonal (and preferably close) to the
         There is one exception to this rule though: when the dimensions
         orthogonal to the main dimension of the expression are consistent, but
         the main dimension itself differs among the inputs, then the shortest
-        one is chosen for doing the computations.  This is so because trying to
-        expand very large on-disk arrays could be too expensive or simply not
-        possible.
+        one is chosen for doing the computations to avoid expanding very large
+        on-disk arrays. In a vector expression with a longer on-disk input,
+        in-memory length-one operands are broadcast as scalars.
 
         Also, the regular Numexpr casting rules (which are similar to those of
         NumPy, although you should check the Numexpr manual for the exceptions)

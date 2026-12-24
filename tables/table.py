@@ -137,6 +137,20 @@ def _dtype_in_table_order(dtype: np.dtype, target: np.dtype) -> np.dtype:
     )
 
 
+def _convert_structured(
+    array: np.ndarray, target: np.dtype, copy: bool
+) -> np.ndarray:
+    """Convert a structured array by field values, not by their bytes.
+
+    Unless *copy* is true, the result shares the memory of *array* when no
+    conversion is needed.
+    """
+    dtype = _dtype_in_table_order(array.dtype, target)
+    return np.array(
+        array.view(dtype), dtype=target, copy=copy or array.dtype != target
+    )
+
+
 def _index_name_of(node: Node) -> str:
     return f"_i_{node._v_name}"
 
@@ -895,6 +909,13 @@ class Table(tableextension.Table, Leaf):
                 "dictionary, or structured array"
             )
 
+        if new and self.description is not None:
+            for column in self.description._f_walk("Col"):
+                if isinstance(column, Col) and 0 in column.shape:
+                    raise ValueError(
+                        f"table column {column._v_pathname!r} has a zero-length dimension"
+                    )
+
         # Check the chunkshape parameter
         if new and chunkshape is not None:
             if isinstance(chunkshape, (int, np.integer)):
@@ -1597,6 +1618,15 @@ very small/large chunksize, you may want to increase/decrease it.""",
             ]
             print("Values that pass the cuts:", passvalues)
 
+        To collect values from at most ten matching rows, use
+        ``itertools.islice`` on the iterator. In contrast, the ``stop``
+        argument limits the range of input rows searched::
+
+            from itertools import islice
+
+            matches = table.where("col2 <= 20")
+            values = [row["col3"] for row in islice(matches, 10)]
+
         .. note::
 
             A special care should be taken when the query condition includes
@@ -1710,15 +1740,16 @@ very small/large chunksize, you may want to increase/decrease it.""",
 
         """
         self._g_check_open()
-        coords = [
-            p.nrow for p in self._where(condition, condvars, start, stop, step)
-        ]
+        rows = self._where(condition, condvars, start, stop, step)
+        coords = np.fromiter(
+            map(operator.attrgetter("nrow"), rows), dtype=SizeType
+        )
         self._where_condition = None  # reset the conditions
         if len(coords) > 1:
             cstart, cstop = coords[0], coords[-1] + 1
             if cstop - cstart == len(coords):
                 # Chances for monotonically increasing row values. Refine.
-                inc_seq = np.all(np.arange(cstart, cstop) == np.array(coords))
+                inc_seq = np.all(np.arange(cstart, cstop) == coords)
                 if inc_seq:
                     return self.read(cstart, cstop, field=field)
         return self.read_coordinates(coords, field)
@@ -1789,14 +1820,14 @@ very small/large chunksize, you may want to increase/decrease it.""",
         """
         self._g_check_open()
 
-        coords = [
-            p.nrow for p in self._where(condition, condvars, start, stop, step)
-        ]
-        coords = np.array(coords, dtype=SizeType)
+        rows = self._where(condition, condvars, start, stop, step)
+        coords = np.fromiter(
+            map(operator.attrgetter("nrow"), rows), dtype=SizeType
+        )
         # Reset the conditions
         self._where_condition = None
         if sort:
-            coords = np.sort(coords)
+            coords.sort()
         return internal_to_flavor(coords, self.flavor)
 
     def itersequence(self, sequence: Sequence) -> Iterator[tableextension.Row]:
@@ -2048,6 +2079,10 @@ very small/large chunksize, you may want to increase/decrease it.""",
                 )
             if not out.flags["C_CONTIGUOUS"]:
                 raise ValueError("output array not C contiguous")
+            # HDF5 writes through the raw pointer, so NumPy never gets the
+            # chance to refuse a buffer that is not writeable.
+            if not out.flags["WRITEABLE"]:
+                raise ValueError("output array is read-only")
             result = out
 
         # Call the routine to fill-up the resulting array
@@ -2454,6 +2489,8 @@ very small/large chunksize, you may want to increase/decrease it.""",
             and not self.description._v_is_nested
             and rows.dtype == self.dtype
             and rows.flags.c_contiguous
+            # Time64 values are converted in place when they are written
+            and not self._time64colnames
         ):
             # Shortcut for compliant arrays
             # (for some reason, not valid for nested types)
@@ -2468,10 +2505,9 @@ very small/large chunksize, you may want to increase/decrease it.""",
                     isinstance(rows, np.ndarray)
                     and rows.dtype.names is not None
                 ):
-                    # Convert field values, not their byte representation.
-                    dtype = _dtype_in_table_order(rows.dtype, self._v_dtype)
-                    wbuf_ra = np.array(
-                        rows.view(dtype), dtype=self._v_dtype, copy=True
+                    # Time64 values are converted in place, so copy them
+                    wbuf_ra = _convert_structured(
+                        rows, self._v_dtype, copy=bool(self._time64colnames)
                     )
                 else:
                     # Works for Python structures and always copies the original,
@@ -2497,7 +2533,14 @@ very small/large chunksize, you may want to increase/decrease it.""",
             iflavor = flavor_of(obj)
             if iflavor != "python":
                 obj = array_as_internal(obj, iflavor)
-            if hasattr(obj, "shape") and obj.shape == ():
+            if isinstance(obj, np.ndarray) and obj.dtype.names is not None:
+                # Time64 values are converted in place, so copy them
+                recarr = _convert_structured(
+                    obj, self._v_dtype, copy=bool(self._time64colnames)
+                )
+                # A single record becomes an array with one row
+                recarr = np.atleast_1d(recarr)
+            elif hasattr(obj, "shape") and obj.shape == ():
                 # To allow conversion of scalars (void type) into arrays.
                 # See http://projects.scipy.org/scipy/numpy/ticket/315
                 # for discussion on how to pass buffers to constructors
@@ -2534,14 +2577,19 @@ very small/large chunksize, you may want to increase/decrease it.""",
         coords = self._point_selection(coords)
 
         lcoords = len(coords)
-        if len(rows) < lcoords:
+
+        # Convert rows into a recarray
+        recarr = self._conv_to_recarr(rows)
+
+        # The length of ``rows`` is not a record count: this method accepts
+        # the same values as `Table.append`, so ``rows`` may be a raw buffer
+        # (measured in bytes) or a single row (measured in fields).  Count
+        # the records that the conversion produced instead.
+        if recarr.size < lcoords:
             raise ValueError(
                 "The value has not enough elements to fill-in "
                 "the specified range"
             )
-
-        # Convert rows into a recarray
-        recarr = self._conv_to_recarr(rows)
 
         if len(coords) > 0:
             # Do the actual update of rows
@@ -2668,6 +2716,10 @@ very small/large chunksize, you may want to increase/decrease it.""",
         try:
             # If the column is a recarray (or kind of), convert into ndarray
             if hasattr(column, "dtype") and column.dtype.kind == "V":
+                # The bytes are reinterpreted below, so they must be native
+                column = column.astype(
+                    column.dtype.newbyteorder("="), copy=False
+                )
                 column = np.rec.array(column, dtype=descr).field(0)
             else:
                 # Make sure the result is always a *copy* of the original,
@@ -2765,6 +2817,10 @@ very small/large chunksize, you may want to increase/decrease it.""",
             iflavor = flavor_of(columns)
             if iflavor != "python":
                 columns = array_as_internal(columns, iflavor)
+                # The bytes are reinterpreted below, so they must be native
+                columns = columns.astype(
+                    columns.dtype.newbyteorder("="), copy=False
+                )
                 recarray = np.rec.array(columns, dtype=descr)
             else:
                 recarray = np.rec.fromarrays(columns, dtype=descr)
@@ -2951,6 +3007,20 @@ very small/large chunksize, you may want to increase/decrease it.""",
         if n < 0:
             n += self.nrows
         self.remove_rows(start=n, stop=n + 1)
+
+    def _g_truncate(self, size: int) -> None:
+        """Truncate the table to `size` rows.
+
+        This overloads the Leaf._g_truncate() method.
+
+        """
+        super()._g_truncate(size)
+        # Both caches describe the extent the table had before this call: the
+        # blosc2 chunk address cache is indexed by chunk number, and the
+        # caches for indexed queries hold row numbers.  remove_rows() drops
+        # them for the same reason.
+        self._dirtycache = True
+        self._clean_chunk_addrs()
 
     def _g_update_dependent(self) -> None:
         super()._g_update_dependent()

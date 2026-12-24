@@ -164,6 +164,12 @@ from .definitions cimport (
     H5Pset_fapl_core,
     H5Pset_fapl_split,
     H5Pget_obj_track_times,
+    H5Pget_layout,
+    H5Pget_external_count,
+    H5Pget_virtual_count,
+    H5Pget_virtual_filename,
+    H5Pget_virtual_dsetname,
+    H5D_VIRTUAL,
     H5Sselect_all,
     H5Sselect_elements,
     H5Sselect_hyperslab,
@@ -1416,6 +1422,110 @@ cdef class Group(Node):
     return ret
 
 
+# Same-file virtual dataset mappings deeper than this are not followed.
+cdef int MAX_VIRTUAL_DEPTH = 32
+
+
+cdef str get_virtual_name(hid_t plist_id, size_t index, bint dataset):
+  """Return the source file or dataset name of a virtual dataset mapping."""
+  cdef ssize_t length
+  cdef char *name = NULL
+
+  if dataset:
+    length = H5Pget_virtual_dsetname(plist_id, index, NULL, 0)
+  else:
+    length = H5Pget_virtual_filename(plist_id, index, NULL, 0)
+  if length < 0:
+    raise HDF5ExtError("Could not get a virtual dataset source name")
+  name = <char *>malloc(length + 1)
+  if name == NULL:
+    raise MemoryError()
+  try:
+    if dataset:
+      length = H5Pget_virtual_dsetname(plist_id, index, name, length + 1)
+    else:
+      length = H5Pget_virtual_filename(plist_id, index, name, length + 1)
+    if length < 0:
+      raise HDF5ExtError("Could not get a virtual dataset source name")
+    return name[:length].decode("utf-8", "replace")
+  finally:
+    free(name)
+
+
+cdef list get_same_file_source(hid_t loc_id, str dsetname, int depth):
+  """Check the source dataset of a virtual dataset mapping to this file.
+
+  HDF5 opens the source by name when the virtual dataset is read, following
+  any link on its path and reading the source's own raw data, so it is only
+  accepted when reached through hard links and stored in this file.
+
+  """
+  cdef hid_t source_id
+  cdef bytes encoded_path = b""
+
+  where = f"virtual dataset source {dsetname!r} in this file"
+  # A printf-style "%" pattern names datasets that only exist at read time.
+  if "%" in dsetname:
+    return [f"{where}, a name pattern"]
+  if depth >= MAX_VIRTUAL_DEPTH:
+    return [f"{where}, nested too deeply"]
+  path = ""
+  for part in dsetname.split("/"):
+    if part in ("", "."):
+      continue
+    path += "/" + part
+    encoded_path = path.encode("utf-8")
+    if get_linkinfo(loc_id, encoded_path) != H5L_TYPE_HARD:
+      return [f"{where}, not reached through hard links"]
+  if not path:
+    return [f"{where}, not a dataset"]
+  source_id = H5Dopen(loc_id, encoded_path, H5P_DEFAULT)
+  if source_id < 0:
+    return [f"{where}, not a dataset"]
+  try:
+    return [
+      f"{item} through {where}"
+      for item in get_external_storage(source_id, depth + 1)
+    ]
+  finally:
+    H5Dclose(source_id)
+
+
+cdef list get_external_storage(hid_t dataset_id, int depth):
+  """Return the files other than its own that hold a dataset's raw data."""
+  cdef hid_t plist_id
+  cdef int n_external
+  cdef size_t i, n_virtual = 0
+
+  found = []
+  plist_id = H5Dget_create_plist(dataset_id)
+  if plist_id < 0:
+    raise HDF5ExtError(
+      "Could not get dataset creation property list from dataset "
+      f"id {dataset_id}"
+    )
+  try:
+    n_external = H5Pget_external_count(plist_id)
+    if n_external < 0:
+      raise HDF5ExtError("Could not get the external storage count")
+    if n_external > 0:
+      found.append(f"{n_external} external storage file(s)")
+    if H5Pget_layout(plist_id) == H5D_VIRTUAL:
+      if H5Pget_virtual_count(plist_id, &n_virtual) < 0:
+        raise HDF5ExtError("Could not get the virtual dataset mappings")
+      for i in range(n_virtual):
+        source = get_virtual_name(plist_id, i, False)
+        # "." is this same file.
+        if source != ".":
+          found.append(f"virtual dataset source {source!r}")
+        else:
+          dsetname = get_virtual_name(plist_id, i, True)
+          found.extend(get_same_file_source(dataset_id, dsetname, depth))
+  finally:
+    H5Pclose(plist_id)
+  return found
+
+
 cdef class Leaf(Node):
   # Instance variables declared in .pxd
 
@@ -1458,6 +1568,16 @@ cdef class Leaf(Node):
       H5Pclose(plist_id)
 
     return bool(track_times)
+
+  def _g_external_storage(self):
+    """Return the files other than this one that hold this leaf's raw data.
+
+    HDF5 reads such data itself, inside ``H5Dread``: external storage (EFL)
+    slots name raw files and virtual dataset (VDS) mappings name HDF5 files.
+    Both names come from the file being read, absolute or relative.
+
+    """
+    return get_external_storage(self.dataset_id, 0)
 
   def _g_new(self, where, name, init):
     if init:

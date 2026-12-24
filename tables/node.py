@@ -309,11 +309,16 @@ class Node(metaclass=MetaNode):
         if not self._v_isopen:
             return  # the node is already closed or not initialized
 
+        node_manager = getattr(
+            getattr(self, "_v_file", None), "_node_manager", None
+        )
+        if node_manager is None:
+            return  # the file has already been torn down
+
         self._v__deleting = True
 
         # If we get here, the `Node` is still open.
         try:
-            node_manager = self._v_file._node_manager
             node_manager.drop_node(self, check_unregistered=False)
         finally:
             # At this point the node can still be open if there is still some

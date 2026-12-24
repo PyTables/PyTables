@@ -16,7 +16,7 @@ of two parts: a *kind* and a *precision* in bits.
 The precision may be omitted in types with just one supported precision (like
 bool) or with a non-fixed size (like string).
 
-There are eight kinds of types supported by PyTables:
+There are nine kinds of types supported by PyTables:
 
 - bool: Boolean (true/false) types.
   Supported precisions: 8 (default) bits.
@@ -42,6 +42,9 @@ There are eight kinds of types supported by PyTables:
 
 - time: Data/time types.
   Supported precisions: 32 and 64 (default) bits.
+
+- datetime: NumPy datetimes, only for arrays (not for table columns yet).
+  Supported precisions: 64 bits.
 
 - enum: Enumerated types.
   Precision depends on base type.
@@ -69,6 +72,44 @@ as NumPy's int32 and float64, respectively, and in the HDF5 file using the
 H5T_TIME class. Integer times are stored on disk as such, while floating
 point times are split into two signed integer values representing seconds and
 microseconds (beware: smaller decimals will be lost!).
+
+.. warning::
+
+   The on-disk ``time64`` representation is not an IEEE floating point
+   value, even though values are represented as ``float64`` in memory.
+   It cannot preserve NaN or infinity. Do not use non-finite values as
+   missing timestamps in :class:`tables.Time64Atom` arrays or ``Time64Col``
+   columns. Use :class:`tables.Float64Atom` or ``Float64Col`` instead when these
+   values are needed, and record the unit and epoch separately in your
+   application.
+
+NumPy ``datetime64`` values do not have those limitations. They can be stored
+in arrays with :class:`tables.DateTime64Atom`, and they are read back exactly,
+including their unit, ``NaT`` and dates before 1970 or after 2038::
+
+    >>> dates = np.array(["1850-01-01", "NaT", "2100-01-01"], "datetime64[ms]")
+    >>> array = h5file.create_array("/", "dates", dates)
+    >>> array.atom
+    DateTime64Atom(unit='ms', shape=(), dflt=np.datetime64('1970-01-01T00:00:00.000'))
+    >>> array[0]
+    np.datetime64('1850-01-01T00:00:00.000')
+
+HDF5 does not have an equivalent data type, so they are saved as 64-bit
+integers, with the unit in an attribute (see :ref:`LeafOptionalAttrsDescr`).
+Versions of PyTables older than 3.12, and other HDF5 applications, can read
+the integers. Columns of tables do not support ``datetime64`` yet.
+
+.. note::
+
+   :class:`tables.DateTime64Atom` is provisional: its API may change in future
+   versions.
+
+Values that the unit of the array can not represent exactly are rejected, and
+so are strings, floats and ``timedelta64`` values: convert them to
+``datetime64`` first. Beware that NumPy does not check for overflow in that
+conversion. With the ``python`` flavor, arrays are read as NumPy's ``tolist()``
+returns them: :mod:`datetime` objects, or plain integers if the unit is finer
+than microseconds, and ``None`` instead of ``NaT``.
 
 PyTables also supports HDF5 H5T_ENUM *enumerations* (restricted sets of
 unique name and unique value pairs). The NumPy representation of an
@@ -107,6 +148,7 @@ Here you have a quick reference to the complete set of supported data types:
     string             arbitrary length string    char[]                 *               str
     time32             integer time               POSIX's time_t         4               int
     time64             floating point time        POSIX's struct timeval 8               float
+    datetime64 [3]_    NumPy datetime             long long              8               datetime
     enum               enumerated value           enum                   -               -
     ================== ========================== ====================== =============== ==================
 
@@ -115,3 +157,4 @@ Here you have a quick reference to the complete set of supported data types:
 .. [1] see the above :ref:`note on floating point types <floating-point-note>`.
 .. [2] currently in numpy_. "float96" and "float128" are equivalent of
        "longdouble" i.e. 80 bit extended precision floating point.
+.. [3] only for array elements, see :class:`tables.DateTime64Atom`.

@@ -622,6 +622,13 @@ class ReadOutArgumentTests(common.TempFileMixin, common.PyTablesTestCase):
         ):
             disk_array.read(0, self.size, 2, out_buffer_slice)
 
+    def test_read_only_buffer(self):
+        _, disk_array = self.create_array()
+        out_buffer = np.frombuffer(bytes(self.size * 8), dtype="f8")
+
+        with self.assertRaisesRegex(ValueError, "output array is read-only"):
+            disk_array.read(0, self.size, 1, out_buffer)
+
     def test_buffer_too_small(self):
         _, disk_array = self.create_array()
         out_buffer = np.empty((self.size // 2,), "f8")
@@ -2449,6 +2456,7 @@ class FancySelectionTestCase(common.TempFileMixin, common.PyTablesTestCase):
         self.working_keyset = [
             ([1, 3], slice(1, n - 1), 2),
             ([m - 1, 1, 3, 2], slice(None), 2),  # unordered lists supported
+            ([0, 1, 4, 3], slice(None), 2),  # irregular middle, regular ends
             (slice(m), [n - 1, 1, 0], slice(None)),
             (slice(1, m, 3), slice(1, n), [o - 1, 1, 0]),
             (m - 1, [2, 1], 1),
@@ -2500,6 +2508,20 @@ class FancySelectionTestCase(common.TempFileMixin, common.PyTablesTestCase):
             nparr[i] = data * i
         self.nparr = nparr
         self.tbarr = self.h5file.create_array(self.h5file.root, "array", nparr)
+
+    def test_regular_fancy_selection(self):
+        """A regular list needs one hyperslab, not one per gap."""
+        key = ([0, 2, 4], slice(None), 1)
+        selection, reorder, _ = self.tbarr._fancy_selection(key)
+        first_axis = [op for op in selection if op[3] == 0]
+        self.assertEqual(first_axis, [(0, 3, 2, 0, "AND")])
+        self.assertIsNone(reorder)
+        np.testing.assert_array_equal(self.tbarr[key], self.nparr[key])
+
+        values = np.arange(self.nparr[key].size).reshape(self.nparr[key].shape)
+        self.tbarr[key] = values
+        self.nparr[key] = values
+        np.testing.assert_array_equal(self.tbarr[:], self.nparr)
 
     def test01a_read(self):
         """Test for fancy-selections (working selections, read)."""

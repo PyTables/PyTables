@@ -33,7 +33,8 @@ if TYPE_CHECKING:
 # obversion = "2.1"    # Added support for complex datatypes
 # obversion = "2.2"    # This adds support for time datatypes.
 # obversion = "2.3"    # This adds support for enumerated datatypes.
-obversion = "2.4"  # Numeric and numarray flavors are gone.
+# obversion = "2.4"    # Numeric and numarray flavors are gone.
+obversion = "2.5"  # This adds support for datetime64 datatypes.
 
 SelectionType = int | slice | list[int | slice] | npt.ArrayLike
 
@@ -229,6 +230,10 @@ class Array(hdf5extension.Array, Leaf):
         self.nrowsinbuf = self._calc_nrowsinbuf()
 
         return oid
+
+    def _g_post_init_hook(self) -> None:
+        super()._g_post_init_hook()
+        self._g_sync_datetime_unit()
 
     def get_enum(self) -> Enum:
         """Get the enumerated type associated with this array.
@@ -529,6 +534,20 @@ class Array(hdf5extension.Array, Leaf):
                 nexp = np.asarray(exp, dtype="i8")
                 # Convert negative values
                 nexp = np.where(nexp < 0, length + nexp, nexp)
+                # A strictly increasing regular list fits in one hyperslab.
+                # Avoid sorting it and subtracting every gap separately.
+                if len(nexp) > 1:
+                    step = int(nexp[1] - nexp[0])
+                    if (
+                        step > 0
+                        and nexp[-1] - nexp[0] == step * (len(nexp) - 1)
+                        and np.all(np.diff(nexp) == step)
+                    ):
+                        selection.append(
+                            (nexp[0], len(nexp), step, idx, "AND")
+                        )
+                        continue
+
                 # Check whether the list is ordered or not
                 # (only one unordered list is allowed)
                 if len(nexp) != len(np.unique(nexp)):
@@ -665,6 +684,7 @@ class Array(hdf5extension.Array, Leaf):
         if (
             self.filters.least_significant_digit is not None
             and not np.issubdtype(nparr.dtype, np.signedinteger)
+            and self.atom.kind != "datetime"
         ):
             nparr = quantize(nparr, self.filters.least_significant_digit)
 
@@ -817,6 +837,10 @@ class Array(hdf5extension.Array, Leaf):
                 )
             if not out.flags["C_CONTIGUOUS"]:
                 raise ValueError("output array not C contiguous")
+            # HDF5 writes through the raw pointer, so NumPy never gets the
+            # chance to refuse a buffer that is not writeable.
+            if not out.flags["WRITEABLE"]:
+                raise ValueError("output array is read-only")
             arr = out
         # Protection against reading empty arrays
         if 0 not in shape:
@@ -894,10 +918,16 @@ class Array(hdf5extension.Array, Leaf):
         start, stop, step = self._process_range_read(start, stop, step)
         # Get the slice of the array
         # (non-buffered version)
-        if self.shape:
-            arr = self[start:stop:step]
-        else:
-            arr = self[()]
+        # Other flavors do not keep the unit of datetimes, avoid them.
+        convert = self._v_convert
+        self._v_convert = convert and self.atom.kind != "datetime"
+        try:
+            if self.shape:
+                arr = self[start:stop:step]
+            else:
+                arr = self[()]
+        finally:
+            self._v_convert = convert
         # Build the new Array object.  Use the _atom reserved keyword
         # just in case the array is being copied from a native HDF5
         # with atomic types different from scalars.

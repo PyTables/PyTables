@@ -361,8 +361,13 @@ static herr_t aitercb( hid_t loc_id, const char *name,
   PyObject *strname;
 
   strname = PyString_FromString(name);
+  if (strname == NULL)
+    return -1;
   /* Return the name of the attribute on op_data */
-  PyList_Append(op_data, strname);
+  if (PyList_Append(op_data, strname) < 0) {
+    Py_DECREF(strname);
+    return -1;
+  }
   Py_DECREF(strname);
   return(0);    /* Loop until no more attrs remain in object */
 }
@@ -378,8 +383,15 @@ PyObject *Aiterate(hid_t loc_id) {
   PyObject *attrlist;                  /* List where the attrnames are put */
 
   attrlist = PyList_New(0);
-  H5Aiterate(loc_id, H5_INDEX_CRT_ORDER, H5_ITER_NATIVE, &i,
-             (H5A_operator_t)aitercb, (void *)attrlist);
+  if (attrlist == NULL)
+    return NULL;
+  if (H5Aiterate(loc_id, H5_INDEX_CRT_ORDER, H5_ITER_NATIVE, &i,
+                 (H5A_operator_t)aitercb, (void *)attrlist) < 0) {
+    Py_DECREF(attrlist);
+    if (!PyErr_Occurred())
+      PyErr_SetString(PyExc_RuntimeError, "unable to list HDF5 attributes");
+    return NULL;
+  }
 
   return attrlist;
 }

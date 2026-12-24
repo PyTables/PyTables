@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os
 import sys
 import math
 import operator
@@ -399,6 +398,8 @@ class Index(NotLoggedMixin, Group, indexesextension.Index):
         """Size of the chunk for this index."""
         self.tmpfilename: str | None = None
         """Filename for temporary bounds."""
+        self.tmpdirname: str | None = None
+        """Name of the private directory holding the temporary file."""
         self.opt_search_types = opt_search_types
         """The types for which and optimized search has been implemented."""
         self.noverlaps = -1
@@ -1116,12 +1117,13 @@ class Index(NotLoggedMixin, Group, indexesextension.Index):
         """Create some temporary objects for slice sorting purposes."""
         # The index will be dirty during the index optimization process
         self.dirty = True
-        # Build the name of the temporary file
-        fd, self.tmpfilename = tempfile.mkstemp(
-            ".tmp", "pytables-", self.tmp_dir
+        # Build the name of the temporary file inside a directory of our
+        # own, so that the name HDF5 creates is not reachable by anyone
+        # else with write access to `tmp_dir`.
+        self.tmpdirname = tempfile.mkdtemp(
+            prefix="pytables-", dir=self.tmp_dir
         )
-        # Close the file descriptor so as to avoid leaks
-        os.close(fd)
+        self.tmpfilename = str(Path(self.tmpdirname) / "index.tmp")
         # Create the proper PyTables file
         self.tmpfile = self._openFile(self.tmpfilename, "w")
         self.tmp = tmp = self.tmpfile.root
@@ -1376,7 +1378,9 @@ class Index(NotLoggedMixin, Group, indexesextension.Index):
         self.tmp = None
         self.tmpfile.close()
         Path(self.tmpfilename).unlink()
+        Path(self.tmpdirname).rmdir()
         self.tmpfilename = None
+        self.tmpdirname = None
 
         # The optimization process has finished, and the index is ok now
         self.dirty = False
@@ -2056,21 +2060,20 @@ class Index(NotLoggedMixin, Group, indexesextension.Index):
         self, start: int | None, stop: int | None, step: int | None
     ) -> tuple[int, int, int]:
         """Get a range specific for the index usage."""
-        if start is not None and stop is None:
-            # Special case for the behaviour of PyTables iterators
+        if start is not None and stop is None and step is None and start != -1:
+            # As Leaf._process_range_read: a start alone selects one row.
+            # A start of -1 keeps the stop open, which selects the last row.
             stop = idx2long(start + 1)
-        if start is None:
-            start = 0
-        else:
+        if start is not None:
             start = idx2long(start)
-        if stop is None:
-            stop = idx2long(self.nelements)
-        else:
+        if stop is not None:
             stop = idx2long(stop)
         if step is None:
             step = 1
         else:
             step = idx2long(step)
+        # Resolve negative bounds and limit both to the length of the index.
+        start, stop, _ = slice(start, stop).indices(self.nelements)
         return (start, stop, step)
 
     def __getitem__(self, key: int | slice) -> int | np.ndarray:
@@ -2090,6 +2093,8 @@ class Index(NotLoggedMixin, Group, indexesextension.Index):
             if key < 0:
                 # To support negative values
                 key += self.nelements
+            if not 0 <= key < self.nelements:
+                raise IndexError("Index out of range")
             return self.read_indices(key, key + 1, 1)[0]
         if isinstance(key, slice):
             return self.read_indices(key.start, key.stop, key.step)
@@ -2336,7 +2341,6 @@ class Index(NotLoggedMixin, Group, indexesextension.Index):
         nslices = self.nslices
         lbucket = self.lbucket
         indsize = self.indsize
-        bucketsinblock = self.blocksize / lbucket
         nchunks = math.ceil(self.nelements / lbucket)
         chunkmap = np.zeros(shape=nchunks, dtype="bool")
         reduction = self.reduction
@@ -2358,8 +2362,13 @@ class Index(NotLoggedMixin, Group, indexesextension.Index):
                 elif indsize == 2:
                     # The chunkmap size cannot be never larger than 'int_'
                     idx = idx.astype("int_")
-                    offset = int((nslice // nsb) * bucketsinblock)
+                    offset, rest = divmod(
+                        (nslice // nsb) * self.blocksize, lbucket
+                    )
                     idx += offset
+                    if rest:
+                        # The stored bucket can be one below the true one.
+                        chunkmap[np.minimum(idx + 1, nchunks - 1)] = True
                 elif indsize == 1:
                     # The chunkmap size cannot be never larger than 'int_'
                     idx = idx.astype("int_")
@@ -2438,6 +2447,13 @@ class Index(NotLoggedMixin, Group, indexesextension.Index):
                 range_ = (nextafter(lower, +1, coldtype, itemsize), upper)
             elif ops == ("ge", "le"):  # lower <= col <= upper
                 range_ = (lower, upper)
+
+        if coldtype.kind in "iu":
+            # The searches convert the range to the type of the column.
+            range_ = (
+                max(range_[0], inftype(coldtype, itemsize, sign=-1)),
+                min(range_[1], inftype(coldtype, itemsize, sign=+1)),
+            )
 
         return range_
 

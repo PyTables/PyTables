@@ -7,9 +7,45 @@
 
 .. py:currentmodule:: tables
 
+
 Changes from 3.11.1 to 3.12.0
 =============================
 
+Highlights
+----------
+
+* Iterators for `Tables` and `Array*` objects are now separate objects
+  allowing to use multiple (independent) iterators simultaneously.
+* It is now possible to configure PyTables to not use `pickle`.
+  This behavior will become the default one starting form the next PyTables
+  version.
+* Tests has been moved out of the main PyTables packages and are no longer
+  installed together with the code.
+* A very long list of security fixes and C level sanitization has been
+  implemented by several contributors. A huge thank you to all of them.
+
+Improvements
+------------
+
+* Add :class:`DateTime64Atom` to store NumPy ``datetime64`` arrays in
+  :class:`Array`, :class:`CArray`, :class:`EArray` and :class:`VLArray`
+  datasets, without losing the unit, ``NaT`` or any date.  Older versions of
+  PyTables read them as 64-bit integers.  Table columns are not supported yet.
+  The API is provisional and may change in future versions.  The ``VERSION``
+  attribute of new arrays is now 2.5 for :class:`Array`, 1.2 for
+  :class:`CArray` and :class:`EArray`, and 1.5 for :class:`VLArray`
+  (issue #820).
+* Give each :meth:`VLArray.iterrows` iterator its own buffer and row index.
+  Use ``rows.nrow`` for explicit iterators. ``array.nrow`` tracks the
+  iterator created by ``iter(array)``. Calling ``next(array)`` directly
+  and accessing ``VLArray.listarr`` are deprecated.
+* Speed up fancy reads and writes on :class:`Array` by selecting regularly
+  spaced, increasing index lists with a single HDF5 hyperslab.
+* Reduce peak memory in :meth:`Table.read_where` and
+  :meth:`Table.get_where_list` by collecting matching row numbers directly
+  into a NumPy array.
+* Clarify that ``Time64Atom`` and ``Time64Col`` cannot preserve NaN or
+  infinity, and document the ``Float64`` alternative (issue #410).
 * Honor the Atom default value in :meth:`File.create_array` when creating
   an array with ``atom`` and ``shape`` instead of an explicit object.
   Nonzero defaults and NaN were previously replaced with zeros (issue #423).
@@ -23,6 +59,16 @@ Changes from 3.11.1 to 3.12.0
   :class:`Filters`; it was previously dropped and read back as ``None``.
 * Accept a :class:`numpy.dtype` in :meth:`Atom.from_sctype`, as its type hints say;
   it previously failed with an :exc:`AssertionError`.
+* Raise a clear :exc:`ImportError` when ``tables`` is imported by mistake
+  from the root of an unbuilt PyTables source checkout, instead of failing
+  on the missing ``tables.utilsextension`` module (issue #242).
+* Do not fail to import ``tables`` when the Blosc2 library is not found in
+  the searched locations but the extensions can load it, e.g. through an
+  rpath. "Blosc2 library not found" is now raised only if the extensions
+  cannot be loaded.
+* Include the HDF5 back trace in the :exc:`HDF5ExtError` raised when a table
+  cannot be created, for instance because it has too many columns
+  (issue #655).
 
 Breaking changes
 ----------------
@@ -35,20 +81,92 @@ Breaking changes
   requiring a boolean dtype can convert the result with ``astype(bool)``.
   Newly written boolean datasets use the documented one-bit precision
   and continue to read as ``bool``.
-
 * The ``tests`` folders have been moved outside the ``tables`` package
   to make it lighter once installed.
 
   Consequently the `tables.test` function is no longer available.
 
   Moreover, the ``print_versions`` function has been moved to ``tables.utils``.
-* The setialization-de-serialization of attributes and datasets via ``pickle``
+* The serialization-de-serialization of attributes and datasets via ``pickle``
   now raised a :exc:`PickleSecurityWarning` (see section below).
+* Leaves whose raw data is stored in other files (HDF5 external storage, or
+  virtual datasets mapped from other files) now open as ``UnImplemented``
+  unless the file is opened with ``allow_external_data=True``
+  (see section below).
 
 
 Security fixes
 --------------
 
+* Avoid a crash when opening files with invalid UTF-8 HDF5 attribute names.
+* Fix writes into a read-only ``out`` buffer in :meth:`Array.read`,
+  :meth:`Table.read` and :meth:`Leaf.read_chunk`.  The buffer was checked for
+  size and contiguity but not for writeability, and HDF5 fills it through the
+  raw pointer exported by the buffer protocol, so one that Python refuses to
+  modify was written anyway: a NumPy array from ``np.frombuffer(data)`` or a
+  ``memoryview`` over a :class:`bytes` object is read-only, and filling one
+  overwrites an immutable object that the rest of the program may share.  A
+  read-only buffer is now rejected with a :exc:`ValueError`.
+* Fix heap buffer overflow reading a table or an attribute whose on-disk
+  compound type carries padding, from a file opened with
+  ``allow_padding=False`` (see :data:`parameters.ALLOW_PADDING` and
+  ``ptrepack --dont-allow-padding``).  Both readers pass the on-disk type to
+  HDF5 as the memory type of the read, while the description repacked the
+  record, so every row or element was written into a shorter NumPy container
+  and read back as garbage.  A description built from an existing compound
+  type now keeps its on-disk layout; the parameter keeps its effect on the
+  descriptions built for new datasets.
+* Refuse by default to read leaves whose raw data is stored in other files.
+  A dataset with HDF5 external storage names raw files holding its data, and
+  a virtual dataset maps its data from datasets in other HDF5 files.  HDF5
+  opens these files itself when the leaf is read, and their names (absolute
+  or relative) are stored in the file being read, so a crafted file could
+  make reading one of its leaves return the contents of any local file the
+  process can read, with no external link involved.  Such leaves now open as
+  ``UnImplemented``, with a warning, unless the file is opened with
+  ``allow_external_data=True`` (see :data:`parameters.ALLOW_EXTERNAL_DATA`).
+  Virtual datasets whose sources are ordinary datasets of the same file still
+  read.
+* Fix heap buffer overflow reading a zero-element string system attribute.
+  ``H5ATTRget_attribute_string`` sizes its receive buffer with
+  ``H5Aget_storage_size``, which is zero for a fixed-length string attribute
+  that holds no elements, but the NUL terminator and the returned length still
+  used the element size, so the terminator was written past the one-byte
+  buffer and the caller read back more bytes than were stored.
+  ``is_pytables_file`` reads ``PYTABLES_FORMAT_VERSION`` through this function,
+  so merely identifying a crafted file triggered the overflow, as did reading
+  a node's ``CLASS`` attribute while opening it.  The terminator and the
+  reported length are now kept within the buffer, so such an attribute reads
+  as empty.
+* Fix out-of-bounds read reading a blosc2 compressed table after
+  :meth:`Table.truncate` changed its length.  The optimized read path caches
+  the file address of every chunk of the table and indexes it by chunk
+  number, and ``truncate()`` was the only operation that changes the number
+  of chunks without dropping that cache: growing a table that had already
+  been read made the next read index past the cached addresses and use
+  whatever followed them as a chunk offset in the file.  Shrinking a table
+  and growing it again could also return the removed rows instead of the
+  column defaults, since the cache still held the addresses of the chunks
+  that were dropped.  ``truncate()`` now discards the chunk address cache
+  and the caches for indexed queries, as ``remove_rows()`` does.
+* Fix an attribute whose name is reserved for PyTables replacing the state
+  of the node's :class:`AttributeSet`.  Attribute names come from the file and
+  were cached in the set's own instance dictionary, which is also where it
+  keeps ``_v__nodefile``, ``_v__nodepath``, ``_v_attrnames`` and its methods,
+  so a file carrying an attribute named ``_v__nodepath`` redirected the reads,
+  writes, renames and deletes of that attribute set to the node of its choice:
+  setting an attribute on one leaf then modified another node of the file.
+  ``check_attribute_name()`` already refuses such names when PyTables writes
+  them; they are now kept out of the instance dictionary when read too, and
+  stay listed by ``_f_list()`` and readable as ``attrs[name]``.
+* Fix out-of-bounds read in :meth:`Table.modify_coordinates` (also reached
+  through ``table[coords] = rows``) when ``rows`` holds fewer records than
+  there are coordinates.  The guard measured ``len(rows)``, which counts
+  bytes for the raw buffer that :meth:`Table.append` accepts and fields for
+  a single row, so the update wrote one record per coordinate out of a
+  shorter buffer and stored the trailing heap memory in the file (a
+  segmentation fault for a large enough selection).  The record count is now
+  taken after the conversion to a record array.
 * Fix heap buffer overflow in point and fancy selections of an Array,
   CArray or EArray with a multidimensional atom.  The memory dataspace and
   the selected point count were taken from the number of NumPy items in the
@@ -109,8 +227,8 @@ Security fixes
   to read HDF5 files outside its directory.  The filename is now resolved
   (following symlinks) and a target outside the directory of the file
   containing the link is rejected with a ``ValueError``.  Files that need
-  such links can be opened with ``allow_external_links=True``; see
-  :data:`parameters.ALLOW_EXTERNAL_LINKS`.
+  such links can be opened with ``allow_external_data=True``; see
+  :data:`parameters.ALLOW_EXTERNAL_DATA`.
 * Fix heap buffer overflow reading a single-column compound datatype with
   trailing padding.  ``Description.__init__`` only rebuilt the offset-aware
   NumPy dtype (keeping the on-disk itemsize that carries the padding) when the
@@ -177,6 +295,24 @@ Security fixes
   unpickling disabled could still have pickles loaded from a second file it
   links to.  The linked file now inherits the disabled policy unless
   ``allow_pickle`` is passed explicitly to the link call.
+* Fix temporary file hijacking while optimizing an index.
+  ``Index.create_temp`` used ``tempfile.mkstemp`` only to pick a name, closed
+  the descriptor and reopened the same path through HDF5, so another local
+  user with write access to ``tmp_dir`` (by default the directory of the file
+  holding the table) could swap the name for a symbolic link between the two
+  steps and have the index temporaries truncate and overwrite any file the
+  process can write.  The temporary file is now created inside a private
+  directory of its own, which also keeps the column values it holds
+  unreadable by other users.
+* Fix out-of-bounds read and write through a row iterator that has not read
+  any row yet.  :meth:`Table.iterrows`, :meth:`Table.where` and
+  :meth:`Table.itersequence` return the :class:`Row` object itself, and its
+  buffer position stays at the ``-1`` sentinel until the first iteration
+  step, so reading a field, assigning to one or calling
+  :meth:`Row.update` before advancing the iterator addressed the record
+  before the read buffer: the assignment wrote a field-sized value there and
+  ``update()`` copied that record into the file.  These three now raise a
+  :exc:`RuntimeError`, as :meth:`Row.fetch_all_fields` already did.
 * Do not use plain eval in PyTables utilities (fixes security issues
   GHSA-54cf-28h8-9p23_ and GHSA-6mmx-p77c-4hmr_).
 * Fix NULL-pointer dereference when opening a malformed HDF5 root attribute
@@ -205,6 +341,17 @@ Security fixes
 
   See also GHSA-3r7g-mq96-7hhc_.
 
+Deprecations
+------------
+
+* The `__next__` method and the `listarr` attribute of the `Table` and `Array`
+  objects is now deprecated. Such methods/attributes will be removed in the
+  next PyTables version.
+* The use of `pickle`` in PyTables is considered unsafe and is now deprecated.
+  There is no concrete plan to remove it for the time being but, starting from
+  the next version, PyTables will not use `pickle` by default.
+  The possibility to opt-in will be kept for the time being for backward
+  compatibility.
 
 Bugs fixed
 ----------
@@ -213,17 +360,24 @@ Bugs fixed
   conjunctions and disjunctions could omit matching rows, including when
   only some conditions were indexable (:issue:`564`).
 
+* Queries on a column with a ``light`` index no longer miss rows that were
+  appended after the index was created.  Existing index files do not need
+  to be rebuilt.
 * Read full-width 8-, 16-, 32- and 64-bit HDF5 bitfield arrays as unsigned
   integers, preserving their width and byte order. One-bit precision
   bitfields still map to booleans, and wider bitfields with custom
   precision or offsets remain unsupported (:issue:`1433`).
-
 * Give :class:`Array`, :class:`CArray` and :class:`EArray` independent row
   iterators, so nested and interleaved iteration does not share a cursor
   or read buffer (:issue:`293`).
 * Normalize ``Table``'s ``expectedrows`` to a Python integer, as for
   ``EArray`` and ``VLArray``, so large NumPy integer estimates do not
   overflow when calculating the chunk size (gh-961).
+* :meth:`Table.read_sorted`, :meth:`Index.read_sorted`,
+  :meth:`Index.read_indices` and index slicing now treat a negative *start*
+  or *stop*, or one past the end, like a slice.  Before, they returned extra
+  or no rows, or raised ``OverflowError``.  A *start* without *stop* and
+  *step* still selects a single row.
 * Preserve input array flavor conversion after expression evaluation fails
   or an expression iterator is suspended or closed.  Existing conversion
   settings are restored after each input buffer is evaluated.
@@ -278,6 +432,12 @@ Bugs fixed
 * Preserve field values when :meth:`Table.append` converts structured arrays
   with a different dtype or byteorder (:issue:`658`), and copy strided arrays
   before appending their records.
+* Do the same for structured arrays passed to :meth:`Table.modify_rows` and
+  :meth:`Table.modify_coordinates`, or assigned to table rows.
+  :meth:`Table.modify_column` and :meth:`Table.modify_columns` now preserve
+  the values of structured arrays with a non-native byteorder (:issue:`658`).
+* :meth:`Table.append` no longer overwrites the :class:`Time64Col` values of
+  a structured array that matches the table's dtype.
 * Fix :meth:`Table.remove_rows` with a *step* greater than 1, which removed
   the wrong rows or raised ``OverflowError``.  An empty range now removes
   nothing instead of raising ``HDF5ExtError``, and :meth:`Table.remove_row`
@@ -295,6 +455,14 @@ Bugs fixed
   ``table.where("a > b")`` or ``table.where("a == a")``, no longer raise
   ``AttributeError: 'Column' object has no attribute 'tolist'``.  The index
   of such a column is not used for that comparison.
+* Queries on an indexed integer column no longer raise ``OverflowError`` for
+  infinite limits like ``col < inf``, for limits outside of the 64-bit range,
+  and for limits outside of the column range like ``col >= -1`` on a
+  :class:`UInt32Col`.
+* Fix :meth:`Table.read_sorted`, :meth:`Index.read_indices` and
+  :meth:`Index.read_sorted` returning only one row when both *start* and
+  *step* were given without *stop*.  Passing *start* alone still selects
+  a single row.
 * :meth:`Table.iterrows` and :meth:`Table.read` with a negative *step* now
   return the same rows as the equivalent Python slice.  Before, they could
   raise ``OverflowError``, skip the last row or (for :meth:`Table.read`)
@@ -335,6 +503,17 @@ Bugs fixed
   identifying a foreign file could trigger the overflow; the buffer is now
   sized for the whole attribute.
 * Fix typos in docstrings, comments and error messages.
+* Indexed queries no longer miss infinite values in ``float32`` columns, empty
+  strings with ``<`` and ``<=``, or integers with a negative fractional limit
+  (e.g. the zeros in ``col > -0.5``).  String limits ending in a byte that is
+  not ASCII no longer raise :exc:`UnicodeEncodeError`.
+* Queries on an indexed float column no longer miss rows because of NaNs.
+  These are sorted last in every slice of the index, and a full slice that
+  ends in a NaN was left out almost completely.
+* Negated comparisons on indexed columns, e.g. ``~(col == 0)``, no longer
+  return wrong rows or raise ``KeyError`` or ``TypeError``.  Negated ``==``
+  on non-boolean columns and negated comparisons with floating point values
+  now scan the table.
 
 
 Other changes

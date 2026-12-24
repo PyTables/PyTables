@@ -256,6 +256,7 @@ hsize_t H5ATTRget_attribute_string( hid_t obj_id,
  hid_t      attr_type = 0;
  hid_t      space_id = 0;
  hsize_t    type_size = 0;
+ hsize_t    storage_size = 0;
  htri_t     is_vlstr = 0;
 
  *data = NULL;
@@ -287,7 +288,15 @@ hsize_t H5ATTRget_attribute_string( hid_t obj_id,
   /* H5Aread fills every element of the attribute, so the buffer has to
      cover the whole attribute and not just one element: a non-scalar
      string attribute would otherwise overflow it. */
-  *data = (char *)malloc(H5Aget_storage_size( attr_id ) + 1);
+  storage_size = H5Aget_storage_size( attr_id );
+  *data = (char *)malloc(storage_size + 1);
+
+  /* A zero-element attribute stores nothing, so H5Aread fills no bytes
+     and the buffer only holds the terminator.  Keep the terminator (and
+     the returned length) inside that buffer: a type larger than the stored
+     data means there is no element to read, as with an empty attribute. */
+  if ( type_size > storage_size )
+   type_size = storage_size;
 
   if ( type_size > 0)
   {

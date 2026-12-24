@@ -1,4 +1,7 @@
+import os
 import copy
+import stat
+import operator
 import tempfile
 from pathlib import Path
 
@@ -2210,6 +2213,50 @@ class CompletelySortedIndexTestCase(
             print("The values from read_sorted:", sortedtable2)
         self.assertTrue(common.allequal(sortedtable, sortedtable2))
 
+    def test_read_sorted_with_start_and_step(self):
+        """An explicit step selects rows through the end of the index."""
+        expected = np.sort(self.table[:], order="icol")[33::5]
+        rows = self.table.read_sorted("icol", start=33, step=5)
+        np.testing.assert_array_equal(rows, expected)
+        np.testing.assert_array_equal(
+            self.icol.index.read_sorted(start=33, step=5), expected["icol"]
+        )
+
+    def test_read_sorted_bounds(self):
+        """Bounds past the end or negative behave like in a slice."""
+        expected = np.sort(self.table[:], order="icol")
+        for bounds in (
+            (0, 110, None),
+            (90, 110, None),
+            (110, 120, None),
+            (0, -2, None),
+            (None, -2, None),
+            (-3, 100, None),
+            (-1, None, None),
+            (-110, 3, None),
+            (0, 1000, 7),
+        ):
+            start, stop, step = bounds
+            with self.subTest(bounds=bounds):
+                rows = self.table.read_sorted(
+                    "icol", start=start, stop=stop, step=step
+                )
+                np.testing.assert_array_equal(rows, expected[slice(*bounds)])
+                np.testing.assert_array_equal(
+                    self.icol.index.read_sorted(*bounds),
+                    expected["icol"][slice(*bounds)],
+                )
+
+        # A start without stop and step selects one row.
+        np.testing.assert_array_equal(
+            self.table.read_sorted("icol", start=-3), expected[-3:-2]
+        )
+
+    def test_index_item_out_of_range(self):
+        for key in (100, -101, -200):
+            with self.subTest(key=key), self.assertRaises(IndexError):
+                self.icol.index[key]
+
     def test05_readSorted5(self):
         """Testing the Table.read_sorted() method with only a step."""
 
@@ -2774,6 +2821,120 @@ class TestIndexingNans(common.TempFileMixin, common.PyTablesTestCase):
         results = table.read_where("(values > 0)")
         self.assertEqual(len(results), 100 * 2)
 
+    def test_full_slices(self):
+        """NaNs in a full slice of the index don't hide its other values."""
+        rng = np.random.default_rng(0)
+        values = rng.permutation(np.arange(960.0))
+        values[::4] = np.nan
+        queries = {
+            "values == 501": values == 501,
+            "values > 950": values > 950,
+            "(values >= 100) & (values < 105)": (values >= 100)
+            & (values < 105),
+            "values <= 5": values <= 5,
+        }
+        for dtype in ("float32", "float64"):
+            data = np.rec.fromarrays([values.astype(dtype)], names="values")
+            for kind in ("ultralight", "light", "medium", "full"):
+                for optlevel in (0, 9):
+                    table = self.h5file.create_table("/", "table", data)
+                    table.cols.values.create_index(
+                        kind=kind,
+                        optlevel=optlevel,
+                        _blocksizes=SMALL_BLOCKSIZES,
+                    )
+                    for query, expected in queries.items():
+                        with self.subTest(
+                            dtype=dtype,
+                            kind=kind,
+                            optlevel=optlevel,
+                            query=query,
+                        ):
+                            np.testing.assert_array_equal(
+                                table.get_where_list(query),
+                                np.flatnonzero(expected),
+                            )
+                    table.remove()
+
+
+class IndexLimitsTestCase(common.TempFileMixin, common.PyTablesTestCase):
+    """The limits of an index search leave no matching row out."""
+
+    symbols = {"lt": "<", "le": "<=", "ge": ">=", "gt": ">"}
+
+    def _check(self, values, *queries):
+        # Sorted values in small chunks: a chunk that the search leaves out is
+        # not read because of some other value that it holds.
+        data = np.rec.fromarrays([np.sort(values)], names="values")
+        for kind in ("ultralight", "light", "medium", "full"):
+            table = self.h5file.create_table(
+                "/", "table", data, chunkshape=(4,)
+            )
+            table.cols.values.create_index(
+                kind=kind, _blocksizes=SMALL_BLOCKSIZES
+            )
+            for op, limit in queries:
+                expected = getattr(operator, op)(data["values"], limit)
+                query = f"values {self.symbols[op]} limit"
+                with self.subTest(kind=kind, query=query, limit=limit):
+                    np.testing.assert_array_equal(
+                        table.get_where_list(query, {"limit": limit}),
+                        np.flatnonzero(expected),
+                    )
+            table.remove()
+
+    def test_infinity(self):
+        for dtype in ("float32", "float64"):
+            self._check(
+                np.repeat([-np.inf, -1, 0, 1, np.inf], 100).astype(dtype),
+                ("gt", 1.0),
+                ("ge", np.inf),
+                ("lt", -1.0),
+                ("le", -np.inf),
+            )
+
+    def test_empty_string(self):
+        self._check(
+            np.repeat([b"", b"ab", b"c"], 100),
+            ("lt", b"ab"),
+            ("le", b"ab"),
+        )
+
+    def test_non_ascii_string(self):
+        self._check(
+            np.repeat([b"abc", b"xyz"], 100),
+            ("gt", "m\xe9".encode()),
+            ("lt", "m\xe9".encode()),
+        )
+
+    def test_fractional_limit(self):
+        self._check(
+            np.repeat([-2, -1, 0], 100),
+            ("gt", -0.5),
+            ("gt", -1.5),
+            ("ge", -0.5),
+            ("lt", -0.5),
+            ("le", -1.5),
+        )
+
+
+class LightIndexBlocksTestCase(common.TempFileMixin, common.PyTablesTestCase):
+    """A light index finds all rows past its first block."""
+
+    def test_blocks_not_aligned_with_chunks(self):
+        values = np.random.RandomState(0).randint(0, 4, 173)
+        data = np.rec.fromarrays([values], names="x")
+        table = self.h5file.create_table("/", "table", data, chunkshape=(5,))
+        table.cols.x.create_index(
+            kind="light", optlevel=8, _blocksizes=(64, 32, 16, 8)
+        )
+        for value in range(4):
+            with self.subTest(value=value):
+                np.testing.assert_array_equal(
+                    table.get_where_list("x == value", {"value": value}),
+                    np.flatnonzero(values == value),
+                )
+
 
 class Issue699TestCase(common.TempFileMixin, common.PyTablesTestCase):
     """Modifying a nested column of an indexed table."""
@@ -2940,6 +3101,50 @@ class IndexShorterThanTableTestCase(
         self.check_query(self.h5file.root.table)
 
 
+class IndexTempFileTestCase(common.TempFileMixin, common.PyTablesTestCase):
+    """Temporary file used while optimizing an index."""
+
+    def setUp(self):
+        super().setUp()
+        self.table = self.h5file.create_table(
+            "/", "table", {"x": tb.Int32Col()}
+        )
+        self.table.append([(i % 20,) for i in range(100)])
+        self.table.cols.x.create_index(
+            optlevel=0, kind="medium", _blocksizes=SMALL_BLOCKSIZES
+        )
+
+    def test_temp_file_created_in_private_directory(self):
+        index = self.table.cols.x.index
+        opened = []
+        open_file = index._openFile
+
+        def spy(filename, *args, **kwargs):
+            path = Path(filename)
+            opened.append((path, path.exists()))
+            return open_file(filename, *args, **kwargs)
+
+        index._openFile = spy
+        index.create_temp()
+        path = opened[0][0]
+        try:
+            self.assertEqual(len(opened), 1)
+            # The name has to be created by this open and not before it,
+            # and it has to sit where nobody else can replace it.
+            self.assertFalse(opened[0][1])
+            self.assertEqual(path.parent.parent, Path(index.tmp_dir))
+            self.assertEqual(list(path.parent.iterdir()), [path])
+            if os.name == "posix":
+                mode = stat.S_IMODE(path.parent.stat().st_mode)
+                self.assertEqual(mode, 0o700)
+        finally:
+            index.tmpfile.close()
+            path.unlink()
+            if path.parent != Path(index.tmp_dir):
+                path.parent.rmdir()
+            index.dirty = False
+
+
 def suite():
     theSuite = common.unittest.TestSuite()
 
@@ -2976,10 +3181,13 @@ def suite():
         theSuite.addTest(common.make_suite(Issue119Time32ColTestCase))
         theSuite.addTest(common.make_suite(Issue119Time64ColTestCase))
         theSuite.addTest(common.make_suite(TestIndexingNans))
+        theSuite.addTest(common.make_suite(IndexLimitsTestCase))
+        theSuite.addTest(common.make_suite(LightIndexBlocksTestCase))
         theSuite.addTest(common.make_suite(Issue699TestCase))
         theSuite.addTest(common.make_suite(MismatchedIndexCacheTestCase))
         theSuite.addTest(common.make_suite(MismatchedLastRowTestCase))
         theSuite.addTest(common.make_suite(IndexShorterThanTableTestCase))
+        theSuite.addTest(common.make_suite(IndexTempFileTestCase))
     if common.heavy:
         # These are too heavy for normal testing
         theSuite.addTest(common.make_suite(AI4bTestCase))

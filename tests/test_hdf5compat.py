@@ -1,9 +1,13 @@
 """Test module for compatibility with plain HDF files."""
 
+import os
+import sys
 import shutil
 import tempfile
 import warnings
+import subprocess
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
 
@@ -353,6 +357,80 @@ class OversizeStringAttrTestCase(common.PyTablesTestCase):
         # return the leading string rather than overflowing it.
         version = tb.is_pytables_file(self.h5fname)
         self.assertEqual(version, "2.1")
+
+
+class ZeroLenStringAttrTestCase(common.PyTablesTestCase):
+    """Test for a zero-element string stored in a system attribute.
+
+    H5ATTRget_attribute_string() sizes its receive buffer with
+    H5Aget_storage_size(), which is zero for a fixed-length string attribute
+    holding no elements, so the buffer is a single byte.  The terminator and
+    the returned length still used the element size (H5Tget_size), so the
+    function wrote the terminator past the one-byte buffer and reported more
+    bytes than were read.  read_f_attr() reads PYTABLES_FORMAT_VERSION through
+    this function, so merely identifying a crafted file with is_pytables_file()
+    triggered the overflow (SIGSEGV under macOS Guard Malloc for a wide element
+    size).  A real PyTables file keeps that attribute a scalar string, so a
+    zero-element one comes from a foreign file and must be read as empty.
+
+    zero_len_str_attr.h5 was created with h5py; the root group carries a
+    zero-element 65536-byte PYTABLES_FORMAT_VERSION attribute.
+
+        sid = h5s.create_simple((0,))
+        tid = h5t.C_S1.copy()
+        tid.set_size(65536)
+        tid.set_strpad(h5t.STR_NULLTERM)
+        h5a.create(f["/"].id, b"PYTABLES_FORMAT_VERSION", tid, sid)
+
+    """
+
+    h5fname = common.test_filename("zero_len_str_attr.h5")
+
+    def test(self):
+        # Reading the empty attribute must stay within the buffer and report
+        # an empty version rather than overflowing it.
+        version = tb.is_pytables_file(self.h5fname)
+        self.assertEqual(version, "")
+
+
+class InvalidUTF8AttributeNameTestCase(common.PyTablesTestCase):
+    """Invalid attribute names must raise an exception instead of crashing."""
+
+    def test_open_file(self):
+        name = b"PROBE_ATTR"
+        with tempfile.TemporaryDirectory() as tmp:
+            control = Path(tmp) / "control.h5"
+            malformed = Path(tmp) / "invalid-name.h5"
+            with tb.open_file(control, "w") as h5file:
+                h5file.root._v_attrs[name.decode()] = np.bytes_(b"marker")
+
+            with tb.open_file(control) as h5file:
+                self.assertEqual(
+                    h5file.root._v_attrs[name.decode()], b"marker"
+                )
+
+            data = bytearray(control.read_bytes())
+            offset = data.find(name)
+            self.assertGreaterEqual(offset, 0)
+            self.assertEqual(data.find(name, offset + 1), -1)
+            data[offset] = 0x80
+            malformed.write_bytes(data)
+
+            result = subprocess.run(
+                [
+                    sys.executable,
+                    "-c",
+                    "import tables, sys; tables.open_file(sys.argv[1])",
+                    str(malformed),
+                ],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 1, result.stderr)
+            if "incorrect metadata checksum" not in result.stderr:
+                self.assertIn("UnicodeDecodeError", result.stderr)
+            self.assertNotIn("UnclosedFileWarning", result.stderr)
 
 
 class EnumTestCase(common.TestFileMixin, common.PyTablesTestCase):
@@ -1244,6 +1322,165 @@ class ReservedColumnNameTestCase(
         self.assertIsNone(attrs.attr)
 
 
+class ExternalStorageTestCase(common.PyTablesTestCase):
+    """Test for leaves whose raw data is stored in other files.
+
+    HDF5 reads the raw data of a dataset with external storage (an external
+    file list naming raw files) or of a virtual dataset (mappings naming
+    source HDF5 files) itself, inside H5Dread, and takes those names from
+    the file being read.  A crafted file could thus make reading one of its
+    leaves return the contents of any local file, with no external link
+    involved.  Unless the file is opened with ``allow_external_data=True``,
+    such leaves must open as UnImplemented, while ordinary datasets and
+    virtual datasets mapped from datasets stored in the same file still read.
+
+    external_storage.h5 was created with h5py by
+    ``tests/_testtools/create_external_storage.py``.  `/efl_array` (16 x uint8)
+    and `/efl_table` (4 x {a: int32, b: float64}) have external storage in
+    ``external_storage.raw`` (offsets 0 and 16); `/data` is an ordinary int64
+    dataset [0, 1, 2, 3]; the int64 virtual datasets `/vds_other` and
+    `/vds_same` map `data` from ``external_storage_source.h5`` and from the
+    same file (``"."``).  The same-file virtual datasets `/vds_same_efl`,
+    `/vds_same_vds` and `/vds_same_elink` map `efl_array`, `vds_other` and
+    `elink/data`, where `/elink` is an external link to the root group of
+    ``external_storage_source.h5``.  The raw file and the source file are
+    created by the test next to a copy of the file.
+    """
+
+    raw = (
+        bytes(range(16))
+        + np.array(
+            [(i, i / 2) for i in range(4)],
+            dtype=[("a", "<i4"), ("b", "<f8")],
+        ).tobytes()
+    )
+    source_data = np.arange(10, 14, dtype="int64")
+    external = {
+        "efl_array": "1 external storage file(s)",
+        "efl_table": "1 external storage file(s)",
+        "vds_other": "virtual dataset source 'external_storage_source.h5'",
+        "vds_same_efl": (
+            "1 external storage file(s) through "
+            "virtual dataset source 'efl_array' in this file"
+        ),
+        "vds_same_vds": (
+            "virtual dataset source 'external_storage_source.h5' through "
+            "virtual dataset source 'vds_other' in this file"
+        ),
+        "vds_same_elink": (
+            "virtual dataset source 'elink/data' in this file, "
+            "not reached through hard links"
+        ),
+    }
+
+    def setUp(self):
+        super().setUp()
+        self.tmpdir = Path(tempfile.mkdtemp())
+        self.h5fname = self.tmpdir / "external_storage.h5"
+        shutil.copy(common.test_filename("external_storage.h5"), self.h5fname)
+        (self.tmpdir / "external_storage.raw").write_bytes(self.raw)
+        sourcefname = self.tmpdir / "external_storage_source.h5"
+        with tb.open_file(sourcefname, "w") as h5file:
+            h5file.create_array("/", "data", self.source_data)
+        # HDF5 resolves relative external storage names against the working
+        # directory, so make every external file reachable: only the policy
+        # may keep the leaves from reading them.
+        self.oldcwd = os.getcwd()
+        os.chdir(self.tmpdir)
+
+    def tearDown(self):
+        os.chdir(self.oldcwd)
+        shutil.rmtree(self.tmpdir)
+        super().tearDown()
+
+    def test_refused_by_default(self):
+        with tb.open_file(self.h5fname) as h5file:
+            for name, reason in self.external.items():
+                with (
+                    self.subTest(name=name),
+                    warnings.catch_warnings(record=True) as caught,
+                ):
+                    warnings.simplefilter("always")
+                    node = h5file.get_node(f"/{name}")
+                    self.assertIsInstance(node, tb.UnImplemented)
+                    self.assertEqual(len(caught), 1)
+                    self.assertIn(
+                        f"leaf '/{name}' stores its data in other files "
+                        f"({reason}); open this file with "
+                        "allow_external_data=True to read it",
+                        str(caught[0].message),
+                    )
+                    # There is no way left to read the raw data.
+                    with self.assertRaises(AttributeError):
+                        node.read()
+                    with self.assertRaises(TypeError):
+                        node[:]
+                    with self.assertRaises(TypeError):
+                        iter(node)
+
+    def test_listed_and_copied_without_data(self):
+        dstfname = self.tmpdir / "copy.h5"
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            with tb.open_file(self.h5fname) as h5file:
+                # The rest of the file still opens and lists.
+                self.assertEqual(
+                    {node._v_name for node in h5file.walk_nodes("/", "Leaf")},
+                    {"data", "vds_same", *self.external},
+                )
+                h5file.copy_file(dstfname)
+        with tb.open_file(dstfname) as h5file:
+            # Refused leaves are skipped and their raw data is not copied.
+            self.assertEqual(set(h5file.root._v_leaves), {"data", "vds_same"})
+            self.assertEqual(
+                h5file.root.vds_same.read().tolist(), [0, 1, 2, 3]
+            )
+        self.assertNotIn(self.raw[16:], dstfname.read_bytes())
+
+    def test_same_file(self):
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            with tb.open_file(self.h5fname) as h5file:
+                for name in ("data", "vds_same"):
+                    with self.subTest(name=name):
+                        node = h5file.get_node(f"/{name}")
+                        self.assertIsInstance(node, tb.Array)
+                        self.assertEqual(node.read().tolist(), [0, 1, 2, 3])
+                        self.assertEqual(node[1:3].tolist(), [1, 2])
+                        self.assertEqual(list(node), [0, 1, 2, 3])
+
+    def check_allowed(self, h5file):
+        efl = h5file.root.efl_array
+        self.assertIsInstance(efl, tb.Array)
+        self.assertEqual(efl.read().tobytes(), self.raw[:16])
+        self.assertEqual(efl[2:5].tolist(), [2, 3, 4])
+        self.assertEqual(list(efl), list(range(16)))
+        table = h5file.root.efl_table
+        self.assertIsInstance(table, tb.Table)
+        self.assertEqual(table.read().tobytes(), self.raw[16:])
+        self.assertEqual(table.col("a").tolist(), [0, 1, 2, 3])
+        self.assertEqual(
+            h5file.root.vds_same_efl.read().tobytes(), self.raw[:16]
+        )
+        for name in ("vds_other", "vds_same_vds", "vds_same_elink"):
+            with self.subTest(name=name):
+                self.assertEqual(
+                    h5file.get_node(f"/{name}").read().tolist(),
+                    self.source_data.tolist(),
+                )
+
+    def test_allowed(self):
+        with tb.open_file(self.h5fname, allow_external_data=True) as h5file:
+            self.check_allowed(h5file)
+
+    def test_allowed_by_parameter(self):
+        with (
+            mock.patch.object(tb.parameters, "ALLOW_EXTERNAL_DATA", True),
+            tb.open_file(self.h5fname) as h5file,
+        ):
+            self.check_allowed(h5file)
+
+
 class SingleColPaddedCompoundTestCase(
     common.TestFileMixin, common.PyTablesTestCase
 ):
@@ -1392,6 +1629,7 @@ def suite():
         theSuite.addTest(common.make_suite(PaddedCompoundAttrTestCase))
         theSuite.addTest(common.make_suite(WideBitfieldAttrTestCase))
         theSuite.addTest(common.make_suite(OversizeStringAttrTestCase))
+        theSuite.addTest(common.make_suite(InvalidUTF8AttributeNameTestCase))
         theSuite.addTest(common.make_suite(EnumTestCase))
         theSuite.addTest(common.make_suite(EnumAttributeTestCase))
         theSuite.addTest(common.make_suite(EnumAttributeTypesTestCase))
@@ -1417,6 +1655,7 @@ def suite():
         theSuite.addTest(common.make_suite(NestedArrayTypeTestCase))
         theSuite.addTest(common.make_suite(NestedVlenTypeTestCase))
         theSuite.addTest(common.make_suite(ReservedColumnNameTestCase))
+        theSuite.addTest(common.make_suite(ExternalStorageTestCase))
         theSuite.addTest(common.make_suite(SingleColPaddedCompoundTestCase))
         theSuite.addTest(common.make_suite(MatlabFileTestCase))
         theSuite.addTest(common.make_suite(ObjectReferenceTestCase))
@@ -1426,8 +1665,6 @@ def suite():
 
 
 if __name__ == "__main__":
-    import sys
-
     print_versions()
     common.parse_argv(sys.argv)
     common.unittest.main(defaultTest="suite")

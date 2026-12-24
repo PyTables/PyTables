@@ -528,6 +528,20 @@ class TreeTestCase(common.TempFileMixin, common.PyTablesTestCase):
         if common.verbose:
             print("walk_groups(pathname) test passed")
 
+    def test_subtree_structure(self):
+        with tb.open_file(self.h5fname, "r") as h5file:
+            self.assertNodeTree(
+                h5file,
+                {
+                    "/group0/group1": tb.Group,
+                    "/group0/group1/group2": tb.Group,
+                    "/group0/group1/table2": tb.Table,
+                    "/group0/group1/var1": tb.Array,
+                    "/group0/group1/var4": tb.Array,
+                },
+                where="/group0/group1",
+            )
+
     def test04_walkNodes(self):
         """Checking File.walk_nodes"""
 
@@ -1180,6 +1194,7 @@ class HiddenTreeTestCase(common.TempFileMixin, common.PyTablesTestCase):
         self.assertIn("/g/_p_a", self.h5file)
         self.h5file.root.g._f_remove(recursive=True)
         self.assertNotIn("/g/_p_a", self.h5file)
+        self.assertNodeTree(self.h5file, {"/": tb.Group, "/a": tb.Array})
 
 
 class CreateParentsTestCase(common.TempFileMixin, common.PyTablesTestCase):

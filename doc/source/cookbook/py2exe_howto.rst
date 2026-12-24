@@ -1,8 +1,6 @@
 :author: localhost
 :date: 2008-04-21 11:12:45
 
-.. todo:: update the code example to numpy
-
 =============================================================
 How to integrate PyTables in your application by using py2exe
 =============================================================
@@ -10,10 +8,10 @@ How to integrate PyTables in your application by using py2exe
 This document shortly describes how to build an executable when using PyTables.
 Py2exe_ is a third party product that converts python scripts into standalone
 windows application/programs.
-For more information about py2exe please visit http://www.py2exe.org.
+For more information about py2exe please visit https://www.py2exe.org.
 
 To be able to use py2exe you have to download and install it.
-Please follow the instructions at http://www.py2exe.org.
+Please follow the instructions at https://www.py2exe.org.
 
 Let’s assume that you have written a python script as in the attachment
 :download:`py2exe_howto/pytables_test.py`
@@ -34,22 +32,22 @@ The configuration script (:file:`setup.cfg`) specifies which modules to be
 included and excluded::
 
     [py2exe]
-    excludes= Tkconstants,Tkinter,tcl
+    excludes= tkinter,tkinter.constants,tcl
     includes= encodings.*, tables.*, numpy.*
 
 As you can see I have included everything from tables (tables.*) and numpy
 (numpy.*).
 
-Now you are ready to build the executable file (:file:`pytable_test.exe`).
+Now you are ready to build the executable file (:file:`pytables_test.exe`).
 During the build process a subfolder called *dist* will be created.
 This folder contains everything needed for your program.
 All dependencies (dll's and such stuff) will be copied into this folder.
 When you distribute your application you have to distribute all files and
 folders inside the *dist* folder.
 
-Below you can see how to start the build process (`python setup.py py2exe`)::
+Below you can see how to start the build process (``python setup.py py2exe``)::
 
-    c:pytables_test> python3 setup.py py2exe
+    C:\pytables_test> python3 setup.py py2exe
     ...
     BUILDING EXECUTABLE
     ...
@@ -59,9 +57,9 @@ After the build process I enter the *dist* folder and start
 
 ::
 
-    c:pytables_test> cd dist
+    C:\pytables_test> cd dist
 
-    c:pytables_testdist> pytables_test.exe
+    C:\pytables_test\dist> pytables_test.exe
     tutorial.h5 (File) 'Test file'
     Last modif.: 'Tue Apr 04 23:09:17 2006'
     Object Tree:
@@ -79,4 +77,4 @@ DONE!
 
 .. target-notes::
 
-.. _py2exe: http://www.py2exe.org
+.. _py2exe: https://www.py2exe.org

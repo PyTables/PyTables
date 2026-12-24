@@ -327,7 +327,7 @@ def get_reduction_level(
 # smallEpsilonF = math.ldexp(1.0, -149)  # smallest increment for
 #                                        # floats < minFloatF
 infinity = math.ldexp(1.0, 1023) * 2
-infinityf = math.ldexp(1.0, 128)
+infinityf = infinity
 # Finf = float("inf")  # Infinite in the IEEE 754 standard (not avail in Win)
 
 # A portable representation of NaN
@@ -373,7 +373,8 @@ def inftype(
 
     if dtype.kind == "S":
         if sign < 0:
-            return b"\x00" * itemsize
+            # Not padded with zeros, as NumPy strips them from stored values
+            return b""
         return b"\xff" * itemsize
     try:
         return infinitymap[dtype.name][sign >= 0]
@@ -402,7 +403,7 @@ def string_next_after(
             return b"".join(xlist)
         for xchar in xlist:
             if ord(xchar) < 0xFF:
-                xlist[i] = chr(ord(xchar) + 1).encode("ascii")
+                xlist[i] = bytes([ord(xchar) + 1])
                 break
             xlist[i] = b"\x00"
             i += 1
@@ -412,7 +413,7 @@ def string_next_after(
             return b"".join(xlist)
         for xchar in xlist:
             if ord(xchar) > 0x00:
-                xlist[i] = chr(ord(xchar) - 1).encode("ascii")
+                xlist[i] = bytes([ord(xchar) - 1])
                 break
             xlist[i] = b"\xff"
             i += 1
@@ -427,15 +428,11 @@ def int_type_next_after(
     assert direction in [-1, +1]
 
     # x is guaranteed to be either an int or a float
+    if math.isinf(x):
+        return x
     if direction < 0:
-        if isinstance(x, int):
-            return x - 1
-        # return int(PyNextAfter(x, x - 1))
-        return int(np.nextafter(x, x - 1))
-    if isinstance(x, int):
-        return x + 1
-    # return int(PyNextAfter(x,x + 1)) + 1
-    return int(np.nextafter(x, x + 1)) + 1
+        return math.ceil(x) - 1
+    return math.floor(x) + 1
 
 
 def bool_type_next_after(

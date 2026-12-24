@@ -11,12 +11,14 @@ from functools import lru_cache
 
 import numpy as np
 
+from .atom import DateTime64Atom
 from .node import Node
 from .utils import SizeType, lazyattr, byteorders
 from .flavor import toarray, check_flavor, internal_flavor
 from .flavor import alias_map as flavor_alias_map
 from .filters import Filters
 from .exceptions import (
+    DataTypeWarning,
     NotChunkedError,
     NoSuchChunkError,
     PerformanceWarning,
@@ -400,7 +402,9 @@ class Leaf(Node):
     def _g_post_init_hook(self) -> None:
         """Code to be run after node creation and before creation logging.
 
-        This method gets or sets the flavor of the leaf.
+        This method gets or sets the flavor of the leaf.  An existing leaf
+        whose raw data is stored in other files is refused unless the file
+        allows external links.
 
         """
         super()._g_post_init_hook()
@@ -411,11 +415,49 @@ class Leaf(Node):
                 if self._v_file.params["PYTABLES_SYS_ATTRS"]:
                     self._v_attrs._g__setattr("FLAVOR", self._flavor)
         else:  # get flavor of existing node (if any)
+            # The raw data of a leaf may live in other files named by this
+            # one (external storage, virtual datasets).  HDF5 opens them
+            # itself when the leaf is read, so apply the same policy as
+            # ExternalLink before any read can happen.  Raising here makes
+            # the group load the leaf as UnImplemented, which cannot read.
+            allowed = self._v_file.params.get("ALLOW_EXTERNAL_DATA", False)
+            if not allowed and self._c_classid != "UNIMPLEMENTED":
+                external = self._g_external_storage()
+                if external:
+                    raise ValueError(
+                        f"leaf {self._v_pathname!r} stores its data in "
+                        f"other files ({', '.join(external)}); open "
+                        "this file with allow_external_data=True to "
+                        "read it"
+                    )
             if self._v_file.params["PYTABLES_SYS_ATTRS"]:
                 flavor = getattr(self._v_attrs, "FLAVOR", internal_flavor)
                 self._flavor = flavor_alias_map.get(flavor, flavor)
             else:
                 self._flavor = internal_flavor
+
+    def _g_sync_datetime_unit(self) -> None:
+        """Save the unit of a new datetime array, or restore the atom from it.
+
+        The values are plain 64-bit integers for HDF5.  Their meaning depends
+        on this attribute, so it is used even if ``PYTABLES_SYS_ATTRS`` is
+        disabled.
+
+        """
+        atom = self.atom
+        if self._v_new:
+            if atom.kind == "datetime":
+                self._v_attrs._g__setattr("DATETIME_UNIT", atom.unit)
+        elif atom.type == "int64" and "DATETIME_UNIT" in self._v_attrs:
+            unit = self._v_attrs.DATETIME_UNIT
+            try:
+                self.atom = DateTime64Atom(unit, atom.shape, atom.dflt)
+            except ValueError as exc:
+                warnings.warn(
+                    f"{exc}; reading ``{self._v_pathname}`` as integers",
+                    DataTypeWarning,
+                    stacklevel=2,
+                )
 
     def _calc_chunkshape(
         self, expectedrows: int, rowsize: int, itemsize: int
@@ -530,9 +572,9 @@ class Leaf(Node):
     # This method is appropriate for calls to __getitem__ methods
     def _process_range(
         self,
-        start: int,
-        stop: int,
-        step: int,
+        start: int | None,
+        stop: int | None,
+        step: int | None,
         dim: int | None = None,
         warn_negstep: bool = True,
     ) -> tuple[int, int, int]:
@@ -1001,6 +1043,10 @@ class Leaf(Node):
 
         if out is not None:
             out = np.ndarray((len(out),), dtype="u1", buffer=out)
+            # An immutable object still exports a buffer, and HDF5 writes
+            # through the raw pointer taken from it.
+            if not out.flags["WRITEABLE"]:
+                raise ValueError("output buffer is read-only")
 
         coords = np.array(coords, dtype=SizeType)
         chunk = self._g_read_chunk(coords, out)
