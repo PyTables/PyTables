@@ -21,7 +21,7 @@ def sample(unit):
     return np.array(ints, dtype="int64").view(f"datetime64[{unit}]")
 
 
-NAT = np.datetime64("NaT")
+NAT = np.datetime64("NaT", "s")
 DATES = np.array(
     ["1850-01-01", "NaT", "1969-12-31", "2038-01-20", "2100-01-01"],
     dtype="datetime64[ns]",
@@ -398,7 +398,7 @@ class DateTime64ArrayTestCase(common.TempFileMixin, common.PyTablesTestCase):
 
         class Timestamp(datetime.datetime):
             def to_datetime64(self):
-                return np.datetime64(self, "ns") + 789
+                return np.datetime64(self, "ns") + np.timedelta64(789, "ns")
 
         value = Timestamp(2024, 1, 1, microsecond=123456)
         expected = np.array(["2024-01-01T00:00:00.123456789"], "M8[ns]")

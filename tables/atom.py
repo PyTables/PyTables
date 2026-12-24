@@ -1006,8 +1006,8 @@ class DateTime64Atom(Atom):
 
         >>> DateTime64Atom("D")
         DateTime64Atom(unit='D', shape=(), dflt=np.datetime64('1970-01-01'))
-        >>> DateTime64Atom("s", dflt=np.datetime64("NaT"))
-        DateTime64Atom(unit='s', shape=(), dflt=np.datetime64('NaT','s'))
+        >>> DateTime64Atom("M", dflt=np.datetime64("2000-01"))
+        DateTime64Atom(unit='M', shape=(), dflt=np.datetime64('2000-01'))
 
     Besides ``datetime64`` values in any unit, it accepts integers, which are
     taken as already being in the unit of the atom, and lists of

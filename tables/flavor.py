@@ -424,8 +424,8 @@ def convert_datetime(array: Any, dtype: np.dtype) -> np.ndarray:
         items = [convert_datetime(item, dtype) for item in array]
         return np.array(items, dtype=dtype)
     if array is None:
-        array = np.datetime64("NaT")
-    elif hasattr(array, "to_datetime64"):
+        return np.array("NaT", dtype=dtype)
+    if hasattr(array, "to_datetime64"):
         array = array.to_datetime64()  # pandas, NumPy ignores its nanoseconds
     elif isinstance(array, datetime.date):
         array = np.datetime64(array)
