@@ -187,7 +187,7 @@ The next attributes are mandatory for *array* structures:
 * *CLASS*: Must be set to 'ARRAY'.
 * *TITLE*: A string where the user can put some description on what is this
   dataset used for.
-* *VERSION*: Should contain the string '2.3'.
+* *VERSION*: Should contain the string '2.5'.
 
 
 Storage Layout
@@ -225,7 +225,7 @@ The next attributes are mandatory for *CArray* structures:
 * *CLASS*: Must be set to 'CARRAY'.
 * *TITLE*: A string where the user can put some description on what is this
   dataset used for.
-* *VERSION*: Should contain the string '1.0'.
+* *VERSION*: Should contain the string '1.2'.
 
 
 Storage Layout
@@ -263,7 +263,7 @@ The next attributes are mandatory for *earray* structures:
   extendable dimension is supported right now.
 * *TITLE*: A string where the user can put some description on what is this
   dataset used for.
-* *VERSION*: Should contain the string '1.3'.
+* *VERSION*: Should contain the string '1.2'.
 
 
 Storage Layout
@@ -300,7 +300,7 @@ The next attributes are mandatory for *vlarray* structures:
   you should not specify it.
 * *TITLE*: A string where the user can put some description on what is this
   dataset used for.
-* *VERSION*: Should contain the string '1.3'.
+* *VERSION*: Should contain the string '1.5'.
 
 
 Storage Layout

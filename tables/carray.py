@@ -19,7 +19,8 @@ if TYPE_CHECKING:
 
 # default version for CARRAY objects
 # obversion = "1.0"    # Support for time & enumerated datatypes.
-obversion = "1.1"  # Numeric and numarray flavors are gone.
+# obversion = "1.1"    # Numeric and numarray flavors are gone.
+obversion = "1.2"  # This adds support for datetime64 datatypes.
 
 
 class CArray(Array):

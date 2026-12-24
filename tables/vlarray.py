@@ -42,7 +42,8 @@ if TYPE_CHECKING:
 # obversion = "1.1"    # This adds support for time datatypes.
 # obversion = "1.2"    # This adds support for enumerated datatypes.
 # obversion = "1.3"     # Introduced 'PSEUDOATOM' attribute.
-obversion = "1.4"  # Numeric and numarray flavors are gone.
+# obversion = "1.4"    # Numeric and numarray flavors are gone.
+obversion = "1.5"  # This adds support for datetime64 datatypes.
 
 
 class VLArray(hdf5extension.VLArray, Leaf):

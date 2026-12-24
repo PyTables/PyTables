@@ -33,7 +33,8 @@ if TYPE_CHECKING:
 # obversion = "2.1"    # Added support for complex datatypes
 # obversion = "2.2"    # This adds support for time datatypes.
 # obversion = "2.3"    # This adds support for enumerated datatypes.
-obversion = "2.4"  # Numeric and numarray flavors are gone.
+# obversion = "2.4"    # Numeric and numarray flavors are gone.
+obversion = "2.5"  # This adds support for datetime64 datatypes.
 
 SelectionType = int | slice | list[int | slice] | npt.ArrayLike
 
