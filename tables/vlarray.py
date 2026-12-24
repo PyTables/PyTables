@@ -42,7 +42,8 @@ if TYPE_CHECKING:
 # obversion = "1.1"    # This adds support for time datatypes.
 # obversion = "1.2"    # This adds support for enumerated datatypes.
 # obversion = "1.3"     # Introduced 'PSEUDOATOM' attribute.
-obversion = "1.4"  # Numeric and numarray flavors are gone.
+# obversion = "1.4"    # Numeric and numarray flavors are gone.
+obversion = "1.5"  # This adds support for datetime64 datatypes.
 
 
 class VLArray(hdf5extension.VLArray, Leaf):
@@ -339,6 +340,10 @@ class VLArray(hdf5extension.VLArray, Leaf):
     def _g_post_init_hook(self) -> None:
         super()._g_post_init_hook()
         self.nrowsinbuf = 100  # maybe enough for most applications
+        self._g_sync_datetime_unit()
+        if self.atom.kind == "datetime":
+            self._atomicdtype = self.atom.dtype
+            self._atomictype = self.atom.type
 
     # This is too specific for moving it into Leaf
     def _calc_chunkshape(self, expectedrows: int) -> tuple[int]:

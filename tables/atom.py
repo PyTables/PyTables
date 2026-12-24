@@ -16,6 +16,7 @@ from numpy.typing import DTypeLike
 
 from . import ptpickle as pickle
 from .utils import SizeType
+from .flavor import convert_datetime
 from .misc.enum import Enum
 from .exceptions import FlavorWarning
 
@@ -49,6 +50,7 @@ __all__ = [
     "Complex64Atom",
     "Complex128Atom",
     "ComplexAtom",
+    "DateTime64Atom",
     "EnumAtom",
     "Float32Atom",
     "Float64Atom",
@@ -371,7 +373,8 @@ class Atom(metaclass=MetaAtom):
             if issubclass(dtype.type, np.flexible) and dtype.itemsize > 0:
                 raise ValueError(f"unknown NumPy scalar type: {sctype!r}")
 
-            sctype_resolved = dtype.type
+            # The unit of a datetime is only in its dtype.
+            sctype_resolved = dtype if dtype.kind == "M" else dtype.type
         else:
             sctype_resolved = sctype
         return cls.from_dtype(np.dtype((sctype_resolved, shape)), dflt)
@@ -425,6 +428,9 @@ class Atom(metaclass=MetaAtom):
                 str(itemsize) in basedtype.str
             ), "something went wrong in handling unicode."
             return cls.from_kind("string", itemsize, shape, dflt)
+        if basedtype.kind == "M":
+            unit = basedtype.name[len("datetime64[") : -1]
+            return DateTime64Atom(unit, shape, dflt)
         # Most NumPy types have direct correspondence with PyTables types.
         return cls.from_type(basedtype.name, shape, dflt)
 
@@ -502,7 +508,7 @@ class Atom(metaclass=MetaAtom):
         # This incompatibility detection may get out-of-date and is
         # too hard-wired, but I couldn't come up with something
         # smarter.  -- Ivan (2007-02-08)
-        if kind in ["enum"]:
+        if kind in ["datetime", "enum"]:
             raise ValueError(
                 f"the ``{kind}`` kind is not supported; "
                 "please use the appropriate constructor"
@@ -986,6 +992,85 @@ class Time64Atom(TimeAtom):  # type: ignore[misc]
 
     def __init__(self, shape: Shape = (), dflt: float = _defvalue) -> None:
         Atom.__init__(self, "float64", shape, dflt)
+
+
+class DateTime64Atom(Atom):
+    """Defines an atom of type datetime64.
+
+    It stores NumPy ``datetime64`` values without any loss: the whole range
+    of the type is supported, including dates before 1970 and ``NaT`` (*not a
+    time*).
+
+    The unit is mandatory.  It is any of the `NumPy datetime units`_, like
+    ``"D"``, ``"s"`` or ``"ns"``, or a multiple of them, like ``"25s"``::
+
+        >>> DateTime64Atom("D")
+        DateTime64Atom(unit='D', shape=(), dflt=np.datetime64('1970-01-01'))
+        >>> DateTime64Atom("M", dflt=np.datetime64("2000-01"))
+        DateTime64Atom(unit='M', shape=(), dflt=np.datetime64('2000-01'))
+
+    Besides ``datetime64`` values in any unit, it accepts integers, which are
+    taken as already being in the unit of the atom, and lists of
+    :mod:`datetime` objects, pandas timestamps or ``None`` (stored as
+    ``NaT``).  A :exc:`ValueError` is raised if a value can not be represented
+    exactly in the unit of the atom, and a :exc:`TypeError` for any other
+    type, including strings.
+
+    HDF5 has no equivalent datatype.  Values are stored as 64-bit integers,
+    and the unit goes in the ``DATETIME_UNIT`` attribute of the array.  Other
+    HDF5 applications, and versions of PyTables older than 3.12, see an array
+    of integers.
+
+    This atom can be used in :class:`Array`, :class:`CArray`, :class:`EArray`
+    and :class:`VLArray` datasets, but not in table columns yet.
+
+    .. note::
+
+       This class is provisional: its API may change in future versions.
+
+    .. _NumPy datetime units:
+       https://numpy.org/doc/stable/reference/arrays.datetime.html
+       #datetime-units
+
+    .. versionadded:: 3.12
+
+    """
+
+    kind: str = "datetime"
+    itemsize: int = 8
+    type: str = "datetime64"  # noqa: A003
+
+    def __init__(self, unit: str, shape: Shape = (), dflt: Any = 0) -> None:
+        try:
+            dtype = np.dtype(f"datetime64[{unit}]")
+            name, count = np.datetime_data(dtype)
+        except (TypeError, ValueError):
+            name, count = "generic", 1
+        if name == "generic" or count < 1:
+            raise ValueError(
+                f"invalid datetime unit: {unit!r}; "
+                "it must be a string like 'ns' or '25s'"
+            )
+        self.unit = name if count == 1 else f"{count}{name}"
+        """The unit of the values, a string like ``"ns"`` or ``"25s"``."""
+        if dflt is not None:
+            dflt = convert_datetime(dflt, dtype)
+        Atom.__init__(self, dtype, shape, dflt)
+
+    def __repr__(self) -> str:
+        return (
+            f"DateTime64Atom(unit={self.unit!r}, shape={self.shape}, "
+            f"dflt={self.dflt!r})"
+        )
+
+    def _is_equal_to_atom(self, atom: Atom) -> bool:
+        """Return True if the object is equal to the given `atom`."""
+        return self.dtype == atom.dtype and bool(
+            np.all(
+                (self.dflt == atom.dflt)
+                | (np.isnat(self.dflt) & np.isnat(atom.dflt))
+            )
+        )
 
 
 class EnumAtom(Atom):

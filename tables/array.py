@@ -33,7 +33,8 @@ if TYPE_CHECKING:
 # obversion = "2.1"    # Added support for complex datatypes
 # obversion = "2.2"    # This adds support for time datatypes.
 # obversion = "2.3"    # This adds support for enumerated datatypes.
-obversion = "2.4"  # Numeric and numarray flavors are gone.
+# obversion = "2.4"    # Numeric and numarray flavors are gone.
+obversion = "2.5"  # This adds support for datetime64 datatypes.
 
 SelectionType = int | slice | list[int | slice] | npt.ArrayLike
 
@@ -229,6 +230,10 @@ class Array(hdf5extension.Array, Leaf):
         self.nrowsinbuf = self._calc_nrowsinbuf()
 
         return oid
+
+    def _g_post_init_hook(self) -> None:
+        super()._g_post_init_hook()
+        self._g_sync_datetime_unit()
 
     def get_enum(self) -> Enum:
         """Get the enumerated type associated with this array.
@@ -679,6 +684,7 @@ class Array(hdf5extension.Array, Leaf):
         if (
             self.filters.least_significant_digit is not None
             and not np.issubdtype(nparr.dtype, np.signedinteger)
+            and self.atom.kind != "datetime"
         ):
             nparr = quantize(nparr, self.filters.least_significant_digit)
 
@@ -912,10 +918,16 @@ class Array(hdf5extension.Array, Leaf):
         start, stop, step = self._process_range_read(start, stop, step)
         # Get the slice of the array
         # (non-buffered version)
-        if self.shape:
-            arr = self[start:stop:step]
-        else:
-            arr = self[()]
+        # Other flavors do not keep the unit of datetimes, avoid them.
+        convert = self._v_convert
+        self._v_convert = convert and self.atom.kind != "datetime"
+        try:
+            if self.shape:
+                arr = self[start:stop:step]
+            else:
+                arr = self[()]
+        finally:
+            self._v_convert = convert
         # Build the new Array object.  Use the _atom reserved keyword
         # just in case the array is being copied from a native HDF5
         # with atomic types different from scalars.

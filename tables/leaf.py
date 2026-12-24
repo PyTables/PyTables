@@ -11,12 +11,14 @@ from functools import lru_cache
 
 import numpy as np
 
+from .atom import DateTime64Atom
 from .node import Node
 from .utils import SizeType, lazyattr, byteorders
 from .flavor import toarray, check_flavor, internal_flavor
 from .flavor import alias_map as flavor_alias_map
 from .filters import Filters
 from .exceptions import (
+    DataTypeWarning,
     NotChunkedError,
     NoSuchChunkError,
     PerformanceWarning,
@@ -433,6 +435,29 @@ class Leaf(Node):
                 self._flavor = flavor_alias_map.get(flavor, flavor)
             else:
                 self._flavor = internal_flavor
+
+    def _g_sync_datetime_unit(self) -> None:
+        """Save the unit of a new datetime array, or restore the atom from it.
+
+        The values are plain 64-bit integers for HDF5.  Their meaning depends
+        on this attribute, so it is used even if ``PYTABLES_SYS_ATTRS`` is
+        disabled.
+
+        """
+        atom = self.atom
+        if self._v_new:
+            if atom.kind == "datetime":
+                self._v_attrs._g__setattr("DATETIME_UNIT", atom.unit)
+        elif atom.type == "int64" and "DATETIME_UNIT" in self._v_attrs:
+            unit = self._v_attrs.DATETIME_UNIT
+            try:
+                self.atom = DateTime64Atom(unit, atom.shape, atom.dflt)
+            except ValueError as exc:
+                warnings.warn(
+                    f"{exc}; reading ``{self._v_pathname}`` as integers",
+                    DataTypeWarning,
+                    stacklevel=2,
+                )
 
     def _calc_chunkshape(
         self, expectedrows: int, rowsize: int, itemsize: int

@@ -105,6 +105,9 @@ Atom Sub-classes
 .. autoclass:: Time64Atom
     :members:
 
+.. autoclass:: DateTime64Atom
+    :members:
+
 .. autoclass:: EnumAtom
     :members:
 

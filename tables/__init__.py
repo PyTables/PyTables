@@ -270,6 +270,7 @@ __all__ = [
     # Expr class
     "Expr",
     # provisional
+    "DateTime64Atom",
     "blosc_compcode_to_compname",
     "blosc2_compcode_to_compname",
     "blosc_get_complib_info",
