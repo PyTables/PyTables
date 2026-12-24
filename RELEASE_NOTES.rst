@@ -356,6 +356,10 @@ Deprecations
 Bugs fixed
 ----------
 
+* Preserve boolean grouping in compound indexed table queries. Nested
+  conjunctions and disjunctions could omit matching rows, including when
+  only some conditions were indexable (:issue:`564`).
+
 * Queries on a column with a ``light`` index no longer miss rows that were
   appended after the index was created.  Existing index files do not need
   to be rebuilt.
