@@ -253,11 +253,15 @@ def _get_idx_expr_recurse(
     if idxcmp[0]:
         if invert:
             var, op, value = idxcmp
-            if op == "eq" and value in [True, False]:
+            kinds = {child.astKind for child in exprnode.children}
+            if op == "eq" and kinds == {"bool"} and isinstance(value, bool):
                 # ``var`` must be a boolean index.  Flip its value.
                 value ^= True
-            else:
+            elif op in negcmp and not kinds & {"float", "double"}:
                 op = negcmp[op]
+            else:
+                # NaNs make ``~(x < v)`` differ from ``x >= v``.
+                return not_indexable
             expr = (var, (op,), (value,))
             invert = False
         else:
