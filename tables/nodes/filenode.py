@@ -217,6 +217,8 @@ class RawPyTablesIO(io.RawIOBase):
         if self._pos >= self._node.nrows:
             return 0
 
+        # Count bytes, not items: the buffer may hold multi-byte items.
+        b = memoryview(b).cast("B")
         n = len(b)
         start = self._pos
         stop = self._pos + n
@@ -324,6 +326,8 @@ class RawPyTablesIO(io.RawIOBase):
         if isinstance(b, str):
             raise TypeError("can't write str to binary stream")
 
+        # Count bytes, not items: the buffer may hold multi-byte items.
+        b = memoryview(b).cast("B")
         n = len(b)
         if n == 0:
             return 0

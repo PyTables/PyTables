@@ -1,6 +1,7 @@
 """Unit test for the filenode module."""
 
 import os
+import array
 import shutil
 import tempfile
 import warnings
@@ -270,6 +271,29 @@ class WriteFileTestCase(TempFileMixin, TestCase):
         self.assertEqual(
             data, b"test\0\0\0\0", "File was not grown to an absolute size."
         )
+
+    def test03_WriteMultibyteBuffer(self):
+        """Writing a buffer whose items are larger than one byte."""
+
+        data = array.array("H", [1, 2, 3])
+        nbytes = self.fnode.write(data)
+        self.assertEqual(nbytes, 6)
+        self.assertEqual(self.fnode.tell(), 6)
+
+        self.fnode.seek(0)
+        self.assertEqual(self.fnode.read(), data.tobytes())
+
+    def test04_ReadIntoMultibyteBuffer(self):
+        """Reading into a buffer whose items are larger than one byte."""
+
+        data = array.array("H", [1, 2, 3])
+        self.fnode.write(data.tobytes())
+        self.fnode.seek(0)
+
+        buf = array.array("H", [0, 0])
+        self.assertEqual(self.fnode.readinto(buf), 4)
+        self.assertEqual(buf, data[:2])
+        self.assertEqual(self.fnode.tell(), 4)
 
 
 class OpenFileTestCase(TempFileMixin, TestCase):

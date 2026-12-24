@@ -359,6 +359,9 @@ Bugs fixed
 * Queries on a column with a ``light`` index no longer miss rows that were
   appended after the index was created.  Existing index files do not need
   to be rebuilt.
+* File nodes count the size of a buffer in bytes, not items, in ``write()``
+  and ``readinto()``.  Writing a buffer with multi-byte items (e.g. an
+  ``array.array("H")`` or a 16-bit NumPy array) stored only part of the data.
 * Read full-width 8-, 16-, 32- and 64-bit HDF5 bitfield arrays as unsigned
   integers, preserving their width and byte order. One-bit precision
   bitfields still map to booleans, and wider bitfields with custom
