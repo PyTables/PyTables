@@ -428,6 +428,8 @@ def int_type_next_after(
     assert direction in [-1, +1]
 
     # x is guaranteed to be either an int or a float
+    if math.isinf(x):
+        return x
     if direction < 0:
         return math.ceil(x) - 1
     return math.floor(x) + 1

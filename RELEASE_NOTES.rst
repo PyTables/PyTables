@@ -446,6 +446,10 @@ Bugs fixed
   ``table.where("a > b")`` or ``table.where("a == a")``, no longer raise
   ``AttributeError: 'Column' object has no attribute 'tolist'``.  The index
   of such a column is not used for that comparison.
+* Queries on an indexed integer column no longer raise ``OverflowError`` for
+  infinite limits like ``col < inf``, for limits outside of the 64-bit range,
+  and for limits outside of the column range like ``col >= -1`` on a
+  :class:`UInt32Col`.
 * Fix :meth:`Table.read_sorted`, :meth:`Index.read_indices` and
   :meth:`Index.read_sorted` returning only one row when both *start* and
   *step* were given without *stop*.  Passing *start* alone still selects

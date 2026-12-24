@@ -1339,6 +1339,43 @@ class IndexedTableUsage33(IndexedTableUsage):
             )
 
 
+class IndexedLimitsOutsideRangeTestCase(
+    common.TempFileMixin, common.PyTablesTestCase
+):
+    """Limits outside the range of an indexed integer column are valid."""
+
+    def test_limits(self):
+        for name in ("i1", "u1", "i2", "u2", "i4", "u4", "i8"):
+            info = np.iinfo(name)
+            data = np.repeat(np.array([info.min, 5, info.max], name), 100)
+            table = self.h5file.create_table(
+                "/", name, np.rec.fromarrays([data], names="x")
+            )
+            # Two full slices of 128 rows and a last row
+            table.cols.x.create_index(_blocksizes=(512, 256, 128, 32))
+            self.assertEqual(table.cols.x.index.nslices, 2)
+            below, above = [-np.inf, -1e19], [np.inf, 1e19]
+            if name != "i8":
+                below.append(int(info.min) - 1)
+                above.append(int(info.max) + 1)
+
+            expected = {"x < v": 0, "x <= v": 0, "x > v": 300, "x >= v": 300}
+            expected |= {"x == v": 0, "(x > v) & (x < 9)": 200}
+            for condition, nrows in expected.items():
+                for v in below:
+                    with self.subTest(name=name, condition=condition, v=v):
+                        coords = table.get_where_list(condition, {"v": v})
+                        self.assertEqual(len(coords), nrows)
+
+            expected = {"x < v": 300, "x <= v": 300, "x > v": 0, "x >= v": 0}
+            expected |= {"x == v": 0, "(x > 2) & (x < v)": 200}
+            for condition, nrows in expected.items():
+                for v in above:
+                    with self.subTest(name=name, condition=condition, v=v):
+                        coords = table.get_where_list(condition, {"v": v})
+                        self.assertEqual(len(coords), nrows)
+
+
 class IndexedTableUsage34(IndexedTableUsage):
     """Other indexed columns are still used next to such comparisons."""
 
@@ -1447,6 +1484,7 @@ def suite():
         testSuite.addTest(common.make_suite(IndexedTableUsage31))
         testSuite.addTest(common.make_suite(IndexedTableUsage32))
         testSuite.addTest(common.make_suite(IndexedTableUsage33))
+        testSuite.addTest(common.make_suite(IndexedLimitsOutsideRangeTestCase))
         testSuite.addTest(common.make_suite(IndexedTableUsage34))
         testSuite.addTest(common.make_suite(FunctionNamedColumnsTestCase))
 
