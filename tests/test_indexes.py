@@ -2222,6 +2222,41 @@ class CompletelySortedIndexTestCase(
             self.icol.index.read_sorted(start=33, step=5), expected["icol"]
         )
 
+    def test_read_sorted_bounds(self):
+        """Bounds past the end or negative behave like in a slice."""
+        expected = np.sort(self.table[:], order="icol")
+        for bounds in (
+            (0, 110, None),
+            (90, 110, None),
+            (110, 120, None),
+            (0, -2, None),
+            (None, -2, None),
+            (-3, 100, None),
+            (-1, None, None),
+            (-110, 3, None),
+            (0, 1000, 7),
+        ):
+            start, stop, step = bounds
+            with self.subTest(bounds=bounds):
+                rows = self.table.read_sorted(
+                    "icol", start=start, stop=stop, step=step
+                )
+                np.testing.assert_array_equal(rows, expected[slice(*bounds)])
+                np.testing.assert_array_equal(
+                    self.icol.index.read_sorted(*bounds),
+                    expected["icol"][slice(*bounds)],
+                )
+
+        # A start without stop and step selects one row.
+        np.testing.assert_array_equal(
+            self.table.read_sorted("icol", start=-3), expected[-3:-2]
+        )
+
+    def test_index_item_out_of_range(self):
+        for key in (100, -101, -200):
+            with self.subTest(key=key), self.assertRaises(IndexError):
+                self.icol.index[key]
+
     def test05_readSorted5(self):
         """Testing the Table.read_sorted() method with only a step."""
 
