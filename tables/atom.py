@@ -1024,6 +1024,10 @@ class DateTime64Atom(Atom):
     This atom can be used in :class:`Array`, :class:`CArray`, :class:`EArray`
     and :class:`VLArray` datasets, but not in table columns yet.
 
+    .. note::
+
+       This class is provisional: its API may change in future versions.
+
     .. _NumPy datetime units:
        https://numpy.org/doc/stable/reference/arrays.datetime.html
        #datetime-units

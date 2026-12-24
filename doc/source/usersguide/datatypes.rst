@@ -99,6 +99,11 @@ integers, with the unit in an attribute (see :ref:`LeafOptionalAttrsDescr`).
 Versions of PyTables older than 3.12, and other HDF5 applications, can read
 the integers. Columns of tables do not support ``datetime64`` yet.
 
+.. note::
+
+   :class:`tables.DateTime64Atom` is provisional: its API may change in future
+   versions.
+
 Values that the unit of the array can not represent exactly are rejected, and
 so are strings, floats and ``timedelta64`` values: convert them to
 ``datetime64`` first. Beware that NumPy does not check for overflow in that
