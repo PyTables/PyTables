@@ -2455,6 +2455,9 @@ class FancySelectionTestCase(common.TempFileMixin, common.PyTablesTestCase):
         # The next are valid selections for both NumPy and PyTables
         self.working_keyset = [
             ([1, 3], slice(1, n - 1), 2),
+            ([1, 3], slice(1, -1), 2),  # negative stop, positive start
+            (slice(0, -1, 2), slice(None), [1, 0]),
+            ([1, 3], slice(-100, 100), 2),  # bounds past the ends
             ([m - 1, 1, 3, 2], slice(None), 2),  # unordered lists supported
             ([0, 1, 4, 3], slice(None), 2),  # irregular middle, regular ends
             (slice(m), [n - 1, 1, 0], slice(None)),
@@ -2485,6 +2488,9 @@ class FancySelectionTestCase(common.TempFileMixin, common.PyTablesTestCase):
             ([1, 2, 1], 2, 1),  # repeated values
             ([1, 2], 2, [1, 2]),  # several lists
             ([], 2, 1),  # empty selections
+            ([1, 2], slice(2, 1), 1),  # empty slices
+            ([1, 2], slice(-1, 1), 1),
+            ([1, 2], slice(100, 200), 1),
             (Ellipsis, [1, 2], Ellipsis),  # several ellipsis
             # Using booleans instead of ints is deprecated since numpy 1.8
             ([False, True]),  # boolean values with incompatible shape

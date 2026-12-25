@@ -505,6 +505,9 @@ Bugs fixed
   reads ``PYTABLES_FORMAT_VERSION`` through that path, so merely
   identifying a foreign file could trigger the overflow; the buffer is now
   sized for the whole attribute.
+* Slices combined with a list of indices, e.g. ``array[[0, 1], 1:-1]``, now
+  accept a negative stop with a positive start, and bounds past the ends of
+  the axis, instead of raising ``IndexError``.
 * Fix typos in docstrings, comments and error messages.
 * Indexed queries no longer miss infinite values in ``float32`` columns, empty
   strings with ``<`` and ``<=``, or integers with a negative fractional limit

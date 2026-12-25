@@ -464,33 +464,11 @@ class Array(hdf5extension.Array, Leaf):
 
             if step < 1:
                 raise IndexError(f"Step must be >= 1 (got {step})")
-            if stop == start:
+            # Resolve negative bounds and limit both to the axis length
+            start, stop, step = slice(start, stop, step).indices(length)
+            count = len(range(start, stop, step))
+            if count == 0:
                 raise IndexError("Zero-length selections are not allowed")
-            if stop < start:
-                raise IndexError("Reverse-order selections are not allowed")
-            if start < 0:
-                start = length + start
-            if stop < 0:
-                stop = length + stop
-
-            if not 0 <= start <= (length - 1):
-                raise IndexError(
-                    f"Start index {start} out of range (0-{length - 1})"
-                )
-            if not 1 <= stop <= length:
-                raise IndexError(
-                    f"Stop index {stop} out of range (1-{length})"
-                )
-
-            count = (stop - start) // step
-            if (stop - start) % step != 0:
-                count += 1
-
-            if start + count > length:
-                raise IndexError(
-                    f"Selection out of bounds ({start + count}; "
-                    f"axis has {length})"
-                )
 
             return start, count, step
 
