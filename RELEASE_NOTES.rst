@@ -72,6 +72,9 @@ Improvements
 * Fix indexed queries that could miss rows, for instance an ``|`` with a part
   that matches nothing, when an ``ultralight`` or ``light`` index repeated a
   lookup from its cache (issue #201).
+* Fix ``pttree`` on files without any stored data, for instance with only empty
+  tables, links or variable length arrays.  It previously failed with a
+  :exc:`ZeroDivisionError` or a :exc:`KeyError`.
 
 Breaking changes
 ----------------
