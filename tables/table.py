@@ -3168,21 +3168,17 @@ very small/large chunksize, you may want to increase/decrease it.""",
             self._g_copy_rows_optim(obj, start, stop, step)
             return
         lenbuf = self.nrowsinbuf
-        absstep = step
-        if step < 0:
-            absstep = -step
-            start, stop = stop + 1, start + 1
-        if sortby is not None:
-            index = self._check_sortby_csi(sortby, checkCSI)
-        for start2 in range(start, stop, absstep * lenbuf):
-            stop2 = start2 + absstep * lenbuf
-            stop2 = min(stop2, stop)
-            # The next 'if' is not needed, but it doesn't bother either
-            if sortby is None:
-                rows = self[start2:stop2:step]
+        index = self._check_sortby_csi(sortby, checkCSI)
+        for start2 in range(start, stop, step * lenbuf):
+            stop2 = start2 + step * lenbuf
+            if step > 0:
+                stop2 = min(stop2, stop)
             else:
-                coords = index[start2:stop2:step]
-                rows = self.read_coordinates(coords)
+                stop2 = max(stop2, stop)
+                if stop2 < 0:  # it would count from the end
+                    stop2 = None
+            coords = index[start2:stop2:step]
+            rows = self.read_coordinates(coords)
             # Save the records on disk
             obj.append(rows)
         obj.flush()

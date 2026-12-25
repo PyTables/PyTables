@@ -387,6 +387,9 @@ Bugs fixed
   or *stop*, or one past the end, like a slice.  Before, they returned extra
   or no rows, or raised ``OverflowError``.  A *start* without *stop* and
   *step* still selects a single row.
+* The same methods, and :meth:`Table.copy` with *sortby*, now also treat
+  *start* and *stop* like a slice when *step* is negative.  Before, they
+  counted from the end (:issue:`1481`).
 * Preserve input array flavor conversion after expression evaluation fails
   or an expression iterator is suspended or closed.  Existing conversion
   settings are restored after each input buffer is evaluated.
