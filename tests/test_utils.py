@@ -1,4 +1,5 @@
 import sys
+import copy
 from io import StringIO
 from unittest.mock import patch
 
@@ -89,6 +90,39 @@ class PTDumpTestCase(common.PyTablesTestCase):
         mock_open_file.assert_called_once_with(src_fn, "r", allow_pickle=True)
 
 
+class PTDumpRangeTestCase(common.TempFileMixin, common.PyTablesTestCase):
+    """Test the --range option of ptdump"""
+
+    def setUp(self):
+        super().setUp()
+        self.h5file.create_array("/", "array", [10, 11, 12, 13, 14])
+        self.h5file.close()
+
+    def test_range_follows_slice_semantics(self):
+        cases = {
+            "-2,None": [3, 4],
+            "0,-2": [0, 1, 2],
+            "3,20": [3, 4],
+            "None,None,-2": [4, 2, 0],
+            "1,4": [1, 2, 3],
+        }
+        for rng, expected in cases.items():
+            argv = ["ptdump", f"--range={rng}", self.h5fname + ":/array"]
+            with (
+                patch.object(sys, "argv", argv),
+                patch.object(ptdump, "options", copy.copy(ptdump.options)),
+                patch("sys.stdout", new_callable=StringIO) as stdout,
+            ):
+                ptdump.main()
+
+            rows = [
+                line
+                for line in stdout.getvalue().splitlines()
+                if line.startswith("[")
+            ]
+            self.assertEqual(rows, [f"[{i}] {10 + i}" for i in expected], rng)
+
+
 class PTTreeTestCase(common.PyTablesTestCase):
     """Test ptdump"""
 
@@ -147,6 +181,7 @@ def suite():
 
     theSuite.addTest(common.make_suite(PTRepackTestCase))
     theSuite.addTest(common.make_suite(PTDumpTestCase))
+    theSuite.addTest(common.make_suite(PTDumpRangeTestCase))
     theSuite.addTest(common.make_suite(PTTreeTestCase))
     theSuite.addTest(common.make_suite(PTTreeEmptyTestCase))
 
