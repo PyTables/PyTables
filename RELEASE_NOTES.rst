@@ -523,6 +523,8 @@ Bugs fixed
   return wrong rows or raise ``KeyError`` or ``TypeError``.  Negated ``==``
   on non-boolean columns and negated comparisons with floating point values
   now scan the table.
+* Assigning to an empty slice of an array whose start is past its stop, e.g.
+  ``array[3:1] = 0``, no longer crashes or raises :exc:`HDF5ExtError`.
 
 
 Other changes

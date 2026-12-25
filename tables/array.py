@@ -763,6 +763,9 @@ class Array(hdf5extension.Array, Leaf):
     ) -> None:
         """Write `nparr` in a slice based on `startl`, `stopl` and `stepl`."""
         nparr = self._check_shape(nparr, tuple(shape))
+        # Nothing to write, and countl can be negative, e.g. for [3:1]
+        if 0 in shape:
+            return
         countl = ((stopl - startl - 1) // stepl) + 1
         self._g_write_slice(startl, stepl, countl, nparr)
 

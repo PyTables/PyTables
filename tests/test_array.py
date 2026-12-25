@@ -2710,6 +2710,38 @@ class BroadcastTest(common.TempFileMixin, common.PyTablesTestCase):
         self.assertTrue(np.all(h5arr[0] == nparr))
 
 
+class EmptySliceAssignmentTestCase(
+    common.TempFileMixin, common.PyTablesTestCase
+):
+    def test_empty_slices(self):
+        """Assigning to an empty slice does nothing, as in NumPy."""
+        data = np.arange(20, dtype="i4").reshape(5, 4)
+        keys = (
+            slice(3, 1),
+            slice(4, 1, 2),
+            slice(-1, -3),
+            slice(2, 2),
+            slice(5, 8),
+            (slice(None), slice(3, 1)),
+            (0, slice(3, 1)),
+        )
+        for create in (
+            self.h5file.create_array,
+            self.h5file.create_carray,
+            self.h5file.create_earray,
+        ):
+            array = create("/", create.__name__, obj=data)
+            for key in keys:
+                with self.subTest(create=create.__name__, key=key):
+                    array[key] = 0
+                    np.testing.assert_array_equal(array[:], data)
+
+    def test_wrong_shape(self):
+        array = self.h5file.create_array("/", "array", np.arange(5))
+        with self.assertRaises(ValueError):
+            array[3:1] = [1, 2]
+
+
 class TestCreateArrayArgs(common.TempFileMixin, common.PyTablesTestCase):
     where = "/"
     name = "array"
@@ -3215,6 +3247,7 @@ def suite():
         theSuite.addTest(common.make_suite(AccessClosedTestCase))
         theSuite.addTest(common.make_suite(TestCreateArrayArgs))
         theSuite.addTest(common.make_suite(BroadcastTest))
+        theSuite.addTest(common.make_suite(EmptySliceAssignmentTestCase))
         theSuite.addTest(common.make_suite(ArrayDefaultTestCase))
 
         theSuite.addTest(common.make_suite(IndependentIteratorTestCase))
