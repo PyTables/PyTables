@@ -288,7 +288,13 @@ class Col(atom.Atom):
     def _get_init_args(self) -> dict[str, Any]:
         """Get a dictionary of instance constructor arguments."""
         kwargs = {arg: getattr(self, arg) for arg in ("shape", "dflt")}
+        if self.kind in ("complex", "string"):
+            kwargs["itemsize"] = self.itemsize
+        elif self.kind == "enum":
+            kwargs.update(enum=self.enum, base=self.base, dflt=self._defname)
         kwargs["pos"] = getattr(self, "_v_pos", None)
+        if getattr(self, "_v_col_attrs", None):
+            kwargs["attrs"] = dict(self._v_col_attrs)
         return kwargs
 
     def __reduce__(self) -> tuple[Any, ...]:
