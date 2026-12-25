@@ -2,6 +2,7 @@ import sys
 from io import StringIO
 from unittest.mock import patch
 
+import tables as tb
 from tests import common
 from tables.utils import print_versions
 from tables.scripts import ptdump, pttree, ptrepack
@@ -110,12 +111,44 @@ class PTTreeTestCase(common.PyTablesTestCase):
         self.assertEqual(args, (src_fn, "r"))
 
 
+class PTTreeEmptyTestCase(common.TempFileMixin, common.PyTablesTestCase):
+    """Test pttree on files that hold no data."""
+
+    def check_tree(self, *expected, where="/"):
+        tree = pttree.get_tree_str(self.h5file, where)
+        for text in expected:
+            self.assertIn(text, tree)
+        self.assertIn("Mean compression ratio: n/a", tree)
+
+    def test_empty_file(self):
+        self.check_tree("/ (RootGroup)", "Total branch leaves:    0")
+
+    def test_empty_group(self):
+        self.h5file.create_group("/", "group")
+        self.check_tree("group (Group)", where="/group")
+
+    def test_empty_table(self):
+        self.h5file.create_table("/", "table", {"x": tb.Int32Col()})
+        self.check_tree("table (Table)", "disk=0.0B [ 0.0%]")
+
+    def test_soft_link(self):
+        self.h5file.create_soft_link("/", "link", "/missing")
+        self.check_tree("link (SoftLink)", "softlink --> /missing")
+
+    def test_vlarray(self):
+        vlarray = self.h5file.create_vlarray("/", "vlarray", tb.Int32Atom())
+        vlarray.append([1, 2])
+        with self.assertWarnsRegex(UserWarning, "size_on_disk"):
+            self.check_tree("vlarray (VLArray)")
+
+
 def suite():
     theSuite = common.unittest.TestSuite()
 
     theSuite.addTest(common.make_suite(PTRepackTestCase))
     theSuite.addTest(common.make_suite(PTDumpTestCase))
     theSuite.addTest(common.make_suite(PTTreeTestCase))
+    theSuite.addTest(common.make_suite(PTTreeEmptyTestCase))
 
     return theSuite
 

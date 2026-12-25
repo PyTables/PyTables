@@ -250,7 +250,8 @@ def get_tree_str(
     # this will store the PrettyTree objects for every node we're printing
     pretty = {}
 
-    stack = leaves
+    # a group without any leaves is still printed on its own
+    stack = leaves or deque([root])
 
     while stack:
         node = stack.pop()
@@ -274,7 +275,8 @@ def get_tree_str(
                 name += f" ({node.__class__.__name__})"
 
             labels = []
-            ratio = on_disk[path] / total_on_disk
+            # nothing is stored on disk for e.g. empty tables or links
+            ratio = on_disk[path] / total_on_disk if total_on_disk else 0.0
 
             # if the address of this object has a ref_count > 1, it has
             # multiple hardlinks
@@ -363,7 +365,10 @@ def get_tree_str(
     out_str += str(pretty[root._v_pathname]) + "\n" * 2
 
     if print_total:
-        avg_ratio = total_on_disk / total_in_mem
+        if total_in_mem:
+            avg_ratio = f"{total_on_disk / total_in_mem:.2f}"
+        else:
+            avg_ratio = "n/a"
         fsize = Path(f.filename).stat().st_size
 
         out_str += "-" * 60 + "\n"
@@ -372,7 +377,7 @@ def get_tree_str(
             f"Total branch size:      {b2h(total_in_mem)} in memory, "
             f"{b2h(total_on_disk)} on disk\n"
         )
-        out_str += f"Mean compression ratio: {avg_ratio:.2f}\n"
+        out_str += f"Mean compression ratio: {avg_ratio}\n"
         out_str += f"HDF5 file size:         {b2h(fsize)}\n"
         out_str += "-" * 60 + "\n"
 
