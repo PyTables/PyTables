@@ -1987,13 +1987,11 @@ class Index(NotLoggedMixin, Group, indexesextension.Index):
     ) -> np.ndarray:
         """Return the sorted or indices values in the specified range."""
         start, stop, step = self._process_range(start, stop, step)
+        if step < 0:
+            # Read the same range forwards, it is reversed at the end
+            start, stop = stop + 1, start + 1
         if start >= stop:
             return np.empty(0, self.dtype)
-        # Correction for negative values of step (reverse indices)
-        if step < 0:
-            tmp = start
-            start = self.nelements - stop
-            stop = self.nelements - tmp
         if what == "sorted":
             values = self.sorted
             values_lr = self.sortedLR
@@ -2073,8 +2071,7 @@ class Index(NotLoggedMixin, Group, indexesextension.Index):
         else:
             step = idx2long(step)
         # Resolve negative bounds and limit both to the length of the index.
-        start, stop, _ = slice(start, stop).indices(self.nelements)
-        return (start, stop, step)
+        return slice(start, stop, step).indices(self.nelements)
 
     def __getitem__(self, key: int | slice) -> int | np.ndarray:
         """Return the indices values of index in the specified range.

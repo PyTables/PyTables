@@ -1,3 +1,4 @@
+import itertools
 import os
 import copy
 import stat
@@ -2294,10 +2295,8 @@ class CompletelySortedIndexTestCase(
         """Testing the Table.read_sorted() method with negative step (III))."""
 
         table = self.table
-        sstart = 100 - 24 - 1
-        sstop = 100 - 54 - 1
-        sortedtable = np.sort(table[:], order="icol")[sstart:sstop:-1]
-        sortedtable2 = table.read_sorted("icol", start=24, stop=54, step=-1)
+        sortedtable = np.sort(table[:], order="icol")[54:24:-1]
+        sortedtable2 = table.read_sorted("icol", start=54, stop=24, step=-1)
         if common.verbose:
             print("Original sorted table:", sortedtable)
             print("The values from read_sorted:", sortedtable2)
@@ -2307,10 +2306,8 @@ class CompletelySortedIndexTestCase(
         """Testing the Table.read_sorted() method with negative step (IV))."""
 
         table = self.table
-        sstart = 100 - 14 - 1
-        sstop = 100 - 54 - 1
-        sortedtable = np.sort(table[:], order="icol")[sstart:sstop:-3]
-        sortedtable2 = table.read_sorted("icol", start=14, stop=54, step=-3)
+        sortedtable = np.sort(table[:], order="icol")[54:14:-3]
+        sortedtable2 = table.read_sorted("icol", start=54, stop=14, step=-3)
         if common.verbose:
             print("Original sorted table:", sortedtable)
             print("The values from read_sorted:", sortedtable2)
@@ -2320,10 +2317,8 @@ class CompletelySortedIndexTestCase(
         """Testing the Table.read_sorted() method with negative step (V))."""
 
         table = self.table
-        sstart = 100 - 24 - 1
-        sstop = 100 - 25 - 1
-        sortedtable = np.sort(table[:], order="icol")[sstart:sstop:-2]
-        sortedtable2 = table.read_sorted("icol", start=24, stop=25, step=-2)
+        sortedtable = np.sort(table[:], order="icol")[25:24:-2]
+        sortedtable2 = table.read_sorted("icol", start=25, stop=24, step=-2)
         if common.verbose:
             print("Original sorted table:", sortedtable)
             print("The values from read_sorted:", sortedtable2)
@@ -2333,14 +2328,41 @@ class CompletelySortedIndexTestCase(
         """Testing the Table.read_sorted() method with start > stop."""
 
         table = self.table
-        sstart = 100 - 137 - 1
-        sstop = 100 - 25 - 1
-        sortedtable = np.sort(table[:], order="icol")[sstart:sstop:-2]
+        sortedtable = np.sort(table[:], order="icol")[137:25:-2]
         sortedtable2 = table.read_sorted("icol", start=137, stop=25, step=-2)
         if common.verbose:
             print("Original sorted table:", sortedtable)
             print("The values from read_sorted:", sortedtable2)
         self.assertTrue(common.allequal(sortedtable, sortedtable2))
+
+    def test_negative_step(self):
+        """Sorted reads and copies with a negative step act like a slice."""
+        table = self.table
+        table.nrowsinbuf = self.nrowsinbuf
+        index = self.icol.index
+        expected = np.sort(table[:], order="icol")
+        bounds = (None, 0, 4, 55, 99, 200, -1, -30, -200)
+        for start, stop, step in itertools.product(bounds, bounds, (-1, -7)):
+            with self.subTest(start=start, stop=stop, step=step):
+                kwargs = {"start": start, "stop": stop, "step": step}
+                rows = expected[start:stop:step]
+                np.testing.assert_array_equal(
+                    table.read_sorted("icol", **kwargs), rows
+                )
+                np.testing.assert_array_equal(
+                    index.read_sorted(**kwargs), rows["icol"]
+                )
+                self.assertEqual(
+                    [
+                        row["icol"]
+                        for row in table.itersorted("icol", **kwargs)
+                    ],
+                    rows["icol"].tolist(),
+                )
+                copy = table.copy(
+                    "/", "copy", overwrite=True, sortby="icol", **kwargs
+                )
+                np.testing.assert_array_equal(copy[:], rows)
 
     def test05a_readSorted12(self):
         """Testing the Table.read_sorted() method with checkCSI (I)."""
