@@ -1831,28 +1831,28 @@ very small/large chunksize, you may want to increase/decrease it.""",
         return internal_to_flavor(coords, self.flavor)
 
     def itersequence(self, sequence: Sequence) -> Iterator[tableextension.Row]:
-        """Iterate over a sequence of row coordinates."""
+        """Iterate over a sequence of row coordinates.
+
+        The rows are returned in the order of the *sequence*, which can have
+        repeated coordinates.  Negative coordinates count from the end of the
+        table, and an IndexError is raised if any of them is out of range.
+
+        """
         if not hasattr(sequence, "__getitem__"):
             raise TypeError(
                 "Wrong 'sequence' parameter type. Only sequences "
                 "are supported."
             )
-        # start, stop and step are necessary for the new iterator for
-        # coordinates, and perhaps it would be useful to add them as
-        # parameters in the future (not now, because I've just removed
-        # the `sort` argument for 2.1).
-        #
-        # *Important note*: Negative values for step are not supported
-        # for the general case, but only for the itersorted() and
-        # read_sorted() purposes!  The self._process_range_read will raise
-        # an appropriate error.
-        # F. Alted 2008-09-18
-        # A.V. 20130513: _process_range_read --> _process_range
-        start, stop, step = self._process_range(None, None, None)
-        if (start > stop) or (len(sequence) == 0):
+        if len(sequence) == 0:
+            return iter([])
+        if type(sequence) is not list and not isinstance(sequence, np.ndarray):
+            # Other sequences are valid too, e.g. tuples, ranges or Array nodes
+            sequence = np.array(sequence[:])
+        coords = self._point_selection(sequence)
+        if len(coords) == 0:  # e.g. a boolean array without True values
             return iter([])
         row = tableextension.Row(self)
-        return row._iter(start, stop, step, coords=sequence)
+        return row._iter(0, len(coords), 1, coords=coords)
 
     def _check_sortby_csi(
         self, sortby: Column | str, check_csi: bool
