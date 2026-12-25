@@ -2227,7 +2227,9 @@ class Index(NotLoggedMixin, Group, indexesextension.Index):
             # when it is not necessary to do it.
             startlengths = []
             for nrow, length in enumerate(self.lengths):
-                if length > 0:
+                # A reduced index reads chunks around ``start`` even if
+                # ``length`` is 0 (see get_chunkmap()), so keep all rows.
+                if length > 0 or self.reduction > 1:
                     startlengths.append((nrow, self.starts[nrow], length))
             # Compute the size of the recarray (approximately)
             # The +1 at the end is important to avoid 0 lengths

@@ -2893,6 +2893,23 @@ class IndexLimitsTestCase(common.TempFileMixin, common.PyTablesTestCase):
                 ("le", -np.inf),
             )
 
+    def test_cached_lookup(self):
+        """A lookup taken from the cache finds the same rows again."""
+        data = np.rec.fromarrays([np.arange(100)], names="values")
+        for kind in ("ultralight", "light", "medium", "full"):
+            table = self.h5file.create_table("/", "table", data)
+            table.cols.values.create_index(kind=kind)
+            match = "(values >= 1) & (values <= 2)"
+            nomatch = "(values >= -9) & (values <= -8)"
+            table.get_where_list(match)
+            table.get_where_list(nomatch)
+            # A new query string, so only the index lookups are cached
+            with self.subTest(kind=kind):
+                np.testing.assert_array_equal(
+                    table.get_where_list(f"({nomatch}) | ({match})"), [1, 2]
+                )
+            table.remove()
+
     def test_empty_string(self):
         self._check(
             np.repeat([b"", b"ab", b"c"], 100),
