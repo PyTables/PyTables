@@ -69,6 +69,9 @@ Improvements
 * Include the HDF5 back trace in the :exc:`HDF5ExtError` raised when a table
   cannot be created, for instance because it has too many columns
   (issue #655).
+* Fix indexed queries that could miss rows, for instance an ``|`` with a part
+  that matches nothing, when an ``ultralight`` or ``light`` index repeated a
+  lookup from its cache (issue #201).
 
 Breaking changes
 ----------------
