@@ -362,6 +362,11 @@ Deprecations
 Bugs fixed
 ----------
 
+* Fix sorting of ``float16`` columns in indexes, which compared the bit
+  patterns of the values: indexed queries could return no rows, and sorted
+  reads were out of order if there were negative values. Existing indexes on
+  such columns have to be rebuilt with :meth:`Column.reindex`.
+
 * Preserve boolean grouping in compound indexed table queries. Nested
   conjunctions and disjunctions could omit matching rows, including when
   only some conditions were indexable (:issue:`564`).

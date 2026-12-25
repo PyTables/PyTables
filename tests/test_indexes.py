@@ -3162,6 +3162,45 @@ class IndexTempFileTestCase(common.TempFileMixin, common.PyTablesTestCase):
             index.dirty = False
 
 
+class Float16IndexTestCase(common.TempFileMixin, common.PyTablesTestCase):
+    """Sorting of float16 values, which are stored as 16-bit integers."""
+
+    values = np.array(
+        [1.5, -2.0, 0.0, np.nan, -np.inf, 3.0, np.inf, -0.5] * 40, "float16"
+    )
+
+    def setUp(self):
+        super().setUp()
+        self.table = self.h5file.create_table(
+            "/", "table", {"x": tb.Float16Col()}
+        )
+        self.table.append(self.values.view([("x", "float16")]))
+
+    def test_read_sorted(self):
+        self.table.cols.x.create_csindex(_blocksizes=SMALL_BLOCKSIZES)
+        np.testing.assert_array_equal(
+            self.table.read_sorted("x", field="x"), np.sort(self.values)
+        )
+
+    def test_query(self):
+        for kind in ("ultralight", "light", "medium", "full"):
+            self.table.cols.x.create_index(
+                kind=kind, _blocksizes=SMALL_BLOCKSIZES
+            )
+            for condition, expected in (
+                ("x < -1", self.values < -1),
+                ("x == 0", self.values == 0),
+                ("x > 1", self.values > 1),
+            ):
+                with self.subTest(kind=kind, condition=condition):
+                    self.assertTrue(self.table.will_query_use_indexing(condition))
+                    np.testing.assert_array_equal(
+                        self.table.get_where_list(condition, sort=True),
+                        np.flatnonzero(expected),
+                    )
+            self.table.cols.x.remove_index()
+
+
 def suite():
     theSuite = common.unittest.TestSuite()
 
@@ -3205,6 +3244,7 @@ def suite():
         theSuite.addTest(common.make_suite(MismatchedLastRowTestCase))
         theSuite.addTest(common.make_suite(IndexShorterThanTableTestCase))
         theSuite.addTest(common.make_suite(IndexTempFileTestCase))
+        theSuite.addTest(common.make_suite(Float16IndexTestCase))
     if common.heavy:
         # These are too heavy for normal testing
         theSuite.addTest(common.make_suite(AI4bTestCase))
