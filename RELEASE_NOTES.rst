@@ -420,6 +420,10 @@ Bugs fixed
   columns keep their ``attrs``.
 * Point selections preserve coordinate views and accept read-only index arrays.
 * Atom shapes reject non-integer dimensions instead of silently truncating them.
+* Copies of soft and external links, e.g. in a recursive copy of a group, are
+  listed in their new group.  They were missing until the file was reopened,
+  and a copy of the new group lost them.  Copying a link to another group
+  without a new name no longer raises ``TypeError``.
 * Array indexing rejects out-of-range and non-integer indices before converting
   coordinates or accessing data.
 * ``SoftLink.is_dangling()`` returns ``True`` for a dangling link.  It raised

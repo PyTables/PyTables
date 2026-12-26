@@ -24,6 +24,7 @@ import tables as tb
 
 from . import linkextension
 from .node import Node
+from .path import check_name_validity
 from .utils import lazyattr
 from .attributeset import AttributeSet
 
@@ -114,15 +115,15 @@ class Link(Node):
         child nodes.
 
         """
-        newnode = self._f_copy(
+        if newname is not None:
+            check_name_validity(newname)
+            self._g_check_name(newname)
+        return self._f_copy(
             newparent=newparent,
             newname=newname,
             overwrite=overwrite,
             createparents=createparents,
         )
-        # Insert references to a `newnode` via `newname`
-        newnode._v_parent._g_refnode(newnode, newname, True)
-        return newnode
 
     def move(
         self,
