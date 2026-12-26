@@ -39,6 +39,10 @@ Improvements
   Use ``rows.nrow`` for explicit iterators. ``array.nrow`` tracks the
   iterator created by ``iter(array)``. Calling ``next(array)`` directly
   and accessing ``VLArray.listarr`` are deprecated.
+* Allow repeated indices when reading from an :class:`Array`, :class:`CArray`
+  or :class:`EArray` with a list, e.g. ``array[0, [0, 1, 2, 0]]``, like NumPy
+  does.  Writing with repeated indices still raises :exc:`IndexError`
+  (issue #135).
 * Speed up fancy reads and writes on :class:`Array` by selecting regularly
   spaced, increasing index lists with a single HDF5 hyperslab.
 * Reduce peak memory in :meth:`Table.read_where` and

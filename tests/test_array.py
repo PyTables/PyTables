@@ -2485,7 +2485,7 @@ class FancySelectionTestCase(common.TempFileMixin, common.PyTablesTestCase):
         # The next should raise an IndexError
         self.not_working_keyset = [
             np.array([False, True], dtype="b1"),  # boolean arrays
-            ([1, 2, 1], 2, 1),  # repeated values
+            ([True, False, True], 2, 1),  # repeated booleans
             ([1, 2], 2, [1, 2]),  # several lists
             ([], 2, 1),  # empty selections
             ([1, 2], slice(2, 1), 1),  # empty slices
@@ -2543,6 +2543,27 @@ class FancySelectionTestCase(common.TempFileMixin, common.PyTablesTestCase):
                 np.all(a == b),
                 "NumPy array and PyTables selections does not match.",
             )
+
+    def test_repeated_indices(self):
+        """Repeated indices can be read, but not written."""
+        m, n, o = self.shape
+        for key in [
+            ([1, 2, 1], 2, 1),
+            ([0, 0], slice(None), 1),
+            (0, [0, 1, 2, 0]),
+            (slice(None), slice(None), [o - 1, 0, -1, 0]),
+            (slice(1, m, 2), [2, 2, 0], slice(None)),
+            [m - 1, 0, 0, 3],
+            np.array([1, 1, 2], "i8"),
+        ]:
+            with self.subTest(key=key):
+                expected = self.nparr[key]
+                result = self.tbarr[key]
+                self.assertEqual(result.shape, expected.shape)
+                np.testing.assert_array_equal(result, expected)
+                with self.assertRaisesRegex(IndexError, "repeated values"):
+                    self.tbarr[key] = expected
+        np.testing.assert_array_equal(self.tbarr[:], self.nparr)
 
     def test01b_read(self):
         """Test for fancy-selections (not working selections, read)."""

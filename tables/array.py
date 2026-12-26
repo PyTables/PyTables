@@ -393,7 +393,9 @@ class Array(hdf5extension.Array, Leaf):
 
         return startl, stopl, stepl, shape
 
-    def _fancy_selection(self, args: list[int | list[int]]) -> tuple[
+    def _fancy_selection(
+        self, args: list[int | list[int]], reading: bool = False
+    ) -> tuple[
         list[tuple[int, int, int, int, str]],
         tuple[int, np.ndarray] | None,
         tuple[int, ...],
@@ -404,6 +406,10 @@ class Array(hdf5extension.Array, Leaf):
         addition to the standard slice-and-int behavior.
 
         Indexing arguments may be ints, slices or lists of indices.
+
+        The second value returned tells how to reorder the list axis: when
+        `reading`, the position in the data read of every requested index,
+        which may be repeated; otherwise the order in which to write the values.
 
         Note: This is a backport from the h5py project.
 
@@ -528,24 +534,27 @@ class Array(hdf5extension.Array, Leaf):
 
                 # Check whether the list is ordered or not
                 # (only one unordered list is allowed)
-                if len(nexp) != len(np.unique(nexp)):
+                sorted_exp, positions = np.unique(nexp, return_inverse=True)
+                if reading and not any(isinstance(x, bool) for x in exp):
+                    # Repeated values are read once and repeated in memory
+                    neworder = positions
+                    mshape[-1] = len(sorted_exp) if mshape[-1] else 0
+                elif len(nexp) != len(sorted_exp):
                     raise IndexError(
                         "Selection lists cannot have repeated values. "
                         "To see how to handle this, please see "
                         "https://github.com/PyTables/PyTables/issues/1149"
                     )
-                neworder = nexp.argsort()
-                if (
-                    neworder.shape != (len(exp),)
-                    or np.sum(np.abs(neworder - np.arange(len(exp)))) != 0
-                ):
+                else:
+                    neworder = nexp.argsort()
+                if np.any(neworder != np.arange(len(exp))):
                     if reorder is not None:
                         raise IndexError(
                             "Only one selection list can be unordered"
                         )
                     corrected_idx = sum(1 for x in mshape if x != 0) - 1
                     reorder = (corrected_idx, neworder)
-                    nexp = nexp[neworder]
+                nexp = sorted_exp
                 for select_idx in range(len(nexp) + 1):
                     # This crazy piece of code performs a list selection
                     # using HDF5 hyperslabs.
@@ -578,8 +587,9 @@ class Array(hdf5extension.Array, Leaf):
 
         Furthermore, NumPy-style fancy indexing, where a list of indices in a
         certain axis is specified, is also supported.  Note that only one list
-        per selection is supported right now.  Finally, NumPy-style point and
-        boolean selections are supported as well.
+        per selection is supported right now, and that it may repeat indices
+        only for reading.  Finally, NumPy-style point and boolean selections are
+        supported as well.
 
         Examples
         --------
@@ -606,7 +616,9 @@ class Array(hdf5extension.Array, Leaf):
                 arr = self._read_coords(coords)
             except TypeError:
                 # Finally, try with a fancy selection
-                selection, reorder, shape = self._fancy_selection(key)
+                selection, reorder, shape = self._fancy_selection(
+                    key, reading=True
+                )
                 arr = self._read_selection(selection, reorder, shape)
 
         if self.flavor == "numpy" or not self._v_convert:
@@ -747,7 +759,7 @@ class Array(hdf5extension.Array, Leaf):
             # We need to reorder the array
             idx, neworder = reorder
             k = [slice(None)] * len(shape)
-            k[idx] = neworder.argsort()
+            k[idx] = neworder
             # Apparently, a copy is not needed here, but doing it
             # for symmetry with the `_write_selection()` method.
             nparr = nparr[tuple(k)].copy()
