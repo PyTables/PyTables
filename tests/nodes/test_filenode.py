@@ -265,7 +265,9 @@ class WriteFileTestCase(TempFileMixin, TestCase):
             data, b"test\0\0", "File was not grown to the current offset."
         )
 
-        self.fnode.truncate(8)
+        self.fnode.seek(2)
+        self.assertEqual(self.fnode.truncate(8), 8)
+        self.assertEqual(self.fnode.tell(), 2)
         self.fnode.seek(0)
         data = self.fnode.read()
         self.assertEqual(

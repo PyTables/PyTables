@@ -21,6 +21,7 @@ See :ref:`filenode_usersguide` for instructions on use.
 import io
 import os
 import re
+import operator
 import warnings
 from pathlib import Path
 
@@ -163,7 +164,7 @@ class RawPyTablesIO(io.RawIOBase):
         """Truncate file to size bytes.
 
         Size defaults to the current IO position as reported by tell().
-        Return the new size.
+        Return the new size without changing the current stream position.
 
         Currently, this method only makes sense to grow the file node,
         since data can not be rewritten nor deleted.
@@ -174,14 +175,16 @@ class RawPyTablesIO(io.RawIOBase):
 
         if pos is None:
             pos = self._pos
-        elif pos < 0:
+        else:
+            pos = operator.index(pos)
+        if pos < 0:
             raise ValueError(f"negative truncate position {pos!r}")
 
         if pos < self._node.nrows:
             raise OSError("truncating is only allowed for growing a file")
         self._append_zeros(pos - self._node.nrows)
 
-        return self.seek(pos)
+        return pos
 
     # def readable(self) -> bool:
     def readable(self):
