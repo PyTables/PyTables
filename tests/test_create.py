@@ -126,6 +126,21 @@ class CreateTestCase(common.TempFileMixin, common.PyTablesTestCase):
                     self.h5file.create_table("/", "unsupported", description)
                 self.assertNotIn("/unsupported", self.h5file)
 
+    def test_failed_creation_is_not_listed(self):
+        for name in ("unsupported", "_p_unsupported"):
+            with self.subTest(name=name):
+                with self.assertRaises(TypeError):
+                    self.h5file.create_array("/", name, ["é"])
+                self.assertEqual(
+                    sorted(self.root._v_children),
+                    ["agroup", "anarray", "atable"],
+                )
+                self.assertNotIn(name, self.root._v_hidden)
+                self.assertEqual(len(self.h5file.list_nodes("/")), 3)
+                # The name is free again.
+                self.h5file.create_array("/", name, [1])
+                self.h5file.remove_node("/", name)
+
     def test00_isClass(self):
         """Testing table creation."""
 
