@@ -538,6 +538,10 @@ Bugs fixed
   now scan the table.
 * Assigning to an empty slice of an array whose start is past its stop, e.g.
   ``array[3:1] = 0``, no longer crashes or raises :exc:`HDF5ExtError`.
+* Accept a list of records read from a table, e.g. ``[table[0], table[1]]``, in
+  :meth:`Table.append`, :meth:`Table.modify_rows`,
+  :meth:`Table.modify_coordinates` and when assigning to table rows.  It
+  raised :exc:`ValueError` (issue #19).
 
 
 Other changes
