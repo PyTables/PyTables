@@ -362,6 +362,8 @@ Deprecations
 Bugs fixed
 ----------
 
+* Fix ``ptdump --range`` with negative values or with a stop past the last
+  row. The range is now applied like a Python slice.
 * Fix sorting of ``float16`` columns in indexes, which compared the bit
   patterns of the values: indexed queries could return no rows, and sorted
   reads were out of order if there were negative values. Existing indexes on
