@@ -411,6 +411,8 @@ Bugs fixed
 * Atom shapes reject non-integer dimensions instead of silently truncating them.
 * Array indexing rejects out-of-range and non-integer indices before converting
   coordinates or accessing data.
+* ``SoftLink.is_dangling()`` returns ``True`` for a dangling link.  It raised
+  ``NoSuchNodeError``.
 * Reusing an :class:`Expr` after selecting an input range or a smaller output
   no longer truncates later results.  Evaluation and iteration preserve the
   expression's input shape, so ranges can also be reset between calls.
