@@ -235,13 +235,16 @@ def _table__where_indexed(
     if self._dirtycache:
         restorecache(self)
 
-    # Get the values in expression that are not columns
-    values = []
+    # Get the column or the value that each variable in expression stands for
+    variables = []
     for key, value in condvars.items():
         if isinstance(value, np.ndarray):
-            values.append((key, value.item()))
+            # Equal values of different types can select different rows
+            variables.append((key, value.dtype.str, value.item()))
+        else:
+            variables.append((key, value.pathname))
     # Build a key for the sequence cache
-    seqkey = (condition, tuple(values), (start, stop, step))
+    seqkey = (condition, tuple(variables), (start, stop, step))
     # Do a lookup in sequential cache for this query
     nslot = self._seqcache.getslot(seqkey)
     if nslot >= 0:
