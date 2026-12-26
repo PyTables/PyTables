@@ -1,6 +1,7 @@
 import sys
 import copy
 from io import StringIO
+from pathlib import Path
 from unittest.mock import patch
 
 import tables as tb
@@ -50,6 +51,35 @@ class PTRepackTestCase(common.PyTablesTestCase):
             self.assertIs(kwargs["allow_pickle"], expected)
             _, kwargs = mock_copy_leaf.call_args
             self.assertIs(kwargs["allow_pickle"], expected)
+
+
+class PTRepackNonRecursiveTestCase(
+    common.TempFileMixin, common.PyTablesTestCase
+):
+    """Test ptrepack --non-recursive"""
+
+    def test_table_in_subgroup(self):
+        desc = {"a": tb.Int32Col()}
+        self.h5file.create_table("/", "top", desc)
+        self.h5file.create_table("/group", "nested", desc, createparents=True)
+        self.h5file.close()
+
+        dstfile = self.h5fname + ".out"
+        self.addCleanup(Path(dstfile).unlink, missing_ok=True)
+        argv = [
+            "ptrepack",
+            "--non-recursive",
+            self.h5fname + ":/",
+            dstfile + ":/",
+        ]
+        with patch.object(sys, "argv", argv):
+            ptrepack.main()
+
+        with tb.open_file(dstfile) as h5file:
+            self.assertEqual(
+                [node._v_pathname for node in h5file.walk_nodes("/")],
+                ["/", "/group", "/top"],
+            )
 
 
 class PTDumpTestCase(common.PyTablesTestCase):
@@ -180,6 +210,7 @@ def suite():
     theSuite = common.unittest.TestSuite()
 
     theSuite.addTest(common.make_suite(PTRepackTestCase))
+    theSuite.addTest(common.make_suite(PTRepackNonRecursiveTestCase))
     theSuite.addTest(common.make_suite(PTDumpTestCase))
     theSuite.addTest(common.make_suite(PTDumpRangeTestCase))
     theSuite.addTest(common.make_suite(PTTreeTestCase))

@@ -370,6 +370,8 @@ Deprecations
 Bugs fixed
 ----------
 
+* Fix ``ptrepack --non-recursive`` with tables in subgroups, which ended with
+  a :exc:`NoSuchNodeError` after the copy.
 * Fix ``ptdump --range`` with negative values or with a stop past the last
   row. The range is now applied like a Python slice.
 * Fix sorting of ``float16`` columns in indexes, which compared the bit

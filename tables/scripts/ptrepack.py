@@ -350,7 +350,12 @@ def copy_children(
                 dstnode.set_attr("FLAVOR", tb.flavor.internal_flavor)
 
     # Convert the remaining tables with old indexes (if any)
-    for table in srcgroup._f_walknodes("Table"):
+    # (only the tables that have been copied)
+    if recursive:
+        tables = srcgroup._f_walknodes("Table")
+    else:
+        tables = srcgroup._f_list_nodes("Table")
+    for table in tables:
         dsttable = dstfileh.get_node(dstgroup, table._v_pathname)
         recreate_indexes(table, dstfileh, dsttable)
 
