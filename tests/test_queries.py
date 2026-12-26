@@ -1630,6 +1630,117 @@ class ReusedVariableTestCase(common.TempFileMixin, common.PyTablesTestCase):
         )
 
 
+class MixedReductionsTestCase(common.TempFileMixin, common.PyTablesTestCase):
+    """Combine conditions on indexes with and without reduction."""
+
+    nrows = 3000
+
+    def setUp(self):
+        super().setUp()
+        rng = np.random.default_rng(0)
+        data = np.zeros(self.nrows, dtype=[("a", "i4"), ("b", "i4")])
+        data["a"] = rng.permutation(self.nrows)
+        data["b"] = 2 * rng.permutation(self.nrows)
+        self.values = data["a"]
+        self.table = self.h5file.create_table("/", "t", data, chunkshape=16)
+        self.table.cols.a.create_index(kind="light", optlevel=0)
+        self.table.cols.b.create_index(kind="full")
+        self.assertGreater(self.table.cols.a.index.reduction, 1)
+        self.assertEqual(self.table.cols.b.index.reduction, 1)
+
+    def test_or(self):
+        # No row has an odd value in b
+        for condition in ("(a == v) | (b == 3)", "(b == 3) | (a == v)"):
+            with self.subTest(condition=condition):
+                self.assertTrue(
+                    self.table.will_query_use_indexing(condition, {"v": 0})
+                )
+                rows = [
+                    self.table.get_where_list(condition, {"v": value}).tolist()
+                    for value in self.values[:100]
+                ]
+                self.assertEqual(rows, [[row] for row in range(100)])
+
+
+class UnflushedRowsIndexedTestCase(
+    common.TempFileMixin, common.PyTablesTestCase
+):
+    """Query indexed columns if the last rows are not in the index yet."""
+
+    chunkshape = 100
+    nappended = 250
+
+    def _create_table(self, nrows):
+        data = np.zeros(nrows, dtype=[("a", "i4"), ("b", "i4")])
+        data["a"] = np.arange(nrows)
+        data["b"] = 2 * data["a"]
+        table = self.h5file.create_table(
+            "/", "t", data, chunkshape=self.chunkshape
+        )
+        table.cols.a.create_index(kind="light", optlevel=0)
+        table.cols.b.create_index(kind="full")
+        self.assertGreater(table.cols.a.index.reduction, 1)
+        self.assertEqual(table.cols.b.index.reduction, 1)
+        return table
+
+    def _append(self, table):
+        data = np.zeros(self.nappended, dtype=table.dtype)
+        data["a"] = 50005
+        data["b"] = 60005
+        table.append(data)
+        for index in (table.cols.a.index, table.cols.b.index):
+            self.assertFalse(index.dirty)
+            self.assertLess(index.nelements, table.nrows)
+
+    def test_conditions(self):
+        # The index ends at the end of a chunk or within a chunk
+        for nrows in (1800, 1810):
+            new = list(range(nrows, nrows + self.nappended))
+            for condition, expected in (
+                ("a == 50005", new),
+                ("b == 60005", new),
+                ("(b == 60005) | (b == 4)", [2, *new]),
+                ("(b == 60005) & (a == 50005)", new),
+                ("(a == 50005) | (b == 3)", new),
+                ("(b == 3) | (a == 50005)", new),
+                ("(a == 99999) | (b == 3)", []),
+                ("(b == 3) | (a == 99999)", []),
+            ):
+                table = self._create_table(nrows)
+                self._append(table)
+                with self.subTest(nrows=nrows, condition=condition):
+                    self.assertTrue(table.will_query_use_indexing(condition))
+                    rows = table.get_where_list(condition).tolist()
+                    self.assertEqual(rows, expected)
+                table.remove()
+
+    def test_range(self):
+        table = self._create_table(1810)
+        self._append(table)
+        for start, stop, step in ((5, 2051, 2), (1815, 1999, 3), (0, 1810, 1)):
+            with self.subTest(start=start, stop=stop, step=step):
+                rows = table.get_where_list(
+                    "b == 60005", start=start, stop=stop, step=step
+                )
+                expected = [
+                    row for row in range(start, stop, step) if row >= 1810
+                ]
+                self.assertEqual(rows.tolist(), expected)
+
+    def test_repeated_query(self):
+        table = self._create_table(1810)
+        self.assertEqual(table.get_where_list("b == 60005").tolist(), [])
+        for i in range(1, 3):
+            self._append(table)
+            expected = list(range(1810, 1810 + i * self.nappended))
+            for _ in range(2):  # the second time from the cache
+                rows = table.get_where_list("b == 60005")
+                self.assertEqual(rows.tolist(), expected)
+        table.flush()
+        rows = table.get_where_list("b == 60005")
+        self.assertEqual(rows.tolist(), expected)
+
+
 # Main part
 # ---------
 def suite():
@@ -1698,6 +1809,8 @@ def suite():
         testSuite.addTest(common.make_suite(FunctionNamedColumnsTestCase))
         testSuite.addTest(common.make_suite(NegatedIndexedConditionTestCase))
         testSuite.addTest(common.make_suite(ReusedVariableTestCase))
+        testSuite.addTest(common.make_suite(MixedReductionsTestCase))
+        testSuite.addTest(common.make_suite(UnflushedRowsIndexedTestCase))
 
     return testSuite
 

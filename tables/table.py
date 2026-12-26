@@ -268,7 +268,8 @@ def _table__where_indexed(
     idxexprs = compiled.index_expressions
     strexpr = compiled.string_expression
     cmvars = {}
-    tcoords = 0
+    nrowsinchunk = self.chunkshape[0]
+    nchunks = math.ceil(self.nrows / nrowsinchunk)
     for i, idxexpr in enumerate(idxexprs):
         var, ops, lims = idxexpr
         col = condvars[var]
@@ -279,19 +280,22 @@ def _table__where_indexed(
         # Get the number of rows that the indexed condition yields.
         range_ = index.get_lookup_range(ops, lims)
         ncoords = index.search(range_)
-        tcoords += ncoords
+        # Rows appended since the last flush can be missing in the index, so
+        # the chunks that it does not cover completely always have to be read
+        chunkmap = np.ones(shape=nchunks, dtype="bool")
+        nindexed = nchunks
+        if index.nelements < self.nrows:
+            nindexed = index.nelements // nrowsinchunk
         if index.reduction == 1 and ncoords == 0:
-            # No values from index condition, thus the chunkmap should be empty
-            nrowsinchunk = self.chunkshape[0]
-            nchunks = math.ceil(self.nrows / nrowsinchunk)
-            chunkmap = np.zeros(shape=nchunks, dtype="bool")
+            # No values from index condition, thus no indexed chunk is needed
+            chunkmap[:nindexed] = False
         else:
             # Get the chunkmap from the index
-            chunkmap = index.get_chunkmap()
+            chunkmap[:nindexed] = index.get_chunkmap()[:nindexed]
         # Assign the chunkmap to the cmvars dictionary
         cmvars[f"e{i}"] = chunkmap
 
-    if index.reduction == 1 and tcoords == 0:
+    if not any(chunkmap.any() for chunkmap in cmvars.values()):
         # No candidates found in any indexed expression component, so leave now
         self._seqcache.setitem(seqkey, [], 1)
         return iter([])
