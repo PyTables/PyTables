@@ -364,6 +364,19 @@ class ColPickleTestCase(common.PyTablesTestCase):
             self.assertEqual(clone._v_offset, col._v_offset)
             self.assertEqual(clone._v_col_attrs, col._v_col_attrs)
 
+    def test_copy_method(self):
+        for col in (
+            tb.StringCol(5, shape=2, dflt=b"ab", pos=1),
+            tb.ComplexCol(16, pos=2),
+            tb.EnumCol(["red", "green"], "green", base="uint8", pos=3),
+            tb.Int32Col(pos=4, attrs={"unit": "m"}),
+        ):
+            clone = col.copy()
+            self.assertIs(type(clone), type(col))
+            self.assertEqual(clone.itemsize, col.itemsize)
+            self.assertEqual(repr(clone), repr(col))
+        self.assertEqual(tb.StringCol(5).copy(itemsize=8).itemsize, 8)
+
     def test_string(self):
         self._roundtrips(tb.StringCol(1))
 
