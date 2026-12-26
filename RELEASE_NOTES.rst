@@ -39,6 +39,10 @@ Improvements
   Use ``rows.nrow`` for explicit iterators. ``array.nrow`` tracks the
   iterator created by ``iter(array)``. Calling ``next(array)`` directly
   and accessing ``VLArray.listarr`` are deprecated.
+* Allow repeated indices when reading from an :class:`Array`, :class:`CArray`
+  or :class:`EArray` with a list, e.g. ``array[0, [0, 1, 2, 0]]``, like NumPy
+  does.  Writing with repeated indices still raises :exc:`IndexError`
+  (issue #135).
 * Speed up fancy reads and writes on :class:`Array` by selecting regularly
   spaced, increasing index lists with a single HDF5 hyperslab.
 * Reduce peak memory in :meth:`Table.read_where` and
@@ -362,6 +366,8 @@ Deprecations
 Bugs fixed
 ----------
 
+* Fix ``ptdump --range`` with negative values or with a stop past the last
+  row. The range is now applied like a Python slice.
 * Fix sorting of ``float16`` columns in indexes, which compared the bit
   patterns of the values: indexed queries could return no rows, and sorted
   reads were out of order if there were negative values. Existing indexes on
@@ -540,6 +546,14 @@ Bugs fixed
   :class:`EArray`, e.g. ``array[mask, :]`` or ``array[:, mask]``, for reading
   and writing.  An array raised :exc:`TypeError`, and a list of booleans was
   taken as the indices 0 and 1 (issue #310).
+* Indexed queries that repeat a condition with a variable that now stands for
+  another column, e.g. ``table.where("x < 5", {"x": column})`` for several
+  columns, no longer return the rows of the first query.  The same applies to
+  equal values of different types, e.g. ``float32`` and ``float64``.
+* Accept a list of records read from a table, e.g. ``[table[0], table[1]]``, in
+  :meth:`Table.append`, :meth:`Table.modify_rows`,
+  :meth:`Table.modify_coordinates` and when assigning to table rows.  It
+  raised :exc:`ValueError` (issue #19).
 
 
 Other changes

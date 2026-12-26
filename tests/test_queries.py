@@ -1565,6 +1565,71 @@ class NegatedIndexedConditionTestCase(
                 )
 
 
+class ReusedVariableTestCase(common.TempFileMixin, common.PyTablesTestCase):
+    """The same condition can be reused with other columns or values."""
+
+    def setUp(self):
+        super().setUp()
+        nrows = 100
+        data = np.zeros(
+            nrows,
+            dtype=[
+                ("a", "i4"),
+                ("b", "i4"),
+                ("info", [("x", "f8"), ("y", "f8")]),
+            ],
+        )
+        data["a"] = data["info"]["x"] = np.arange(nrows)
+        data["b"] = data["info"]["y"] = np.arange(nrows)[::-1]
+        self.table = self.h5file.create_table("/", "test", data)
+        for name in self.table.colpathnames:
+            self.table.cols._f_col(name).create_csindex()
+
+    def check(self, condition, condvars, expected):
+        self.assertTrue(
+            self.table.will_query_use_indexing(condition, condvars)
+        )
+        self.assertEqual(
+            self.table.get_where_list(condition, condvars).tolist(), expected
+        )
+
+    def test_columns(self):
+        first, last = [0, 1, 2], [97, 98, 99]
+        for name, expected in (
+            ("a", first),
+            ("b", last),
+            ("info/x", first),
+            ("info/y", last),
+            ("a", first),
+        ):
+            with self.subTest(column=name):
+                col = self.table.cols._f_col(name)
+                self.check("col < 3", {"col": col}, expected)
+
+    def test_columns_empty_result(self):
+        cols = self.table.cols
+        cols.a[:] = np.arange(100) + 1000
+        self.table.flush()
+        self.table.reindex_dirty()
+        self.check("col < 3", {"col": cols.a}, [])
+        self.check("col < 3", {"col": cols.b}, [97, 98, 99])
+
+    def test_swapped_columns(self):
+        a, b = self.table.cols.a, self.table.cols.b
+        condition = "(x < 3) & (y > 10)"
+        self.check(condition, {"x": a, "y": b}, [0, 1, 2])
+        self.check(condition, {"x": b, "y": a}, [97, 98, 99])
+
+    def test_value_types(self):
+        # Adding one to this value has no effect in single precision
+        condition = "(a < 3) & (val + one > val)"
+        one = np.float32(1)
+        self.check(condition, {"val": np.float32(2**24), "one": one}, [])
+        self.check(
+            condition, {"val": np.float64(2**24), "one": one}, [0, 1, 2]
+        )
+
+
 # Main part
 # ---------
 def suite():
@@ -1632,6 +1697,7 @@ def suite():
         testSuite.addTest(common.make_suite(NestedIndexConditionsTestCase))
         testSuite.addTest(common.make_suite(FunctionNamedColumnsTestCase))
         testSuite.addTest(common.make_suite(NegatedIndexedConditionTestCase))
+        testSuite.addTest(common.make_suite(ReusedVariableTestCase))
 
     return testSuite
 

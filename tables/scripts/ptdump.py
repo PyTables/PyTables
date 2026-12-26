@@ -34,23 +34,10 @@ def dump_leaf(leaf):
         # print((leaf.read(options.rng.start, options.rng.stop,
         #        options.rng.step))
         # This is better for large objects
-        if options.rng.start is None:
-            start = 0
-        else:
-            start = options.rng.start
-        if options.rng.stop is None:
-            if leaf.shape != ():
-                stop = leaf.shape[0]
-        else:
-            stop = options.rng.stop
-        if options.rng.step is None:
-            step = 1
-        else:
-            step = options.rng.step
         if leaf.shape == ():
             print(f"[SCALAR] {leaf[()]}")
         else:
-            for i in range(start, stop, step):
+            for i in range(*options.rng.indices(leaf.shape[0])):
                 print(f"[{i}] {leaf[i]}")
 
     if isinstance(leaf, tb.table.Table) and options.colinfo:
