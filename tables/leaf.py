@@ -743,6 +743,10 @@ class Leaf(Node):
             return np.array([], dtype="i8")
 
         if key.dtype.kind == "b":
+            if len(self.shape) > 1 and key.shape == self.shape[:1]:
+                # A 1-D mask on a multidimensional dataset selects along the
+                # first axis, like in NumPy.  Leave it to the fancy selection.
+                raise TypeError(f"Invalid coordinates: {input_key!r}")
             if not key.shape == self.shape:
                 raise IndexError(
                     "Boolean indexing array has incompatible shape"
