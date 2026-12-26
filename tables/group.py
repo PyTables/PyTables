@@ -592,7 +592,8 @@ class Group(hdf5extension.Group, Node):
 
         """
         # This can *not* be triggered because of the user.
-        assert childname in self, (
+        # The node need not be in the file: its creation may have failed.
+        assert childname in self._v_children or childname in self._v_hidden, (
             f"group ``{self._v_pathname}`` does not have a child node "
             f"named ``{childname}``"
         )
