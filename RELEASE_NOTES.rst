@@ -472,6 +472,10 @@ Bugs fixed
   :meth:`Table.modify_column` or :meth:`Table.modify_columns`) no longer
   raises ``KeyError``, and indexes on its subcolumns are marked dirty
   (:issue:`699`).
+* Fix :attr:`Row.nrow` when iterating with a negative *step* in
+  :meth:`Table.iterrows` and :meth:`Table.itersorted`.  It was off by one
+  step, or not a row number at all in a sorted iteration, so
+  :meth:`Row.update` wrote the new values into other rows.
 * Setting a table row from a record scalar, e.g. ``table[2] = table[0]``,
   no longer raises ``ValueError``.
 * Queries that compare an indexed column with another column, e.g.

@@ -3940,6 +3940,9 @@ class BasicRangeTestCase(common.TempFileMixin, common.PyTablesTestCase):
                     expected = var2[start:stop:step].tolist()
                     rows = table.iterrows(start, stop, step)
                     self.assertEqual([row["var2"] for row in rows], expected)
+                    rownums = range(table.nrows)[start:stop:step]
+                    rows = table.iterrows(start, stop, step)
+                    self.assertEqual([row.nrow for row in rows], [*rownums])
                     records = table.read(start, stop, step)
                     self.assertEqual(records["var2"].tolist(), expected)
                     column = table.read(start, stop, step, field="var2")
@@ -5490,6 +5493,39 @@ class InterruptedRowUpdateTestCase(
             (i, b"old", float(i)) for i in range(1, 4)
         ]
         self._assert_persisted(expected)
+
+    def test_negative_step(self):
+        for buffersize, start, stop, step in itertools.product(
+            (1, 3, 10), (None, 2), (None, 0), (-1, -2)
+        ):
+            with self.subTest(
+                buffersize=buffersize, start=start, stop=stop, step=step
+            ):
+                name = f"rows{buffersize}{start}{stop}{-step}"
+                table = self._make_table(name, buffersize)
+                expected = table.read()
+                expected["col1"][start:stop:step] += 100
+                for row in table.iterrows(start, stop, step):
+                    row["col1"] += 100
+                    row.update()
+                table.flush()
+                self._assert_persisted(expected.tolist(), f"/{name}")
+
+    def test_negative_step_sorted(self):
+        for buffersize, step in itertools.product((1, 3, 10), (-1, -2)):
+            with self.subTest(buffersize=buffersize, step=step):
+                name = f"sorted{buffersize}{-step}"
+                table = self._make_table(name, buffersize)
+                table.cols.col3[:] = [3.0, 0.0, 2.0, 1.0]
+                table.cols.col3.create_csindex()
+                expected = table.read()
+                rownums = np.argsort(expected["col3"])[::step]
+                expected["col1"][rownums] += 100
+                for row in table.itersorted("col3", step=step):
+                    row["col1"] += 100
+                    row.update()
+                table.flush()
+                self._assert_persisted(expected.tolist(), f"/{name}")
 
     def test_no_node_cache(self):
         self._reopen("a", node_cache_slots=0)
@@ -8882,7 +8918,15 @@ class UninitializedRowTestCase(common.TempFileMixin, common.PyTablesTestCase):
         self.assertRaises(RuntimeError, it.__getitem__, "var2")
         self.assertRaises(RuntimeError, it.__setitem__, "var2", 42)
 
-    def test05_advanced(self):
+    def test05_negative_step(self):
+        """A negative step leaves the iterator just as uninitialized."""
+
+        it = self.table.iterrows(step=-1)
+        self.assertRaises(RuntimeError, it.__getitem__, "var2")
+        self.assertRaises(RuntimeError, it.__setitem__, "var2", 42)
+        self.assertRaises(RuntimeError, it.update)
+
+    def test06_advanced(self):
         """Access works as usual once the iterator has read a row."""
 
         it = self.table.iterrows()

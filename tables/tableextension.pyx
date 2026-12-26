@@ -1123,11 +1123,10 @@ cdef class Row:
     self.step = step
     self.coords = coords
     self.startb = 0
+    self._row = -1  # a sentinel
     if step > 0:
-      self._row = -1  # a sentinel
       self.nrowsread = start
     elif step < 0:
-      self._row = 0
       self.nrowsread = 0
       self.nextelement = start
     self._nrow = start - self.step
@@ -1364,7 +1363,7 @@ cdef class Row:
         else:
           self._row = (self._row + self.step) % len(self.bufcoords)
 
-        self._nrow = self.nextelement - self.step
+        self._nrow = self.bufcoords_data[self._row]
         self.nextelement = self.nextelement + self.step
         # Return this value
         return self
@@ -1478,7 +1477,7 @@ cdef class Row:
         else:
           self._row = (self._row + self.step) % self.nrowsinbuf
 
-        self._nrow = self.nextelement - self.step
+        self._nrow = self.nextelement
         self.nextelement = self.nextelement + self.step
         # Return this value
         return self

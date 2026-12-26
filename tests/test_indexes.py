@@ -2169,6 +2169,26 @@ class CompletelySortedIndexTestCase(
             print("The values from the iterator:", sortedtable2)
         self.assertTrue(common.allequal(sortedtable, sortedtable2))
 
+    def test04_itersorted11(self):
+        """Testing Row.nrow in Table.itersorted() with a negative step."""
+
+        table = self.table
+        for nrowsinbuf in (3, table.nrowsinbuf):
+            table.nrowsinbuf = nrowsinbuf
+            for start, stop, step in [
+                (None, None, -1),
+                (None, None, -5),
+                (55, 33, -5),
+            ]:
+                with self.subTest(
+                    nrowsinbuf=nrowsinbuf, start=start, stop=stop, step=step
+                ):
+                    rownums = self.icol.index[:][start:stop:step].tolist()
+                    rows = table.itersorted(
+                        "icol", start=start, stop=stop, step=step
+                    )
+                    self.assertEqual([row.nrow for row in rows], rownums)
+
     def test05_readSorted1(self):
         """Testing the Table.read_sorted() method with no arguments."""
 
