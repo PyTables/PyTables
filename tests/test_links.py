@@ -306,6 +306,21 @@ class SoftLinkTestCase(common.TempFileMixin, common.PyTablesTestCase):
         self.h5file.root.group1.larr1.remove()
         self.assertNotIn("/group1/larr1", self.h5file)
 
+    def test02_is_dangling(self):
+        """Checking whether a soft link is dangling."""
+
+        root = self.h5file.root
+        relative = self.h5file.create_soft_link("/group1", "rel", "arr2")
+        self.assertFalse(root.larr2.is_dangling())
+        self.assertFalse(relative.is_dangling())
+
+        root.group1.arr2.remove()
+        self.assertTrue(root.larr2.is_dangling())
+        self.assertTrue(relative.is_dangling())
+        self.assertFalse(hasattr(root.larr2, "shape"))
+        with self.assertRaises(tb.NoSuchNodeError):
+            root.larr2[0]
+
     def test03_copy(self):
         """Copying a soft link."""
 

@@ -271,7 +271,7 @@ class SoftLink(linkextension.SoftLink, Link):
         if not self._v_isopen:
             raise tb.ClosedNodeError("the node object is closed")
         if self.is_dangling():
-            return None
+            raise tb.NoSuchNodeError("softlink target does not exist")
         else:
             target_node = self.dereference()
             try:
@@ -294,7 +294,7 @@ class SoftLink(linkextension.SoftLink, Link):
         elif not self._v_isopen:
             raise tb.ClosedNodeError("the node object is closed")
         elif self.is_dangling():
-            raise ValueError("softlink target does not exist")
+            raise tb.NoSuchNodeError("softlink target does not exist")
         else:
             self.dereference().__setattr__(attrname, value)
 
@@ -307,7 +307,7 @@ class SoftLink(linkextension.SoftLink, Link):
         if not self._v_isopen:
             raise tb.ClosedNodeError("the node object is closed")
         if self.is_dangling():
-            raise ValueError("softlink target does not exist")
+            raise tb.NoSuchNodeError("softlink target does not exist")
         return self.dereference().__getitem__(key)
 
     def __setitem__(self, key: str, value: Any) -> None:
@@ -319,12 +319,16 @@ class SoftLink(linkextension.SoftLink, Link):
         if not self._v_isopen:
             raise tb.ClosedNodeError("the node object is closed")
         if self.is_dangling():
-            raise ValueError("softlink target does not exist")
+            raise tb.NoSuchNodeError("softlink target does not exist")
         self.dereference().__setitem__(key, value)
 
     def is_dangling(self) -> bool:
         """Return True if the link is dangling."""
-        return self.dereference() not in self._v_file
+        target = self.target
+        # Check for relative pathnames
+        if not target.startswith("/"):
+            target = self._v_parent._g_join(target)
+        return target not in self._v_file
 
     def __str__(self) -> str:
         """Return a short string representation of the link.
