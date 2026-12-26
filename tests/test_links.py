@@ -325,6 +325,24 @@ class SoftLinkTestCase(common.TempFileMixin, common.PyTablesTestCase):
             self.h5file.root.group1, self.h5file.root.lgroup2()
         )
 
+    def test03_copy_group(self):
+        """Copying a group with a soft link."""
+
+        self.h5file.copy_node("/group1", "/", "group2", recursive=True)
+        group2 = self.h5file.root.group2
+        self.assertEqual(sorted(group2._v_children), ["arr2", "larr1"])
+        self.assertEqual(list(group2._v_links), ["larr1"])
+        group2.larr1.remove()
+        self.assertNotIn("/group2/larr1", self.h5file)
+
+    def test03_copy_same_name(self):
+        """Copying a soft link to another group without a new name."""
+
+        group2 = self.h5file.create_group("/", "group2")
+        larr1 = self.h5file.root.group1.larr1.copy(group2)
+        self.assertEqual(larr1._v_pathname, "/group2/larr1")
+        self.assertEqual(list(group2._v_links), ["larr1"])
+
     def test03_overwrite(self):
         """Overwrite a soft link."""
 
@@ -644,6 +662,14 @@ class ExternalLinkTestCase(common.TempFileMixin, common.PyTablesTestCase):
         self._checkEqualityGroup(
             self.exth5file.root.group1, self.h5file.root.lgroup2()
         )
+
+    def test03_copy_group(self):
+        """Copying a group with an external link."""
+
+        self.h5file.copy_node("/group1", "/", "group2", recursive=True)
+        group2 = self.h5file.root.group2
+        self.assertEqual(sorted(group2._v_children), ["arr2", "larr1"])
+        self.assertEqual(list(group2._v_links), ["larr1"])
 
     def test03_overwrite(self):
         """Overwrite an external link."""

@@ -151,7 +151,15 @@ cdef class Link(Node):
     if stats is not None:
       stats["links"] += 1
 
-    return newparent._v_file.get_node(newparent, newname)
+    link = newparent._v_file.get_node(newparent, newname)
+
+    # The link has been opened, not created, so `newparent` does not know it
+    # if its children are already listed.
+    if (newname not in newparent._v_children
+            and newname not in newparent._v_hidden):
+      newparent._g_refnode(link, newname, validate=False)
+
+    return link
 
 
 cdef class SoftLink(Link):
