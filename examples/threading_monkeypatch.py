@@ -2,6 +2,7 @@
 
 import math
 import queue
+import atexit
 import functools
 import threading
 from pathlib import Path
@@ -15,8 +16,22 @@ class ThreadsafeFileRegistry(tb.file._FileRegistry):
     lock = threading.RLock()
 
     @property
+    def filenames(self):
+        with self.lock:
+            return super().filenames
+
+    @property
     def handlers(self):
-        return self._handlers.copy()
+        with self.lock:
+            return self._handlers.copy()
+
+    def __len__(self):
+        with self.lock:
+            return super().__len__()
+
+    def __contains__(self, filename):
+        with self.lock:
+            return super().__contains__(filename)
 
     def add(self, handler):
         with self.lock:
@@ -26,15 +41,19 @@ class ThreadsafeFileRegistry(tb.file._FileRegistry):
         with self.lock:
             return super().remove(handler)
 
+    def get_handlers_by_name(self, filename):
+        with self.lock:
+            return set(self._name_mapping.get(filename, ()))
+
     def close_all(self):
         with self.lock:
-            return super().close_all(self.handlers)
+            return super().close_all()
 
 
 class ThreadsafeFile(tb.file.File):
-    def __init__(self, *args, **kargs):
+    def __init__(self, *args, **kwargs):
         with ThreadsafeFileRegistry.lock:
-            super().__init__(*args, **kargs)
+            super().__init__(*args, **kwargs)
 
     def close(self):
         with ThreadsafeFileRegistry.lock:
@@ -56,7 +75,9 @@ tb.file._original_File = tb.file.File
 tb.file.File = ThreadsafeFile
 tb.File = ThreadsafeFile
 
+atexit.unregister(tb.file._open_files.close_all)
 tb.file._open_files = ThreadsafeFileRegistry()
+atexit.register(tb.file._open_files.close_all)
 
 
 SIZE = 100
@@ -101,7 +122,7 @@ def main():
     outqueue = queue.Queue()
 
     # start all threads
-    for i in range(NTHREADS):
+    for _ in range(NTHREADS):
         thread = threading.Thread(
             target=run, args=(FILENAME, H5PATH, inqueue, outqueue)
         )
