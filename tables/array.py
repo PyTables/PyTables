@@ -405,7 +405,8 @@ class Array(hdf5extension.Array, Leaf):
         Implements advanced NumPy-style selection operations in
         addition to the standard slice-and-int behavior.
 
-        Indexing arguments may be ints, slices or lists of indices.
+        Indexing arguments may be ints, slices, lists of indices or
+        one-dimensional boolean masks as long as their axis.
 
         The second value returned tells how to reorder the list axis: when
         `reading`, the position in the data read of every requested index,
@@ -503,6 +504,16 @@ class Array(hdf5extension.Array, Leaf):
                     exp = [exp]  # Handle scalar index as a list of length 1
                     mshape.append(0)  # Keep track of scalar index for NumPy
                 else:
+                    if exp and all(
+                        isinstance(x, (bool, np.bool_)) for x in exp
+                    ):
+                        # A mask selects the positions that are True
+                        if len(exp) != length:
+                            raise IndexError(
+                                f"Boolean index has {len(exp)} values, but "
+                                f"axis {idx} has length {length}"
+                            )
+                        exp = np.flatnonzero(exp)
                     mshape.append(len(exp))
                 if len(exp) == 0:
                     raise IndexError(
@@ -601,6 +612,7 @@ class Array(hdf5extension.Array, Leaf):
             array4 = array[1, [1, 5, 10], ..., -1]  # fancy selection
             array5 = array[np.where(array[:] > 4)]  # point selection
             array6 = array[array[:] > 4]            # boolean selection
+            array7 = array[:, array[0] > 4]         # boolean mask on one axis
 
         """
         self._g_check_open()

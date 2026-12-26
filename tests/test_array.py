@@ -2473,6 +2473,14 @@ class FancySelectionTestCase(common.TempFileMixin, common.PyTablesTestCase):
             [1, 3],  # a single list selects along the first axis
             [m - 1, -3],  # unordered and negative, first axis only
             np.array([2, 0], "i8"),  # array instead of list, first axis only
+            # boolean masks on one axis
+            (np.arange(m) % 3 == 0, slice(None), 2),
+            (np.arange(m) != 1, Ellipsis),
+            (slice(None), [False] * (n - 1) + [True], slice(None)),
+            (slice(None), 1, np.arange(o) > 0),
+            (np.ones(m, dtype=bool), slice(None)),
+            np.arange(m) > 1,  # first axis only
+            [True] + [False] * (m - 1),
         ]
 
         # Using booleans instead of ints is deprecated since numpy 1.8
@@ -2494,6 +2502,8 @@ class FancySelectionTestCase(common.TempFileMixin, common.PyTablesTestCase):
             (Ellipsis, [1, 2], Ellipsis),  # several ellipsis
             # Using booleans instead of ints is deprecated since numpy 1.8
             ([False, True]),  # boolean values with incompatible shape
+            (slice(None), [True] * (n + 1), 1),
+            (np.zeros(m, dtype=bool), 2, 1),  # empty mask
         ]
 
         # The next should raise an IndexError in both NumPy and PyTables
@@ -2539,6 +2549,7 @@ class FancySelectionTestCase(common.TempFileMixin, common.PyTablesTestCase):
                 print("Selection to test:", key)
             a = nparr[key]
             b = tbarr[key]
+            self.assertEqual(a.shape, b.shape)
             self.assertTrue(
                 np.all(a == b),
                 "NumPy array and PyTables selections does not match.",
