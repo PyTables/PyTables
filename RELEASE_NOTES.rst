@@ -380,6 +380,11 @@ Bugs fixed
 * Queries on a column with a ``light`` index no longer miss rows that were
   appended after the index was created.  Existing index files do not need
   to be rebuilt.
+* Queries that combine conditions on indexed columns with ``|`` no longer miss
+  rows when the last condition matches nothing in an index without reduction
+  (e.g. of kind ``full``) and another index is reduced (e.g. ``light``).
+* Queries on indexed columns no longer miss rows, or fail with a ``ValueError``,
+  if rows were appended to the table and it was not flushed yet.
 * File nodes count the size of a buffer in bytes, not items, in ``write()``
   and ``readinto()``.  Writing a buffer with multi-byte items (e.g. an
   ``array.array("H")`` or a 16-bit NumPy array) stored only part of the data.
