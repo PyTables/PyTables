@@ -237,7 +237,8 @@ class RawPyTablesIO(io.RawIOBase):
     def readline(self, limit=-1):
         r"""Read and return a line from the stream.
 
-        If limit is specified, at most limit bytes will be read.
+        If limit is specified, at most limit bytes will be read.  A
+        negative limit or None means no limit.
 
         The line terminator is always ``\\n`` for binary files; for text
         files, the newlines argument to open can be used to select the line
@@ -246,6 +247,11 @@ class RawPyTablesIO(io.RawIOBase):
         """
         self._check_closed()
         self._checkReadable()
+
+        if limit is None:
+            limit = -1
+        elif limit == 0:
+            return b""
 
         chunksize = self._node.chunkshape[0] if self._node.chunkshape else -1
 
