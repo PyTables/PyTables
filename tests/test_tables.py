@@ -8712,6 +8712,54 @@ class PointSelectionTestCase(common.TempFileMixin, common.PyTablesTestCase):
         np.testing.assert_array_equal(before, table[:])
 
 
+class IterSequenceTestCase(common.TempFileMixin, common.PyTablesTestCase):
+    def setUp(self):
+        super().setUp()
+        self.data = np.array(
+            [(i, i / 2) for i in range(10, 20)], dtype="i4,f8"
+        )
+        self.table = self.h5file.create_table("/", "table", self.data)
+
+    def check(self, sequence, coords=None):
+        coords = np.array(sequence if coords is None else coords, dtype="i8")
+        for nrowsinbuf in (3, 100):
+            with self.subTest(sequence=sequence, nrowsinbuf=nrowsinbuf):
+                self.table.nrowsinbuf = nrowsinbuf
+                rows = [
+                    (row.nrow, row["f0"], row["f1"])
+                    for row in self.table.itersequence(sequence)
+                ]
+                expected = [(i, *self.data[i].tolist()) for i in coords]
+                self.assertEqual(rows, expected)
+
+    def test_longer_than_table(self):
+        """Repeated coordinates can outnumber the rows of the table."""
+        self.check([3, 1, 1] * 10)
+
+    def test_negative(self):
+        self.check([-1, 0, -10], [9, 0, 0])
+        self.check(np.array([-2, 3], dtype="i2"), [8, 3])
+
+    def test_out_of_range(self):
+        for coord in (10, 11, 1000, -11):
+            for sequence in ([coord], [0, coord], np.array([coord])):
+                with self.subTest(sequence=sequence):
+                    with self.assertRaises(IndexError):
+                        self.table.itersequence(sequence)
+
+    def test_sequence_types(self):
+        coords = [4, 2, 7]
+        array = self.h5file.create_array("/", "coords", coords)
+        for sequence in (coords, tuple(coords), np.array(coords, "u8"), array):
+            self.check(sequence, coords)
+        self.check(range(8, 2, -2))
+        self.check(self.data["f0"] > 17, [8, 9])
+
+    def test_empty(self):
+        for sequence in ([], (), np.array([], dtype="i8"), np.zeros(10, "?")):
+            self.check(sequence, [])
+
+
 # Test for building very large MD columns without defaults
 class MDLargeColTestCase(common.TempFileMixin, common.PyTablesTestCase):
     def test01_create(self):
@@ -9367,6 +9415,7 @@ def suite():
         theSuite.addTest(common.make_suite(TruncateClose2))
         theSuite.addTest(common.make_suite(TruncateBlosc2TestCase))
         theSuite.addTest(common.make_suite(PointSelectionTestCase))
+        theSuite.addTest(common.make_suite(IterSequenceTestCase))
         theSuite.addTest(common.make_suite(MDLargeColNoReopen))
         theSuite.addTest(common.make_suite(MDLargeColReopen))
         theSuite.addTest(common.make_suite(ExhaustedIter))

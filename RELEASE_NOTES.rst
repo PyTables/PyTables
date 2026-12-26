@@ -536,6 +536,10 @@ Bugs fixed
   now scan the table.
 * Assigning to an empty slice of an array whose start is past its stop, e.g.
   ``array[3:1] = 0``, no longer crashes or raises :exc:`HDF5ExtError`.
+* :meth:`Table.itersequence` no longer stops early when the sequence is longer
+  than the table, nor returns wrong rows for coordinates past the end of the
+  table, which now raise :exc:`IndexError`.  It also accepts negative
+  coordinates.
 
 
 Other changes
