@@ -482,6 +482,8 @@ Bugs fixed
   infinite limits like ``col < inf``, for limits outside of the 64-bit range,
   and for limits outside of the column range like ``col >= -1`` on a
   :class:`UInt32Col`.
+* :meth:`Table.itersorted` with a *step* greater than 1 no longer returns
+  wrong rows in tables that do not fit in a single I/O buffer.
 * Fix :meth:`Table.read_sorted`, :meth:`Index.read_indices` and
   :meth:`Index.read_sorted` returning only one row when both *start* and
   *step* were given without *stop*.  Passing *start* alone still selects
