@@ -1321,6 +1321,8 @@ cdef class Row:
     if 0 < self.step:
       while self.nextelement < self.stop:
         if self.nextelement >= self.nrowsread:
+          # With a step, the next element can be after the end of the last read
+          self.nrowsread = self.nextelement
           # Correction for avoiding reading past self.stop
           if self.nrowsread+self.nrowsinbuf > self.stop:
             lenbuf = self.stop-self.nrowsread
