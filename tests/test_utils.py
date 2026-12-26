@@ -66,7 +66,12 @@ class PTRepackNonRecursiveTestCase(
 
         dstfile = self.h5fname + ".out"
         self.addCleanup(Path(dstfile).unlink, missing_ok=True)
-        argv = ["ptrepack", "--non-recursive", self.h5fname + ":/", dstfile + ":/"]
+        argv = [
+            "ptrepack",
+            "--non-recursive",
+            self.h5fname + ":/",
+            dstfile + ":/",
+        ]
         with patch.object(sys, "argv", argv):
             ptrepack.main()
 
