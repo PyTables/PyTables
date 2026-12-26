@@ -362,6 +362,8 @@ Deprecations
 Bugs fixed
 ----------
 
+* Fix ``ptdump --range`` with negative values or with a stop past the last
+  row. The range is now applied like a Python slice.
 * Fix sorting of ``float16`` columns in indexes, which compared the bit
   patterns of the values: indexed queries could return no rows, and sorted
   reads were out of order if there were negative values. Existing indexes on
@@ -540,6 +542,10 @@ Bugs fixed
   another column, e.g. ``table.where("x < 5", {"x": column})`` for several
   columns, no longer return the rows of the first query.  The same applies to
   equal values of different types, e.g. ``float32`` and ``float64``.
+* Accept a list of records read from a table, e.g. ``[table[0], table[1]]``, in
+  :meth:`Table.append`, :meth:`Table.modify_rows`,
+  :meth:`Table.modify_coordinates` and when assigning to table rows.  It
+  raised :exc:`ValueError` (issue #19).
 
 
 Other changes

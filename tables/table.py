@@ -151,6 +151,24 @@ def _convert_structured(
     )
 
 
+def _join_records(obj: Sequence, target: np.dtype) -> Sequence:
+    """Join a sequence of records like ``[table[0], table[1]]`` in an array.
+
+    Anything else is returned as is.  In particular, records with other fields
+    may be the nested columns of a single row.
+    """
+    if (
+        isinstance(obj, (list, tuple))
+        and len(obj) > 0
+        and all(
+            isinstance(row, np.void) and row.dtype.names == target.names
+            for row in obj
+        )
+    ):
+        return np.array(obj)
+    return obj
+
+
 def _index_name_of(node: Node) -> str:
     return f"_i_{node._v_name}"
 
@@ -2501,6 +2519,7 @@ very small/large chunksize, you may want to increase/decrease it.""",
         else:
             # Try to convert the object into a recarray compliant with table
             try:
+                rows = _join_records(rows, self._v_dtype)
                 iflavor = flavor_of(rows)
                 if iflavor != "python":
                     rows = array_as_internal(rows, iflavor)
@@ -2533,6 +2552,7 @@ very small/large chunksize, you may want to increase/decrease it.""",
     def _conv_to_recarr(self, obj: Sequence) -> np.ndarray:
         """Try to convert the object into a recarray."""
         try:
+            obj = _join_records(obj, self._v_dtype)
             iflavor = flavor_of(obj)
             if iflavor != "python":
                 obj = array_as_internal(obj, iflavor)
