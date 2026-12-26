@@ -70,6 +70,10 @@ Improvements
   the searched locations but the extensions can load it, e.g. through an
   rpath. "Blosc2 library not found" is now raised only if the extensions
   cannot be loaded.
+* Do not keep a node in its parent group when creating it fails, e.g.
+  :meth:`File.create_array` with a list of :class:`str`.  The group could not be
+  listed or walked afterwards, and the name stayed taken until the file was
+  reopened.
 * Include the HDF5 back trace in the :exc:`HDF5ExtError` raised when a table
   cannot be created, for instance because it has too many columns
   (issue #655).
