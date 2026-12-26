@@ -201,6 +201,25 @@ class PTTreeTestCase(common.PyTablesTestCase):
         self.assertEqual(args, (src_fn, "r"))
 
 
+class PTTreeLeafTestCase(common.TempFileMixin, common.PyTablesTestCase):
+    """Test pttree with a single node as the root."""
+
+    def test_array(self):
+        self.h5file.create_array("/", "data", [1, 2, 3])
+        tree = pttree.get_tree_str(self.h5file, "/data", print_shape=True)
+        self.assertIn("data (Array)", tree)
+        self.assertIn("shape=(3,)", tree)
+        self.assertIn("Total branch leaves:    1", tree)
+
+    def test_table(self):
+        table = self.h5file.create_table("/", "table", {"x": tb.Int32Col()})
+        table.append([(1,), (2,)])
+        table.flush()
+        tree = pttree.get_tree_str(self.h5file, "/table")
+        self.assertIn("table (Table)", tree)
+        self.assertIn("Total branch leaves:    1", tree)
+
+
 class PTTreeEmptyTestCase(common.TempFileMixin, common.PyTablesTestCase):
     """Test pttree on files that hold no data."""
 
@@ -225,6 +244,12 @@ class PTTreeEmptyTestCase(common.TempFileMixin, common.PyTablesTestCase):
         self.h5file.create_soft_link("/", "link", "/missing")
         self.check_tree("link (SoftLink)", "softlink --> /missing")
 
+    def test_link_root(self):
+        self.h5file.create_soft_link("/", "link", "/missing")
+        self.check_tree(
+            "link (SoftLink)", "softlink --> /missing", where="/link"
+        )
+
     def test_vlarray(self):
         vlarray = self.h5file.create_vlarray("/", "vlarray", tb.Int32Atom())
         vlarray.append([1, 2])
@@ -240,6 +265,7 @@ def suite():
     theSuite.addTest(common.make_suite(PTDumpTestCase))
     theSuite.addTest(common.make_suite(PTDumpRangeTestCase))
     theSuite.addTest(common.make_suite(PTTreeTestCase))
+    theSuite.addTest(common.make_suite(PTTreeLeafTestCase))
     theSuite.addTest(common.make_suite(PTTreeEmptyTestCase))
 
     return theSuite
