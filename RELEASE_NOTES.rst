@@ -536,6 +536,10 @@ Bugs fixed
   now scan the table.
 * Assigning to an empty slice of an array whose start is past its stop, e.g.
   ``array[3:1] = 0``, no longer crashes or raises :exc:`HDF5ExtError`.
+* Accept a boolean mask on one axis of an :class:`Array`, :class:`CArray` or
+  :class:`EArray`, e.g. ``array[mask, :]`` or ``array[:, mask]``, for reading
+  and writing.  An array raised :exc:`TypeError`, and a list of booleans was
+  taken as the indices 0 and 1 (issue #310).
 
 
 Other changes
