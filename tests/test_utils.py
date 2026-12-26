@@ -1,5 +1,7 @@
 import sys
 import copy
+import ntpath
+import posixpath
 from io import StringIO
 from pathlib import Path
 from unittest.mock import patch
@@ -12,6 +14,30 @@ from tables.scripts import ptdump, pttree, ptrepack
 
 class PTRepackTestCase(common.PyTablesTestCase):
     """Test ptrepack"""
+
+    @patch("os.path.splitdrive", posixpath.splitdrive)
+    @patch.object(ptrepack, "copy_leaf")
+    @patch.object(ptrepack.tb, "open_file")
+    def test_single_letter_filenames(self, mock_open_file, mock_copy_leaf):
+        with patch.object(sys, "argv", ["ptrepack", "x:/data", "y:/out"]):
+            ptrepack.main()
+
+        self.assertEqual(mock_open_file.call_args.args, ("x", "r"))
+        self.assertEqual(
+            mock_copy_leaf.call_args.args, ("x", "y", "/data", "/out")
+        )
+
+    @patch("os.path.splitdrive", ntpath.splitdrive)
+    @patch.object(ptrepack, "copy_leaf")
+    @patch.object(ptrepack.tb, "open_file")
+    def test_windows_paths_without_node(self, mock_open_file, mock_copy_leaf):
+        src = r"D:\data\input.h5"
+        dst = "E:/data/output.h5"
+        with patch.object(sys, "argv", ["ptrepack", src, dst]):
+            ptrepack.main()
+
+        self.assertEqual(mock_open_file.call_args.args, (src, "r"))
+        self.assertEqual(mock_copy_leaf.call_args.args, (src, dst, "/", "/"))
 
     @patch.object(ptrepack, "copy_leaf")
     @patch.object(ptrepack.tb, "open_file")

@@ -13,6 +13,7 @@ from time import process_time as cpuclock
 from pathlib import Path
 
 import tables as tb
+from tables.scripts import _split_file_node
 
 # Global variables
 verbose = False
@@ -619,25 +620,8 @@ def main():
             'invalid "complevel" value, it should be in the range [0, 9]'
         )
 
-    # Catch the files passed as the last arguments
-    src = args.src.rsplit(":", 1)
-    dst = args.dst.rsplit(":", 1)
-    if len(src) == 1:
-        srcfile, srcnode = src[0], "/"
-    else:
-        srcfile, srcnode = src
-    if len(dst) == 1:
-        dstfile, dstnode = dst[0], "/"
-    else:
-        dstfile, dstnode = dst
-
-    if srcnode == "":
-        # case where filename == "filename:" instead of "filename:/"
-        srcnode = "/"
-
-    if dstnode == "":
-        # case where filename == "filename:" instead of "filename:/"
-        dstnode = "/"
+    srcfile, srcnode = _split_file_node(args.src)
+    dstfile, dstnode = _split_file_node(args.dst)
 
     # Ignore the warnings for tables that contains oldindexes
     # (these will be handled by the copying routines)

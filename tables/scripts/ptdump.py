@@ -8,6 +8,7 @@ import ast
 import argparse
 
 import tables as tb
+from tables.scripts import _split_file_node
 
 # default options
 options = argparse.Namespace(
@@ -166,15 +167,7 @@ def main():
         else:
             args.dump = 1
 
-    # Catch the files passed as the last arguments
-    src = args.src.rsplit(":", 1)
-    if len(src) == 1:
-        filename, nodename = src[0], "/"
-    else:
-        filename, nodename = src
-        if nodename == "":
-            # case where filename == "filename:" instead of "filename:/"
-            nodename = "/"
+    filename, nodename = _split_file_node(args.src)
 
     try:
         h5file = tb.open_file(filename, "r", allow_pickle=args.allow_pickle)
