@@ -635,6 +635,21 @@ class ReadlineTestCase(TempFileMixin, TestCase):
         self.assertEqual(lines[:-1], [linesep, b"short line" + linesep])
         self.assertTrue(lines[-1].startswith(b"short"))
 
+    def test06_ReadlineZeroLimit(self):
+        """Reading a line with a limit of zero bytes."""
+
+        self.assertEqual(self.fnode.readline(0), b"")
+        self.assertEqual(self.fnode.tell(), 0)
+
+    def test07_ReadlineNoLimit(self):
+        """Reading a line with ``None`` or a negative value as limit."""
+
+        line = self.fnode.readline()
+        for limit in (None, -1):
+            self.fnode.seek(0)
+            self.assertEqual(self.fnode.readline(limit), line)
+            self.assertEqual(self.fnode.tell(), len(line))
+
 
 class MonoReadlineTestCase(ReadlineTestCase):
     """Tests reading one-byte-separated text lines from an existing

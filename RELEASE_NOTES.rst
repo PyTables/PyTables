@@ -389,6 +389,8 @@ Bugs fixed
 * File nodes count the size of a buffer in bytes, not items, in ``write()``
   and ``readinto()``.  Writing a buffer with multi-byte items (e.g. an
   ``array.array("H")`` or a 16-bit NumPy array) stored only part of the data.
+* File nodes return an empty bytes object for ``readline(0)``, instead of a
+  whole line, and accept ``readline(None)``, like the :mod:`io` module.
 * Read full-width 8-, 16-, 32- and 64-bit HDF5 bitfield arrays as unsigned
   integers, preserving their width and byte order. One-bit precision
   bitfields still map to booleans, and wider bitfields with custom
