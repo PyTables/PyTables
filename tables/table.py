@@ -3263,9 +3263,13 @@ very small/large chunksize, you may want to increase/decrease it.""",
         propindexes = kwargs.pop("propindexes", False)
         check_csi = kwargs.pop("checkCSI", False)
         # Compute the correct indices.
-        start, stop, step = self._process_range_read(
-            start, stop, step, warn_negstep=sortby is None
-        )
+        if sortby is None:
+            start, stop, step = self._process_range(start, stop, step)
+        else:
+            # The range has the same meaning as in `read_sorted()`.
+            start, stop, step = self._process_range_read(
+                start, stop, step, warn_negstep=False
+            )
         # And the number of final rows
         nrows = len(range(start, stop, step))
         # Create the new table and copy the selected data.
@@ -3310,7 +3314,8 @@ very small/large chunksize, you may want to increase/decrease it.""",
             a fully sorted order, the index must be a CSI one.  A reverse
             sorted copy can be achieved by specifying a negative value for the
             step keyword.  If sortby is omitted or None, the original table
-            order is used.
+            order is used.  In a sorted copy, start, stop and step have the
+            same meaning as in :meth:`Table.read_sorted`.
         checkCSI
             If true and a CSI index does not exist for the sortby column, an
             error will be raised.  If false (the default), it does nothing.

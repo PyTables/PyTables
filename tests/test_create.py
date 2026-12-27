@@ -1510,6 +1510,45 @@ class CopyFileCase10(common.TempFileMixin, common.PyTablesTestCase):
             Path(self.h5fname2).unlink()
 
 
+class CopyStartTestCase(common.TempFileMixin, common.PyTablesTestCase):
+    """Copies with a start and no stop"""
+
+    nrows = 20
+
+    def setUp(self):
+        super().setUp()
+        data = np.arange(self.nrows * 2, dtype="i4").reshape(self.nrows, 2)
+        table = np.rec.fromarrays(data.T, names="a,b")
+        group = self.h5file.create_group("/", "group")
+        self.h5file.create_array(group, "array", data)
+        self.h5file.create_carray(group, "carray", obj=data)
+        self.h5file.create_earray(group, "earray", obj=data)
+        self.h5file.create_table(group, "table", table)
+        vlarray = self.h5file.create_vlarray(group, "vlarray", tb.Int32Atom())
+        for row in data:
+            vlarray.append(row)
+
+    def test01_leaf(self):
+        """Checking Leaf.copy() with a start and no stop"""
+
+        for leaf in self.h5file.root.group:
+            for start in (0, 5, self.nrows - 1, -3, -1):
+                with self.subTest(leaf=leaf._v_name, start=start):
+                    copy = leaf.copy("/", "copy", overwrite=True, start=start)
+                    expected = leaf[start:]
+                    self.assertEqual(copy.nrows, len(expected))
+                    self.assertTrue(np.array_equal(copy[:], expected))
+
+    def test02_children(self):
+        """Checking Group._f_copy_children() with a start and no stop"""
+
+        group = self.h5file.root.group
+        dest = self.h5file.create_group("/", "dest")
+        group._f_copy_children(dest, start=5)
+        for leaf in dest:
+            self.assertEqual(leaf.nrows, self.nrows - 5, leaf._v_name)
+
+
 class GroupFiltersTestCase(common.TempFileMixin, common.PyTablesTestCase):
     filters = tb.Filters(complevel=4)  # something non-default
 
@@ -2810,6 +2849,7 @@ def suite():
         theSuite.addTest(common.make_suite(CopyGroupCase2))
         theSuite.addTest(common.make_suite(CopyFileCase1))
         theSuite.addTest(common.make_suite(CopyFileCase2))
+        theSuite.addTest(common.make_suite(CopyStartTestCase))
         theSuite.addTest(common.make_suite(GroupFiltersTestCase))
         theSuite.addTest(common.make_suite(SetBloscMaxThreadsTestCase))
         theSuite.addTest(common.make_suite(FilterTestCase))

@@ -881,7 +881,7 @@ class VLArray(hdf5extension.VLArray, Leaf):
         # In the future, some analysis can be done in order to buffer
         # the copy process.
         nrowsinbuf = 1
-        start, stop, step = self._process_range_read(start, stop, step)
+        start, stop, step = self._process_range(start, stop, step)
         # Optimized version (no conversions, no type and shape checks, etc...)
         nrowscopied = SizeType(0)
         nbytes = 0
