@@ -473,6 +473,9 @@ Bugs fixed
   *start* with no *stop* like a Python slice, i.e. the rows from *start* to
   the last one are considered.  Previously only one row was considered
   (:issue:`797`).
+* :meth:`Table.copy` with a *step* no longer raises :exc:`ValueError` when
+  none of the rows in the last buffer is copied, for example every 10th row
+  of a table with large rows.  ``ptrepack --range`` had the same problem.
 * :meth:`Leaf.copy` (and hence :meth:`Group._f_copy_children`,
   :meth:`File.copy_file` and ``ptrepack --range``) now treats a *start* with
   no *stop* like a Python slice, i.e. the rows from *start* to the last one are
