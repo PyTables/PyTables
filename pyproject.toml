@@ -240,6 +240,7 @@ skip = [
     "./doc/html",
     "./tables/*.c",
     "./dist",
+    "./pixi.lock"
 ]
 ignore-words = "./doc/source/spelling_wordlist.txt"
 ignore-words-list = [
