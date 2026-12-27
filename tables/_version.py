@@ -1,2 +1,2 @@
-__version__ = "3.12.0b1"
+__version__ = "3.12.0"
 """The PyTables version number."""
