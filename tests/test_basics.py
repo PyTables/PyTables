@@ -1269,7 +1269,9 @@ class OpenFileTestCase(common.TempFileMixin, common.PyTablesTestCase):
             self.assertIs(self.h5file._node_manager.registry["/arr"], sentinel)
         finally:
             self.h5file._node_manager.registry.pop("/arr", None)
-            arr._v_isopen = False
+            # The node was detached by hand, so release its HDF5 handles here.
+            # Windows cannot delete a file that still has open objects.
+            arr._g_close()
 
 
 class NodeCacheOpenFile(OpenFileTestCase):
