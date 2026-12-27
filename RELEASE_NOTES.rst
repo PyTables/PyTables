@@ -472,8 +472,8 @@ Bugs fixed
 * :meth:`Leaf.copy` (and hence :meth:`Group._f_copy_children`,
   :meth:`File.copy_file` and ``ptrepack --range``) now treats a *start* with
   no *stop* like a Python slice, i.e. the rows from *start* to the last one are
-  copied.  Previously only one row was copied.  :meth:`Table.copy` with
-  *sortby* is not changed.
+  copied.  Previously only one row was copied.  This includes
+  :meth:`Table.copy` with *sortby*.
 * Preserve field values when :meth:`Table.append` converts structured arrays
   with a different dtype or byteorder (:issue:`658`), and copy strided arrays
   before appending their records.

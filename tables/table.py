@@ -3263,13 +3263,9 @@ very small/large chunksize, you may want to increase/decrease it.""",
         propindexes = kwargs.pop("propindexes", False)
         check_csi = kwargs.pop("checkCSI", False)
         # Compute the correct indices.
-        if sortby is None:
-            start, stop, step = self._process_range(start, stop, step)
-        else:
-            # The range has the same meaning as in `read_sorted()`.
-            start, stop, step = self._process_range_read(
-                start, stop, step, warn_negstep=False
-            )
+        start, stop, step = self._process_range(
+            start, stop, step, warn_negstep=sortby is None
+        )
         # And the number of final rows
         nrows = len(range(start, stop, step))
         # Create the new table and copy the selected data.
@@ -3314,8 +3310,7 @@ very small/large chunksize, you may want to increase/decrease it.""",
             a fully sorted order, the index must be a CSI one.  A reverse
             sorted copy can be achieved by specifying a negative value for the
             step keyword.  If sortby is omitted or None, the original table
-            order is used.  In a sorted copy, start, stop and step have the
-            same meaning as in :meth:`Table.read_sorted`.
+            order is used.
         checkCSI
             If true and a CSI index does not exist for the sortby column, an
             error will be raised.  If false (the default), it does nothing.
@@ -3325,6 +3320,11 @@ very small/large chunksize, you may want to increase/decrease it.""",
             If true, the existing indexes in the source table are propagated
             (created) to the new one.  If false (the default), the indexes are
             not propagated.
+
+        .. versionchanged:: 3.12
+           A *start* with no *stop* now copies the rows from *start* to the
+           last one, also when *sortby* is used.  Previously only one row was
+           copied.
 
         """
         return super().copy(

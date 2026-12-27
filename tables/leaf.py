@@ -891,6 +891,11 @@ class Leaf(Node):
         start, stop, step : int
             Specify the range of rows to be copied, with the same meaning as
             in a Python slice; the default is to copy all the rows.
+
+            .. versionchanged:: 3.12
+               A *start* with no *stop* now copies the rows from *start* to
+               the last one.  Previously only one row was copied.
+
         stats
             This argument may be used to collect statistics on the copy
             process. When used, it should be a dictionary with keys 'groups',
