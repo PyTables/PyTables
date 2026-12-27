@@ -7593,6 +7593,41 @@ class CopyIndex12TestCase(CopyIndexTestCase):
     step = 1
 
 
+class CopyIndex13TestCase(CopyIndexTestCase):
+    nrowsinbuf = 2
+    close = 1
+    start = 0
+    stop = 5
+    step = 5  # No row of the last buffer is copied
+
+
+class CopyRangeTestCase(common.TempFileMixin, common.PyTablesTestCase):
+    def test_copy_ranges(self):
+        """Checking that Table.copy() copies the same rows as a slice."""
+        data = np.arange(12).astype([("i", "i4")])
+
+        for nrowsinbuf in (1, 2, 3, 5, 100):
+            table = self.h5file.create_table("/", f"table{nrowsinbuf}", data)
+            table.nrowsinbuf = nrowsinbuf
+            for start, stop, step in itertools.product(
+                (0, 1, 5), range(6, 13), range(1, 14)
+            ):
+                with self.subTest(
+                    nrowsinbuf=nrowsinbuf, start=start, stop=stop, step=step
+                ):
+                    copy = table.copy(
+                        "/",
+                        "copy",
+                        start=start,
+                        stop=stop,
+                        step=step,
+                        overwrite=True,
+                    )
+                    np.testing.assert_array_equal(
+                        copy.read(), data[start:stop:step]
+                    )
+
+
 class LargeRowSize(common.TempFileMixin, common.PyTablesTestCase):
     def test00(self):
         """Checking saving a Table with a moderately large rowsize"""
@@ -9418,6 +9453,8 @@ def suite():
         theSuite.addTest(common.make_suite(CopyIndex10TestCase))
         theSuite.addTest(common.make_suite(CopyIndex11TestCase))
         theSuite.addTest(common.make_suite(CopyIndex12TestCase))
+        theSuite.addTest(common.make_suite(CopyIndex13TestCase))
+        theSuite.addTest(common.make_suite(CopyRangeTestCase))
         theSuite.addTest(common.make_suite(LargeRowSize))
         theSuite.addTest(common.make_suite(BigTablesTestCase))
 
