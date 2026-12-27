@@ -485,6 +485,10 @@ Bugs fixed
   :meth:`Table.modify_coordinates`, or assigned to table rows.
   :meth:`Table.modify_column` and :meth:`Table.modify_columns` now preserve
   the values of structured arrays with a non-native byteorder (:issue:`658`).
+* Allow changing :attr:`Leaf.nrowsinbuf` of a table that has been used
+  already.  :meth:`Table.copy` could write wrong rows or raise
+  :exc:`ValueError`, and :meth:`Table.read_coordinates` and ``table[[1, 2]]``
+  could return too few rows.
 * :meth:`Table.append` no longer overwrites the :class:`Time64Col` values of
   a structured array that matches the table's dtype.
 * Fix :meth:`Table.remove_rows` with a *step* greater than 1, which removed
