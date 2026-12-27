@@ -449,6 +449,8 @@ class Node(metaclass=MetaNode):
             # Note: node_manager.drop_node does not remove the node from the
             # registry if it is still open
             node_manager.registry.pop(pathname, None)
+        elif node_manager.registry.get(pathname) is self:
+            node_manager.registry.pop(pathname, None)
 
         self._v_file = None
         self._v_isopen = False
