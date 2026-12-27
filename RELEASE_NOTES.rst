@@ -75,6 +75,9 @@ Improvements
 * Fix ``pttree`` on files without any stored data, for instance with only empty
   tables, links or variable length arrays.  It previously failed with a
   :exc:`ZeroDivisionError` or a :exc:`KeyError`.
+* Accept Windows paths with a drive letter and no node path, like
+  ``C:\data.h5``, in ``ptrepack``, ``ptdump`` and ``pttree``.  The drive letter
+  was taken as the file name (issue #133).
 
 Breaking changes
 ----------------

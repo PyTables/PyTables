@@ -216,6 +216,20 @@ def check_file_access(
         raise ValueError(f"invalid mode: {mode!r}")
 
 
+def split_node_path(arg: str) -> tuple[str, str]:
+    """Split a ``filename[:nodepath]`` argument of the command line tools.
+
+    The node path defaults to ``/``.  The colon of a Windows drive letter
+    does not start a node path.
+    """
+    drive, path = os.path.splitdrive(arg)
+    filename, sep, nodepath = path.rpartition(":")
+    if not sep:
+        return arg, "/"
+    # "filename:" is the same as "filename:/"
+    return drive + filename, nodepath or "/"
+
+
 def lazyattr(fget: Callable[[Any], Any]) -> property:
     """Create a *lazy attribute* from the result of `fget`.
 

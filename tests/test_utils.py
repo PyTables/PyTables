@@ -1,4 +1,5 @@
 import sys
+import ntpath
 from io import StringIO
 from unittest.mock import patch
 
@@ -32,6 +33,32 @@ class PTRepackTestCase(common.PyTablesTestCase):
 
         args, _ = mock_copy_leaf.call_args_list[0]
         self.assertEqual(args, (src_fn, dst_fn, src_path, dst_path))
+
+    @patch("os.path.splitdrive", ntpath.splitdrive)
+    @patch.object(ptrepack, "copy_leaf")
+    @patch.object(ptrepack.tb, "open_file")
+    def test_paths_windows_no_node(self, mock_open_file, mock_copy_leaf):
+        """Checking a drive letter without a node path: test gh-133"""
+
+        src_fn = "D:\\path\\infile.h5"
+        dst_fn = "C:/path/outfile.h5"
+
+        for src, dst in (
+            (src_fn, dst_fn),
+            (src_fn + ":", dst_fn),
+            (src_fn, dst_fn + ":/"),
+        ):
+            with self.subTest(src=src, dst=dst):
+                mock_open_file.reset_mock()
+                mock_copy_leaf.reset_mock()
+                with patch.object(sys, "argv", ["ptrepack", src, dst]):
+                    ptrepack.main()
+
+                args, _ = mock_open_file.call_args_list[0]
+                self.assertEqual(args, (src_fn, "r"))
+
+                args, _ = mock_copy_leaf.call_args_list[0]
+                self.assertEqual(args, (src_fn, dst_fn, "/", "/"))
 
     @patch.object(ptrepack, "copy_leaf")
     @patch.object(ptrepack.tb, "open_file")
@@ -76,6 +103,20 @@ class PTDumpTestCase(common.PyTablesTestCase):
         self.assertEqual(args, (src_fn, "r"))
         self.assertEqual(kwargs, {"allow_pickle": False})
 
+    @patch("os.path.splitdrive", ntpath.splitdrive)
+    @patch.object(ptdump.tb, "open_file")
+    @patch("sys.stdout", new_callable=StringIO)
+    def test_paths_windows_no_node(self, _, mock_open_file):
+        """Checking a drive letter without a node path: test gh-133"""
+
+        src_fn = "D:\\path\\ptdump.h5"
+        with patch.object(sys, "argv", ["ptdump", src_fn]):
+            ptdump.main()
+
+        mock_open_file.assert_called_once_with(src_fn, "r", allow_pickle=False)
+        h5file = mock_open_file.return_value
+        h5file.get_node.assert_called_once_with("/")
+
     @patch.object(ptdump.tb, "open_file")
     @patch("sys.stdout", new_callable=StringIO)
     def test_allow_pickle(self, _, mock_open_file):
@@ -109,6 +150,22 @@ class PTTreeTestCase(common.PyTablesTestCase):
 
         args, _ = mock_open_file.call_args_list[0]
         self.assertEqual(args, (src_fn, "r"))
+
+    @patch("os.path.splitdrive", ntpath.splitdrive)
+    @patch.object(pttree.tb, "open_file")
+    @patch.object(pttree, "get_tree_str")
+    @patch("sys.stdout", new_callable=StringIO)
+    def test_paths_windows_no_node(self, _, mock_get_tree_str, mock_open_file):
+        """Checking a drive letter without a node path: test gh-133"""
+
+        src_fn = "D:\\path\\pttree.h5"
+        with patch.object(sys, "argv", ["pttree", src_fn]):
+            pttree.main()
+
+        args, _ = mock_open_file.call_args_list[0]
+        self.assertEqual(args, (src_fn, "r"))
+        args, _ = mock_get_tree_str.call_args_list[0]
+        self.assertEqual(args[1], "/")
 
 
 class PTTreeEmptyTestCase(common.TempFileMixin, common.PyTablesTestCase):
