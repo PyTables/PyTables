@@ -374,6 +374,8 @@ Bugs fixed
   a :exc:`NoSuchNodeError` after the copy.
 * Fix ``ptdump --range`` with negative values or with a stop past the last
   row. The range is now applied like a Python slice.
+* ``pttree`` accepts an array, table or link as the node to display, instead
+  of raising :exc:`AttributeError`.
 * Fix sorting of ``float16`` columns in indexes, which compared the bit
   patterns of the values: indexed queries could return no rows, and sorted
   reads were out of order if there were negative values. Existing indexes on

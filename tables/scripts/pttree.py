@@ -174,7 +174,8 @@ def get_tree_str(
     hl_addresses = defaultdict(lambda: None)
     hl_targets = defaultdict(str)
 
-    stack = deque(root)
+    # Only groups iterate over child nodes. Arrays and tables yield data.
+    stack = deque(root) if isinstance(root, tb.Group) else deque([root])
     leaves = deque()
 
     while stack:
