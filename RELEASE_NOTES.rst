@@ -24,6 +24,7 @@ Highlights
 * A very long list of security fixes and C level sanitization has been
   implemented by several contributors. A huge thank you to all of them.
 
+
 Improvements
 ------------
 
@@ -84,6 +85,7 @@ Improvements
   tables, links or variable length arrays.  It previously failed with a
   :exc:`ZeroDivisionError` or a :exc:`KeyError`.
 
+
 Breaking changes
 ----------------
 
@@ -107,6 +109,9 @@ Breaking changes
   virtual datasets mapped from other files) now open as ``UnImplemented``
   unless the file is opened with ``allow_external_data=True``
   (see section below).
+* Unless specifically documented otherwise, now ``start``, ``stop``, ``step``
+  parameters of many ``*Array`` and ``Tables`` methods follow the same
+  conventions used by the built-in ``slice`` function.
 
 
 Security fixes
@@ -355,6 +360,7 @@ Security fixes
 
   See also GHSA-3r7g-mq96-7hhc_.
 
+
 Deprecations
 ------------
 
@@ -366,6 +372,7 @@ Deprecations
   the next version, PyTables will not use `pickle` by default.
   The possibility to opt-in will be kept for the time being for backward
   compatibility.
+
 
 Bugs fixed
 ----------
@@ -380,11 +387,9 @@ Bugs fixed
   patterns of the values: indexed queries could return no rows, and sorted
   reads were out of order if there were negative values. Existing indexes on
   such columns have to be rebuilt with :meth:`Column.reindex`.
-
 * Preserve boolean grouping in compound indexed table queries. Nested
   conjunctions and disjunctions could omit matching rows, including when
   only some conditions were indexable (:issue:`564`).
-
 * Queries on a column with a ``light`` index no longer miss rows that were
   appended after the index was created.  Existing index files do not need
   to be rebuilt.
