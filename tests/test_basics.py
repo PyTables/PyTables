@@ -1228,6 +1228,51 @@ class OpenFileTestCase(common.TempFileMixin, common.PyTablesTestCase):
             print("Value of fileno():", fd)
         self.assertGreaterEqual(fd, 0)
 
+    def test_closed_node_unregistered_on_del(self):
+        """Closing a node during ``__del__`` removes it from the registry."""
+        group = self.h5file.create_group("/", "s")
+        table = self.h5file.create_table(group, "table", {"a": tb.Int64Col()})
+        table.append([(1,), (2,)])
+        table.cols.a.create_index()
+        idx_path = "/s/_i_table"
+        idx_node = self.h5file.get_node(idx_path)
+
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            idx_node.__del__()
+            self.assertFalse(idx_node._v_isopen)
+            self.assertNotIn(idx_path, self.h5file._node_manager.registry)
+            reopened = self.h5file.get_node(idx_path)
+            self.assertTrue(reopened._v_isopen)
+            self.assertIsNot(reopened, idx_node)
+
+        closed_warnings = [
+            str(w.message)
+            for w in caught
+            if "closed node found in the registry" in str(w.message)
+        ]
+        self.assertEqual(closed_warnings, [])
+
+    def test_del_does_not_evict_newer_registered_node(self):
+        """``_g_del_location`` during deletion keeps a newer node registered."""
+        self.h5file.create_array("/", "arr", [1, 2])
+        arr = self.h5file.get_node("/arr")
+
+        class _DummyNode:
+            pass
+
+        sentinel = _DummyNode()
+        arr._v__deleting = True
+        self.h5file._node_manager.registry["/arr"] = sentinel
+        try:
+            arr._g_del_location()
+            self.assertIs(self.h5file._node_manager.registry["/arr"], sentinel)
+        finally:
+            self.h5file._node_manager.registry.pop("/arr", None)
+            # The node was detached by hand, so release its HDF5 handles here.
+            # Windows cannot delete a file that still has open objects.
+            arr._g_close()
+
 
 class NodeCacheOpenFile(OpenFileTestCase):
     node_cache_slots = tb.parameters.NODE_CACHE_SLOTS
