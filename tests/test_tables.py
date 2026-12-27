@@ -8571,6 +8571,25 @@ class TruncateBlosc2TestCase(common.TempFileMixin, common.PyTablesTestCase):
         table.truncate(40)
         self.assertEqual(list(table.read(20, 40)["c1"]), [0] * 20)
 
+    @common.unittest.skipIf(sys.maxsize < 2**32, "requires 64-bit pointers")
+    def test03_grow_huge(self):
+        """Checking blosc2 optimized reads of a huge, mostly missing table"""
+
+        # With HDF5 1.14, there is no memory for a cache with this many chunk
+        # addresses, and the chunks have to be looked up one by one.
+        nrows = 10**15
+        empty = self.h5file.create_table(
+            "/",
+            "empty",
+            self.IRecord,
+            filters=self.table.filters,
+            chunkshape=(2,),
+        )
+        for table, expected in ((empty, [0] * 4), (self.table, [6, 7, 0, 0])):
+            table.truncate(nrows)
+            self.assertEqual(list(table.read(6, 10)["c1"]), expected)
+            self.assertEqual(list(table.read(nrows - 2, nrows)["c1"]), [0, 0])
+
 
 class PointSelectionTestCase(common.TempFileMixin, common.PyTablesTestCase):
     def setUp(self):

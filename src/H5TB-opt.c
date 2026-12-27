@@ -69,6 +69,10 @@ int fill_chunk_addrs(hid_t dataset_id, hsize_t nchunks, chunk_iter_op *chunk_op)
   // Only fill the address cache when needed
   if (chunk_op->addrs == NULL) {
     chunk_op->addrs = (haddr_t*)malloc(nchunks * sizeof(haddr_t));
+    if (chunk_op->addrs == NULL) {
+      // No memory for the cache: the reads look up each chunk instead
+      return 0;
+    }
     // H5Dchunk_iter skips the chunks that do not exist in the file
     for (hsize_t i = 0; i < nchunks; i++) {
       chunk_op->addrs[i] = HADDR_UNDEF;
