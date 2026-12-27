@@ -1448,16 +1448,22 @@ class NestedIndexConditionsTestCase(
 
     def test_grouping(self):
         queries = [
-            "((open == 50) & (symbol == b'sym_0')) | "
-            "((open == 100) & (symbol == b'sym_1'))",
-            "((open == 50) | (open == 100)) & "
-            "((symbol == b'sym_0') | (symbol == b'sym_1'))",
+            (
+                "((open == 50) & (symbol == b'sym_0')) | "
+                "((open == 100) & (symbol == b'sym_1'))"
+            ),
+            (
+                "((open == 50) | (open == 100)) & "
+                "((symbol == b'sym_0') | (symbol == b'sym_1'))"
+            ),
             "(open == 50) & ((symbol == b'sym_0') | (symbol == b'sym_1'))",
             "((symbol == b'sym_0') | (symbol == b'sym_1')) & (open == 50)",
             "(open == 50) | ((open == 100) & (symbol == b'sym_0'))",
             "((open == 100) & (symbol == b'sym_0')) | (open == 50)",
-            "(((open > 40) & (open < 60)) & (symbol == b'sym_0')) | "
-            "(((open > 90) & (open < 110)) & (symbol == b'sym_1'))",
+            (
+                "(((open > 40) & (open < 60)) & (symbol == b'sym_0')) | "
+                "(((open > 90) & (open < 110)) & (symbol == b'sym_1'))"
+            ),
         ]
         self.check_queries(
             [(condition, ("open", "symbol")) for condition in queries]

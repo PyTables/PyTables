@@ -3350,13 +3350,16 @@ class TableModifyStructuredArrayTestCase(
         swapped = dtype["n"].newbyteorder("S")
         for column_dtype in (swapped, np.dtype([("n", swapped)])):
             column = expected["n"].astype(swapped).view(column_dtype)
+
+            def modify_column_func(t, column=column):
+                return t.modify_column(column=column, colname="n")
+
+            def modify_columns_func(t, column=column):
+                return t.modify_columns(columns=column, names=["n"])
+
             modifiers = {
-                "modify_column": lambda t: t.modify_column(
-                    column=column, colname="n"
-                ),
-                "modify_columns": lambda t: t.modify_columns(
-                    columns=column, names=["n"]
-                ),
+                "modify_column": modify_column_func,
+                "modify_columns": modify_columns_func,
             }
             for name, modify in modifiers.items():
                 with self.subTest(dtype=column_dtype, modifier=name):

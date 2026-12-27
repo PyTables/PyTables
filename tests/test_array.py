@@ -2557,7 +2557,7 @@ class FancySelectionTestCase(common.TempFileMixin, common.PyTablesTestCase):
 
     def test_repeated_indices(self):
         """Repeated indices can be read, but not written."""
-        m, n, o = self.shape
+        m, _n, o = self.shape
         for key in [
             ([1, 2, 1], 2, 1),
             ([0, 0], slice(None), 1),

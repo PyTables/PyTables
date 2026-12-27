@@ -553,8 +553,8 @@ cdef class File:
     # """Does this HDF5 file have a PyTables format?"""
 
     assert pymode in ("r", "r+", "a", "w"), (
-      f"an invalid mode string ``{pymode}`` passed the ``check_file_access()`` "
-      "test; please report this to the authors"
+      f"an invalid mode string ``{pymode}`` passed the "
+      "``check_file_access()`` test; please report this to the authors"
     )
 
     image = params.get("DRIVER_CORE_IMAGE")
@@ -996,8 +996,8 @@ cdef class AttributeSet:
       if dtype_ is None:
         H5Tclose(type_id)
         warnings.warn(
-          f"Unsupported type for attribute '{attrname}' in node '{self.name}'. "
-          f"Offending HDF5 class: {class_id}",
+          f"Unsupported type for attribute {attrname!r}' in node "
+          f"{self.name!r}. Offending HDF5 class: {class_id}",
           DataTypeWarning
         )
         self._v_unimplemented.append(attrname)
@@ -1015,8 +1015,8 @@ cdef class AttributeSet:
       if type_size not in (1, 2, 4, 8):
         H5Tclose(type_id)
         warnings.warn(
-          f"Unsupported type for attribute '{attrname}' in node '{self.name}'. "
-          f"Offending HDF5 class: {class_id}",
+          f"Unsupported type for attribute {attrname!r} in node "
+          f"{self.name!r}. Offending HDF5 class: {class_id}",
           DataTypeWarning
         )
         self._v_unimplemented.append(attrname)
@@ -1025,7 +1025,8 @@ cdef class AttributeSet:
       if memory_type_id < 0:
         H5Tclose(type_id)
         raise HDF5ExtError(
-          f"Can't get native type for attribute {attrname} in node {self.name}."
+          f"Can't get native type for attribute {attrname} in node "
+          f"{self.name}."
         )
       try:
         dtype_ = load_enum(type_id)[1]
@@ -1033,8 +1034,8 @@ cdef class AttributeSet:
         H5Tclose(memory_type_id)
         H5Tclose(type_id)
         warnings.warn(
-          f"Unsupported type for attribute '{attrname}' in node '{self.name}'. "
-          f"Offending HDF5 class: {class_id}",
+          f"Unsupported type for attribute {attrname!r} in node "
+          f"{self.name!r}. Offending HDF5 class: {class_id}",
           DataTypeWarning
         )
         self._v_unimplemented.append(attrname)
@@ -1108,8 +1109,8 @@ cdef class AttributeSet:
         # warning explaining the problem. This will allow to continue browsing
         # native HDF5 files, while informing the user about the problem.
         warnings.warn(
-          f"Unsupported type for attribute '{attrname}' in node '{self.name}'. "
-          f"Offending HDF5 class: {class_id}",
+          f"Unsupported type for attribute {attrname!r} in node "
+          f"{self.name!r}. Offending HDF5 class: {class_id}",
           DataTypeWarning
         )
         self._v_unimplemented.append(attrname)
@@ -1142,7 +1143,8 @@ cdef class AttributeSet:
       if memory_type_id < 0:
         H5Tclose(type_id)
         raise HDF5ExtError(
-          f"Can't get native type for attribute {attrname} in node {self.name}."
+          f"Can't get native type for attribute {attrname} in node "
+          f"{self.name}."
         )
     elif class_id != H5T_ENUM:
       memory_type_id = type_id
@@ -1911,7 +1913,9 @@ cdef class Array(Leaf):
     else:
       fill_data = NULL
 
-    cdef hsize_t blocksize = int(os.environ.get("PT_DEFAULT_B2_BLOCKSIZE", "0"))
+    cdef hsize_t blocksize = int(
+      os.environ.get("PT_DEFAULT_B2_BLOCKSIZE", "0")
+    )
     # Create the CArray/EArray
     self.dataset_id = H5ARRAYOmake(
       self.parent_id,
@@ -2797,7 +2801,7 @@ cdef class VLArray(Leaf):
     return datalist
 
   def get_row_size(self, row):
-    """Return the total size in bytes of all the elements contained in a row."""
+    """Return the total size in bytes of all the elements in a row."""
 
     cdef hid_t space_id
     cdef hsize_t size

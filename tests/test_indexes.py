@@ -1,9 +1,9 @@
-import itertools
 import os
 import copy
 import stat
 import operator
 import tempfile
+import itertools
 from pathlib import Path
 
 import numpy as np
@@ -3219,7 +3219,9 @@ class Float16IndexTestCase(common.TempFileMixin, common.PyTablesTestCase):
                 ("x > 1", self.values > 1),
             ):
                 with self.subTest(kind=kind, condition=condition):
-                    self.assertTrue(self.table.will_query_use_indexing(condition))
+                    self.assertTrue(
+                        self.table.will_query_use_indexing(condition)
+                    )
                     np.testing.assert_array_equal(
                         self.table.get_where_list(condition, sort=True),
                         np.flatnonzero(expected),
