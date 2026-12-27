@@ -8536,6 +8536,41 @@ class TruncateBlosc2TestCase(common.TempFileMixin, common.PyTablesTestCase):
             list(table.read()["c1"]), list(range(4)) + [0, 0, 0, 0]
         )
 
+    def test01_append_after_growing(self):
+        """Checking blosc2 optimized reads after growing with truncate()"""
+
+        table = self.table
+        # The rows added by truncate() do not get any chunk in the file.
+        table.truncate(16)
+        table.append([(i,) for i in range(100, 108)])
+        table.flush()
+        expected = list(range(8)) + [0] * 8 + list(range(100, 108))
+
+        self.assertEqual(list(table.read()["c1"]), expected)
+        for start in range(0, 24, 2):
+            self.assertEqual(
+                list(table.read(start, start + 2)["c1"]),
+                expected[start : start + 2],
+            )
+        self.assertEqual(
+            [row["c1"] for row in table.iterrows(12, 20)], expected[12:20]
+        )
+
+    def test02_shrink_and_grow(self):
+        """Checking blosc2 optimized reads of rows removed and added back"""
+
+        table = self.table
+        table.append([(i,) for i in range(8, 40)])
+        table.flush()
+        # With HDF5 1.14, reading fills the chunk address cache.  The next
+        # cache has the same size, so it may reuse that memory, but it must
+        # not keep any of these addresses.
+        self.assertEqual(list(table.read()["c1"]), list(range(40)))
+
+        table.truncate(4)
+        table.truncate(40)
+        self.assertEqual(list(table.read(20, 40)["c1"]), [0] * 20)
+
 
 class PointSelectionTestCase(common.TempFileMixin, common.PyTablesTestCase):
     def setUp(self):
