@@ -9418,6 +9418,8 @@ def suite():
         theSuite.addTest(common.make_suite(CopyIndex7TestCase))
         theSuite.addTest(common.make_suite(CopyIndex8TestCase))
         theSuite.addTest(common.make_suite(CopyIndex9TestCase))
+        theSuite.addTest(common.make_suite(CopyIndex13TestCase))
+        theSuite.addTest(common.make_suite(CopyRangeTestCase))
         theSuite.addTest(common.make_suite(DefaultValues))
         theSuite.addTest(common.make_suite(OldRecordDefaultValues))
         theSuite.addTest(common.make_suite(Length1TestCase))
@@ -9453,8 +9455,6 @@ def suite():
         theSuite.addTest(common.make_suite(CopyIndex10TestCase))
         theSuite.addTest(common.make_suite(CopyIndex11TestCase))
         theSuite.addTest(common.make_suite(CopyIndex12TestCase))
-        theSuite.addTest(common.make_suite(CopyIndex13TestCase))
-        theSuite.addTest(common.make_suite(CopyRangeTestCase))
         theSuite.addTest(common.make_suite(LargeRowSize))
         theSuite.addTest(common.make_suite(BigTablesTestCase))
 
