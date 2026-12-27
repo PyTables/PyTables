@@ -920,7 +920,7 @@ class Array(hdf5extension.Array, Leaf):
     ) -> tuple[Array, int]:
         """Private part of Leaf.copy() for each kind of leaf."""
         # Compute the correct indices.
-        start, stop, step = self._process_range_read(start, stop, step)
+        start, stop, step = self._process_range(start, stop, step)
         # Get the slice of the array
         # (non-buffered version)
         # Other flavors do not keep the unit of datetimes, avoid them.

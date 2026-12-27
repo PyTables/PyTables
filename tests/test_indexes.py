@@ -2417,13 +2417,17 @@ class CompletelySortedIndexTestCase(
         table = self.table
         # Copy to another table
         table.nrowsinbuf = self.nrowsinbuf
-        table2 = table.copy("/", "table2", sortby="icol", start=3)
-        sortedtable = np.sort(table[:], order="icol")[3:4]
-        sortedtable2 = table2[:]
-        if common.verbose:
-            print("Original sorted table:", sortedtable)
-            print("The values from copy:", sortedtable2)
-        self.assertTrue(common.allequal(sortedtable, sortedtable2))
+        for start in (0, 3, table.nrows - 1, table.nrows, -3, -1):
+            with self.subTest(start=start):
+                table2 = table.copy(
+                    "/", "table2", overwrite=True, sortby="icol", start=start
+                )
+                sortedtable = np.sort(table[:], order="icol")[start:]
+                sortedtable2 = table2[:]
+                if common.verbose:
+                    print("Original sorted table:", sortedtable)
+                    print("The values from copy:", sortedtable2)
+                np.testing.assert_array_equal(sortedtable2, sortedtable)
 
     def test06_copy_sorted4(self):
         """Testing the Table.copy(sortby) method with start, stop."""

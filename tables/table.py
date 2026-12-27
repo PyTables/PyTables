@@ -3263,7 +3263,7 @@ very small/large chunksize, you may want to increase/decrease it.""",
         propindexes = kwargs.pop("propindexes", False)
         check_csi = kwargs.pop("checkCSI", False)
         # Compute the correct indices.
-        start, stop, step = self._process_range_read(
+        start, stop, step = self._process_range(
             start, stop, step, warn_negstep=sortby is None
         )
         # And the number of final rows
@@ -3320,6 +3320,11 @@ very small/large chunksize, you may want to increase/decrease it.""",
             If true, the existing indexes in the source table are propagated
             (created) to the new one.  If false (the default), the indexes are
             not propagated.
+
+        .. versionchanged:: 3.12
+           A *start* with no *stop* now copies the rows from *start* to the
+           last one, also when *sortby* is used.  Previously only one row was
+           copied.
 
         """
         return super().copy(
