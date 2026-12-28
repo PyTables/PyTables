@@ -3246,6 +3246,75 @@ class TableAppendStructuredArrayTestCase(
             self.assertIs(np.shares_memory(result, array), shared)
 
 
+class ModifyColumnShapeTestCase(common.TempFileMixin, common.PyTablesTestCase):
+    """Modify multidimensional columns that have dimensions of length one."""
+
+    shapes = [(1,), (3,), (1, 3), (3, 1), (1, 1), (2, 1, 2)]
+
+    def create_table(self, shape):
+        desc = {"a": tb.Int32Col(shape=shape), "n": {"b": tb.Int32Col()}}
+        table = self.h5file.create_table("/", f"t{len(shape)}", desc)
+        rows = np.zeros(6, dtype=table.dtype)
+        rows["a"] = np.arange(rows["a"].size).reshape(rows["a"].shape)
+        table.append(rows)
+        table.flush()
+        return table
+
+    def check(self, modify):
+        for shape in self.shapes:
+            for start, stop in [(0, 6), (1, 4), (2, 3)]:
+                for tolist in (False, True):
+                    with self.subTest(
+                        shape=shape, start=start, stop=stop, tolist=tolist
+                    ):
+                        table = self.create_table(shape)
+                        expected = table.read(field="a")
+                        value = -1 - expected[start:stop]
+                        expected[start:stop] = value
+                        if tolist:
+                            value = value.tolist()
+                        try:
+                            modify(table, start, stop, value)
+                            result = table.read(field="a")
+                        finally:
+                            table.remove()
+                        np.testing.assert_array_equal(result, expected)
+
+    def test_modify_column(self):
+        def modify(table, start, stop, value):
+            table.modify_column(start, stop, column=value, colname="a")
+
+        self.check(modify)
+
+    def test_modify_column_no_stop(self):
+        """The number of rows to modify is taken from the data."""
+
+        def modify(table, start, stop, value):
+            nrows = table.modify_column(start, column=value, colname="a")
+            self.assertEqual(nrows, stop - start)
+
+        self.check(modify)
+
+    def test_modify_columns(self):
+        def modify(table, start, stop, value):
+            table.modify_columns(start, stop, columns=[value], names=["a"])
+
+        self.check(modify)
+
+    def test_setitem_slice(self):
+        def modify(table, start, stop, value):
+            table.cols.a[start:stop] = value
+
+        self.check(modify)
+
+    def test_setitem_int(self):
+        def modify(table, start, stop, value):
+            for i in range(start, stop):
+                table.cols.a[i] = value[i - start]
+
+        self.check(modify)
+
+
 class TableModifyStructuredArrayTestCase(
     common.TempFileMixin, common.PyTablesTestCase
 ):
@@ -9354,6 +9423,7 @@ def suite():
         theSuite.addTest(common.make_suite(NonNestedTableReadTestCase))
         theSuite.addTest(common.make_suite(TableReadByteorderTestCase))
         theSuite.addTest(common.make_suite(TableAppendStructuredArrayTestCase))
+        theSuite.addTest(common.make_suite(ModifyColumnShapeTestCase))
         theSuite.addTest(common.make_suite(TableModifyStructuredArrayTestCase))
         theSuite.addTest(common.make_suite(IterRangeTestCase))
         theSuite.addTest(common.make_suite(RecArrayRangeTestCase))
