@@ -155,10 +155,6 @@ jobs:
         # ``build-system.requires`` in ``pyproject.toml``.
         conda install -q bzip2 hdf5 lzo zlib pip
         python -m pip install --require-hashes -r requirements.txt
-    - name: Update NumPy
-      if: ${{ matrix.os == 'windows-latest' && matrix.python == '3.15' }}
-      run: |
-        python -m pip install -U numpy
     - name: Reinstall NumPy dev
       if: ${{ matrix.numpy == 'dev' }}
       run: |
