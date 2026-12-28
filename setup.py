@@ -800,7 +800,7 @@ if __name__ == "__main__":
 
     def_macros = [
         ("NDEBUG", 1),
-        ("NPY_TARGET_VERSION", "NPY_1_20_API_VERSION"),
+        # ("NPY_TARGET_VERSION", "NPY_1_20_API_VERSION"),
     ]
 
     # Define macros for Windows platform
@@ -850,7 +850,7 @@ if __name__ == "__main__":
     # CFLAGS.append("-DH5_NO_DEPRECATED_SYMBOLS")
 
     # Do not use numpy deprecated API
-    CFLAGS.append("-DNPY_NO_DEPRECATED_API=NPY_1_7_API_VERSION")
+    CFLAGS.append("-DNPY_NO_DEPRECATED_API=NPY_2_0_API_VERSION")
 
     # Try to locate the compulsory and optional libraries.
     lzo2_enabled = False
