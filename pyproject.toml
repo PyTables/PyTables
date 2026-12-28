@@ -201,7 +201,6 @@ line-length = 79
 #     "string_processing",
 #     "wrap_long_dict_values_in_parens",
 # ]
-target-version = ['py311']
 extend-exclude = "(^/c-blosc|^/hdf5-blosc|^/hdf5-blosc2)"
 
 
