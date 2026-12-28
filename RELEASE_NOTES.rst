@@ -14,6 +14,12 @@ Changes from 3.12.0 to 3.12.1
   conversion could transpose an :class:`EArray` with a non-leading
   enlargeable dimension or lose the shape of scalar and empty arrays
   (:issue:`660`).
+* Fix an out-of-bounds write appending to an :class:`EArray` whose dataspace
+  has no unlimited dimension.  A file can label such a dataset
+  ``CLASS=EARRAY``, which leaves :attr:`Leaf.extdim` at -1, and the append
+  path used it to index the dimension arrays it passes to HDF5.
+  :meth:`EArray.append` now rejects a non-enlargeable dataset with a
+  :exc:`ValueError`, like :meth:`Leaf.truncate` already did.
 
 
 Changes from 3.11.1 to 3.12.0

@@ -2884,6 +2884,36 @@ class AccessClosedTestCase(common.TempFileMixin, common.PyTablesTestCase):
         )
 
 
+class NonEnlargeableAppendTestCase(
+    common.TempFileMixin, common.PyTablesTestCase
+):
+    """An ``EArray`` whose dataspace has no unlimited dimension."""
+
+    def _forge_earray(self, create, *args, **kwargs):
+        # PyTables always leaves one dimension unlimited under this class,
+        # so label a non-enlargeable dataset as an ``EArray`` and reopen it.
+        array = create(self.h5file.root, "array", *args, **kwargs)
+        array._v_attrs._g__setattr("CLASS", "EARRAY")
+        self._reopen(mode="a")
+        return self.h5file.root.array
+
+    def test_append(self):
+        array = self._forge_earray(
+            self.h5file.create_carray, atom=tb.Int32Atom(), shape=(4,)
+        )
+        self.assertEqual(array.extdim, -1)
+        # As many values as the array holds, so that the shape check of
+        # ``_check_shape_append()`` is not the one refusing them.
+        self.assertRaises(ValueError, array.append, np.zeros(4, dtype="i4"))
+        self.assertEqual(array.shape, (4,))
+
+    def test_append_scalar(self):
+        array = self._forge_earray(self.h5file.create_array, obj=np.int32(1))
+        self.assertEqual(array.extdim, -1)
+        self.assertRaises(ValueError, array.append, np.int32(2))
+        self.assertEqual(array.shape, ())
+
+
 class TestCreateEArrayArgs(common.TempFileMixin, common.PyTablesTestCase):
     obj = np.array([[1, 2, 3], [4, 5, 6], [7, 8, 9]])
     where = "/"
@@ -3243,6 +3273,7 @@ def suite():
         theSuite.addTest(common.make_suite(MDAtomNoReopen))
         theSuite.addTest(common.make_suite(MDAtomReopen))
         theSuite.addTest(common.make_suite(AccessClosedTestCase))
+        theSuite.addTest(common.make_suite(NonEnlargeableAppendTestCase))
         theSuite.addTest(common.make_suite(TestCreateEArrayArgs))
     if common.heavy:
         theSuite.addTest(common.make_suite(Slices3EArrayTestCase))

@@ -2081,6 +2081,14 @@ cdef class Array(Leaf):
     if self.atom.kind == "reference":
       raise ValueError("Cannot append to the reference types")
 
+    # ``extdim`` indexes the dimension arrays below, and it is -1 when the
+    # dataspace has no unlimited dimension, as for ``Array``/``CArray``.  A
+    # file can label such a dataset ``CLASS=EARRAY``, which brings it here.
+    if self.extdim < 0:
+      raise ValueError(
+        f"Array ``{self._v_pathname}`` has no enlargeable dimension"
+      )
+
     # Allocate space for the dimension axis info
     dims_arr = npy_malloc_dims(self.rank, PyArray_DIMS(nparr))
     # Get the pointer to the buffer data area
