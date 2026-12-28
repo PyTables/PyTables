@@ -21,7 +21,6 @@ from pathlib import Path
 from setuptools import Extension, setup
 from packaging.version import Version
 from setuptools.command.build_ext import build_ext
-from setuptools.command.bdist_wheel import bdist_wheel
 
 # The name for the pkg-config utility
 PKG_CONFIG = "pkg-config"
@@ -251,17 +250,6 @@ class BuildExtensions(build_ext):
                 ext.include_dirs.append(numpy_incl)
 
         build_ext.run(self)
-
-
-# https://github.com/joerick/python-abi3-package-sample/blob/main/setup.py
-class bdist_wheel_abi3(bdist_wheel):  # noqa: D101
-    def get_tag(self):  # noqa: D102
-        python, abi, plat = super().get_tag()
-
-        if python.startswith("cp"):
-            return "cp311", "abi3", plat
-
-        return python, abi, plat
 
 
 class DefaultDirs(NamedTuple):
@@ -1095,7 +1083,6 @@ if __name__ == "__main__":
         abi3_macros.append(("Py_LIMITED_API", "0x030B0000"))  # 3.11
         abi3_cflags = f"-D{'='.join(abi3_macros[-1])}"
         abi3_ext_kwargs["py_limited_api"] = True
-        cmdclass["bdist_wheel"] = bdist_wheel_abi3
 
     def get_cython_extfiles(extnames):
         extdir = Path("tables")
