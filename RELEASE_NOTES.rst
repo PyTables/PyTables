@@ -7,6 +7,14 @@
 
 .. py:currentmodule:: tables
 
+Changes from 3.12.0 to 3.12.1
+=============================
+
+* Preserve shape and dtype when converting arrays to NumPy.  Previously,
+  conversion could transpose an :class:`EArray` with a non-leading
+  enlargeable dimension or lose the shape of scalar and empty arrays
+  (:issue:`660`).
+
 
 Changes from 3.11.1 to 3.12.0
 =============================
@@ -370,10 +378,6 @@ Deprecations
 Bugs fixed
 ----------
 
-* Preserve shape and dtype when converting arrays to NumPy.  Previously,
-  conversion could transpose an :class:`EArray` with a non-leading
-  enlargeable dimension or lose the shape of scalar and empty arrays
-  (:issue:`660`).
 * Fix ``ptrepack --non-recursive`` with tables in subgroups, which ended with
   a :exc:`NoSuchNodeError` after the copy.
 * Fix ``ptdump --range`` with negative values or with a stop past the last
@@ -384,11 +388,9 @@ Bugs fixed
   patterns of the values: indexed queries could return no rows, and sorted
   reads were out of order if there were negative values. Existing indexes on
   such columns have to be rebuilt with :meth:`Column.reindex`.
-
 * Preserve boolean grouping in compound indexed table queries. Nested
   conjunctions and disjunctions could omit matching rows, including when
   only some conditions were indexable (:issue:`564`).
-
 * Queries on a column with a ``light`` index no longer miss rows that were
   appended after the index was created.  Existing index files do not need
   to be rebuilt.
