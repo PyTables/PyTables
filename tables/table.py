@@ -1866,10 +1866,9 @@ very small/large chunksize, you may want to increase/decrease it.""",
             )
         if len(sequence) == 0:
             return iter([])
-        if type(sequence) is not list and not isinstance(sequence, np.ndarray):
-            # Other sequences are valid too, e.g. tuples, ranges or Array nodes
-            sequence = np.array(sequence[:])
-        coords = self._point_selection(sequence)
+        # This does not copy arrays.  Tuples have to be converted too, as
+        # _point_selection takes them as multidimensional indices.
+        coords = self._point_selection(np.asarray(sequence))
         if len(coords) == 0:  # e.g. a boolean array without True values
             return iter([])
         row = tableextension.Row(self)
