@@ -7,6 +7,14 @@
 
 .. py:currentmodule:: tables
 
+Changes from 3.12.0 to 3.12.1
+=============================
+
+* Preserve shape and dtype when converting arrays to NumPy.  Previously,
+  conversion could transpose an :class:`EArray` with a non-leading
+  enlargeable dimension or lose the shape of scalar and empty arrays
+  (:issue:`660`).
+
 
 Changes from 3.12.0 to 3.12.1
 =============================

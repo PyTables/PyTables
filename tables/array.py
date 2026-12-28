@@ -290,6 +290,17 @@ class Array(hdf5extension.Array, Leaf):
         self._row_iterator = _ArrayIterator(self, start, stop, step)
         return self._row_iterator
 
+    def __array__(
+        self, dtype: npt.DTypeLike = None, copy: bool | None = None
+    ) -> np.ndarray:
+        """Read the array in storage axis order for NumPy conversion."""
+        self._g_check_open()
+        if copy is False:
+            raise ValueError("Reading an array from disk requires a copy")
+        # Iteration puts the enlargeable dimension first and cannot
+        # convey the full shape or dtype of an empty array.
+        return np.asarray(self._read(0, self.nrows, 1), dtype=dtype)
+
     def __iter__(self) -> _ArrayIterator:
         """Iterate over the rows of the array.
 
