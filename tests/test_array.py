@@ -3111,6 +3111,38 @@ class ArrayDefaultTestCase(common.TempFileMixin, common.PyTablesTestCase):
         self.assertEqual(atom.dflt, 0)
 
 
+class NumPyConversionTestCase(common.TempFileMixin, common.PyTablesTestCase):
+    def test_nonleading_extdim(self):
+        data = np.arange(24, dtype="i2").reshape(2, 3, 4)
+        array = self.h5file.create_earray(
+            "/", "data", atom=tb.Int16Atom(), shape=(2, 0, 4)
+        )
+        array.append(data)
+        self._reopen()
+        array = self.h5file.root.data
+        np.testing.assert_array_equal(np.array(array), data, strict=True)
+        np.testing.assert_array_equal(next(iter(array)), data[:, 0, :])
+
+    def test_scalar_and_empty(self):
+        for shape in ((), (0, 3)):
+            with self.subTest(shape=shape):
+                data = np.zeros(shape, dtype="i2")
+                array = self.h5file.create_array("/", f"a{data.ndim}", data)
+                np.testing.assert_array_equal(
+                    np.asarray(array), data, strict=True
+                )
+
+    def test_dtype_and_copy(self):
+        data = np.arange(6, dtype="i2").reshape(2, 3)
+        array = self.h5file.create_carray("/", "data", obj=data)
+        result = np.asarray(array, dtype="f4", copy=True)
+        np.testing.assert_array_equal(result, data.astype("f4"), strict=True)
+        result[0, 0] = -1
+        np.testing.assert_array_equal(array.read(), data)
+        with self.assertRaises(ValueError):
+            np.asarray(array, copy=False)
+
+
 class IndependentIteratorTestCase(
     common.TempFileMixin, common.PyTablesTestCase
 ):
@@ -3231,6 +3263,7 @@ def suite():
         # The 32 dimensions case is tested on GroupsArray
         # theSuite.addTest(make_suite(Basic32DTestCase))
         theSuite.addTest(common.make_suite(ReadOutArgumentTests))
+        theSuite.addTest(common.make_suite(NumPyConversionTestCase))
         theSuite.addTest(common.make_suite(SizeOnDiskInMemoryPropertyTestCase))
         theSuite.addTest(common.make_suite(GroupsArrayTestCase))
         theSuite.addTest(common.make_suite(ComplexNotReopenNotEndianTestCase))

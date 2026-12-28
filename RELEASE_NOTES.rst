@@ -370,6 +370,10 @@ Deprecations
 Bugs fixed
 ----------
 
+* Preserve shape and dtype when converting arrays to NumPy.  Previously,
+  conversion could transpose an :class:`EArray` with a non-leading
+  enlargeable dimension or lose the shape of scalar and empty arrays
+  (:issue:`660`).
 * Fix ``ptrepack --non-recursive`` with tables in subgroups, which ended with
   a :exc:`NoSuchNodeError` after the copy.
 * Fix ``ptdump --range`` with negative values or with a stop past the last
