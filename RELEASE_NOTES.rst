@@ -8,6 +8,12 @@
 .. py:currentmodule:: tables
 
 
+Changes from 3.12.0 to 3.12.1
+=============================
+
+* TBW
+
+
 Changes from 3.11.1 to 3.12.0
 =============================
 

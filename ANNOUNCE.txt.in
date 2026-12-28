@@ -8,22 +8,7 @@ We are happy to announce PyTables @VERSION@.
 What's new
 ==========
 
-
-This release of PyTables includes:
-
-* improved iteration machinery for ``Tables`` and ``*Array`` objects.
-  Iterators are now independent from ``Tables`` and ``*Array`` objects
-  allowing to use multiple iterators simultaneously.
-* possibility to configure PyTables to not use ``pickle``.
-  This behavior will become the default one starting form the next PyTables
-  version.
-* improved project layout. Tests has been moved out of the main PyTables
-  packages and are no longer installed together with the code.
-* a very long list of security fixes and C level sanitization has been
-  implemented by several contributors. A huge thank you to all of them.
-
-This release also includes some potentially breaking changes.
-Please make sure to kook at the ``RELEASE_NOTES.rst``.
+XXX version-specific blurb XXX
 
 In case you want to know more in detail what has changed in this
 version, please refer to: http://www.pytables.org/release_notes.html
