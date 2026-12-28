@@ -1638,6 +1638,103 @@ class ReusedVariableTestCase(common.TempFileMixin, common.PyTablesTestCase):
 
 # Main part
 # ---------
+class ReadWhereSortedTestCase(common.TempFileMixin, common.PyTablesTestCase):
+    """Test case for `Table.read_where_sorted()`."""
+
+    class Description(tb.IsDescription):
+        key = tb.Int32Col(pos=0)
+        name = tb.StringCol(4, pos=1)
+        vector = tb.Int32Col(shape=2, pos=2)
+
+        class info(tb.IsDescription):  # noqa: N801
+            value = tb.Float64Col(pos=0)
+
+    def setUp(self):
+        super().setUp()
+        self.table = self.h5file.create_table("/", "table", self.Description)
+        data = np.zeros(50, dtype=self.table.dtype)
+        data["key"] = np.arange(50) * 7 % 10  # every key appears 5 times
+        data["name"] = [f"n{i * 13 % 50:02d}" for i in range(50)]
+        data["vector"][:, 0] = np.arange(50)
+        data["info"]["value"] = -np.arange(50.0)
+        self.table.append(data)
+        self.table.flush()
+        self.data = data
+
+    def check(self, sortby, keys, mask, **kwargs):
+        rows = self.data[mask]
+        expected = rows[np.argsort(keys[mask], kind="stable")]
+        result = self.table.read_where_sorted("key > 3", sortby, **kwargs)
+        self.assertEqual(result.dtype, self.table.dtype)
+        np.testing.assert_array_equal(result, expected)
+
+    def test_sortby(self):
+        """Sorting by column, by name, and keeping the order of ties."""
+        mask = self.data["key"] > 3
+        self.check("key", self.data["key"], mask)
+        self.check(self.table.cols.key, self.data["key"], mask)
+        self.check("name", self.data["name"], mask)
+        self.check("info/value", self.data["info"]["value"], mask)
+        self.check(
+            self.table.cols.info.value, self.data["info"]["value"], mask
+        )
+
+    def test_indexed_condition(self):
+        """An index on the column of the condition does not change the rows."""
+        self.table.cols.key.create_index()
+        self.check("name", self.data["name"], self.data["key"] > 3)
+
+    def test_range(self):
+        """The range applies to the table rows, as in `read_where()`."""
+        nrow = np.arange(50)
+        mask = (self.data["key"] > 3) & (nrow >= 5) & (nrow < 40)
+        mask &= (nrow - 5) % 2 == 0
+        self.check("name", self.data["name"], mask, start=5, stop=40, step=2)
+
+    def test_condvars_and_field(self):
+        result = self.table.read_where_sorted(
+            "col > limit",
+            "name",
+            {"col": self.table.cols.key, "limit": 3},
+            field="info/value",
+        )
+        rows = self.data[self.data["key"] > 3]
+        expected = rows[np.argsort(rows["name"])]["info"]["value"]
+        np.testing.assert_array_equal(result, expected)
+
+    def test_no_rows(self):
+        result = self.table.read_where_sorted("key > 100", "name")
+        self.assertEqual(result.shape, (0,))
+        self.assertEqual(result.dtype, self.table.dtype)
+        result = self.table.read_where_sorted("key > 100", "name", field="key")
+        self.assertEqual(result.shape, (0,))
+        self.assertEqual(result.dtype, np.dtype("i4"))
+        result = self.table.read_where_sorted(
+            "key > 100", "name", field="info"
+        )
+        self.assertEqual(result.shape, (0,))
+        self.assertEqual(result.dtype, self.table.dtype["info"])
+
+    def test_flavor(self):
+        self.table.flavor = "python"
+        result = self.table.read_where_sorted("key > 8", "name", field="name")
+        self.assertIsInstance(result, list)
+        self.assertEqual(
+            result, sorted(self.data["name"][self.data["key"] > 8].tolist())
+        )
+
+    def test_wrong_sortby(self):
+        other = self.h5file.create_table("/", "other", self.Description)
+        for sortby in ("info", "vector", self.table.cols.vector, None, 3):
+            with self.subTest(sortby=sortby):
+                with self.assertRaises(TypeError):
+                    self.table.read_where_sorted("key > 3", sortby)
+        with self.assertRaises(KeyError):
+            self.table.read_where_sorted("key > 3", "missing")
+        with self.assertRaises(ValueError):
+            self.table.read_where_sorted("key > 3", other.cols.key)
+
+
 def suite():
     """Return a test suite consisting of all the test cases in the module."""
 
@@ -1704,6 +1801,7 @@ def suite():
         testSuite.addTest(common.make_suite(FunctionNamedColumnsTestCase))
         testSuite.addTest(common.make_suite(NegatedIndexedConditionTestCase))
         testSuite.addTest(common.make_suite(ReusedVariableTestCase))
+        testSuite.addTest(common.make_suite(ReadWhereSortedTestCase))
 
     return testSuite
 
