@@ -7,6 +7,18 @@
 
 .. py:currentmodule:: tables
 
+Changes from 3.12.0 to 3.12.1
+=============================
+
+* Preserve shape and dtype when converting arrays to NumPy.  Previously,
+  conversion could transpose an :class:`EArray` with a non-leading
+  enlargeable dimension or lose the shape of scalar and empty arrays
+  (:issue:`660`).
+* :meth:`Table.itersequence` no longer stops early when the sequence is longer
+  than the table, nor returns wrong rows for coordinates past the end of the
+  table, which now raise :exc:`IndexError`.  It also accepts negative
+  coordinates.
+
 
 Changes from 3.11.1 to 3.12.0
 =============================
@@ -24,6 +36,7 @@ Highlights
 * A very long list of security fixes and C level sanitization has been
   implemented by several contributors. A huge thank you to all of them.
 
+
 Improvements
 ------------
 
@@ -39,6 +52,10 @@ Improvements
   Use ``rows.nrow`` for explicit iterators. ``array.nrow`` tracks the
   iterator created by ``iter(array)``. Calling ``next(array)`` directly
   and accessing ``VLArray.listarr`` are deprecated.
+* Allow repeated indices when reading from an :class:`Array`, :class:`CArray`
+  or :class:`EArray` with a list, e.g. ``array[0, [0, 1, 2, 0]]``, like NumPy
+  does.  Writing with repeated indices still raises :exc:`IndexError`
+  (issue #135).
 * Speed up fancy reads and writes on :class:`Array` by selecting regularly
   spaced, increasing index lists with a single HDF5 hyperslab.
 * Reduce peak memory in :meth:`Table.read_where` and
@@ -66,6 +83,10 @@ Improvements
   the searched locations but the extensions can load it, e.g. through an
   rpath. "Blosc2 library not found" is now raised only if the extensions
   cannot be loaded.
+* Do not keep a node in its parent group when creating it fails, e.g.
+  :meth:`File.create_array` with a list of :class:`str`.  The group could not be
+  listed or walked afterwards, and the name stayed taken until the file was
+  reopened.
 * Include the HDF5 back trace in the :exc:`HDF5ExtError` raised when a table
   cannot be created, for instance because it has too many columns
   (issue #655).
@@ -75,6 +96,7 @@ Improvements
 * Fix ``pttree`` on files without any stored data, for instance with only empty
   tables, links or variable length arrays.  It previously failed with a
   :exc:`ZeroDivisionError` or a :exc:`KeyError`.
+
 
 Breaking changes
 ----------------
@@ -99,6 +121,9 @@ Breaking changes
   virtual datasets mapped from other files) now open as ``UnImplemented``
   unless the file is opened with ``allow_external_data=True``
   (see section below).
+* Unless specifically documented otherwise, now ``start``, ``stop``, ``step``
+  parameters of many ``*Array`` and ``Tables`` methods follow the same
+  conventions used by the built-in ``slice`` function.
 
 
 Security fixes
@@ -347,6 +372,7 @@ Security fixes
 
   See also GHSA-3r7g-mq96-7hhc_.
 
+
 Deprecations
 ------------
 
@@ -359,19 +385,33 @@ Deprecations
   The possibility to opt-in will be kept for the time being for backward
   compatibility.
 
+
 Bugs fixed
 ----------
 
+* Fix ``ptrepack --non-recursive`` with tables in subgroups, which ended with
+  a :exc:`NoSuchNodeError` after the copy.
+* Fix ``ptdump --range`` with negative values or with a stop past the last
+  row. The range is now applied like a Python slice.
+* ``pttree`` accepts an array, table or link as the node to display, instead
+  of raising :exc:`AttributeError`.
+* Fix sorting of ``float16`` columns in indexes, which compared the bit
+  patterns of the values: indexed queries could return no rows, and sorted
+  reads were out of order if there were negative values. Existing indexes on
+  such columns have to be rebuilt with :meth:`Column.reindex`.
 * Preserve boolean grouping in compound indexed table queries. Nested
   conjunctions and disjunctions could omit matching rows, including when
   only some conditions were indexable (:issue:`564`).
-
 * Queries on a column with a ``light`` index no longer miss rows that were
   appended after the index was created.  Existing index files do not need
   to be rebuilt.
 * File nodes count the size of a buffer in bytes, not items, in ``write()``
   and ``readinto()``.  Writing a buffer with multi-byte items (e.g. an
   ``array.array("H")`` or a 16-bit NumPy array) stored only part of the data.
+* File nodes return an empty bytes object for ``readline(0)``, instead of a
+  whole line, and accept ``readline(None)``, like the :mod:`io` module.
+* ``truncate()`` on a file node no longer moves the current position to the
+  new size, like the :mod:`io` module.
 * Read full-width 8-, 16-, 32- and 64-bit HDF5 bitfield arrays as unsigned
   integers, preserving their width and byte order. One-bit precision
   bitfields still map to booleans, and wider bitfields with custom
@@ -387,16 +427,28 @@ Bugs fixed
   or *stop*, or one past the end, like a slice.  Before, they returned extra
   or no rows, or raised ``OverflowError``.  A *start* without *stop* and
   *step* still selects a single row.
+* The same methods, and :meth:`Table.copy` with *sortby*, now also treat
+  *start* and *stop* like a slice when *step* is negative.  Before, they
+  counted from the end (:issue:`1481`).
 * Preserve input array flavor conversion after expression evaluation fails
   or an expression iterator is suspended or closed.  Existing conversion
   settings are restored after each input buffer is evaluated.
 * Read fixed-size, non-chunked variable-length numeric datasets as
   :class:`VLArray` objects (:issue:`1111`). Preserve the row count when HDF5
   rejects a resize beyond the dataset's storage limits.
+* ``copy()`` of a string, complex or enumerated column description (e.g.
+  ``StringCol(5).copy()``) no longer raises ``TypeError``, and copies of
+  columns keep their ``attrs``.
 * Point selections preserve coordinate views and accept read-only index arrays.
 * Atom shapes reject non-integer dimensions instead of silently truncating them.
+* Copies of soft and external links, e.g. in a recursive copy of a group, are
+  listed in their new group.  They were missing until the file was reopened,
+  and a copy of the new group lost them.  Copying a link to another group
+  without a new name no longer raises ``TypeError``.
 * Array indexing rejects out-of-range and non-integer indices before converting
   coordinates or accessing data.
+* ``SoftLink.is_dangling()`` returns ``True`` for a dangling link.  It raised
+  ``NoSuchNodeError``.
 * Reusing an :class:`Expr` after selecting an input range or a smaller output
   no longer truncates later results.  Evaluation and iteration preserve the
   expression's input shape, so ranges can also be reset between calls.
@@ -438,6 +490,11 @@ Bugs fixed
   *start* with no *stop* like a Python slice, i.e. the rows from *start* to
   the last one are considered.  Previously only one row was considered
   (:issue:`797`).
+* :meth:`Leaf.copy` (and hence :meth:`Group._f_copy_children`,
+  :meth:`File.copy_file` and ``ptrepack --range``) now treats a *start* with
+  no *stop* like a Python slice, i.e. the rows from *start* to the last one are
+  copied.  Previously only one row was copied.  This includes
+  :meth:`Table.copy` with *sortby*.
 * Preserve field values when :meth:`Table.append` converts structured arrays
   with a different dtype or byteorder (:issue:`658`), and copy strided arrays
   before appending their records.
@@ -528,10 +585,18 @@ Bugs fixed
   now scan the table.
 * Assigning to an empty slice of an array whose start is past its stop, e.g.
   ``array[3:1] = 0``, no longer crashes or raises :exc:`HDF5ExtError`.
-* :meth:`Table.itersequence` no longer stops early when the sequence is longer
-  than the table, nor returns wrong rows for coordinates past the end of the
-  table, which now raise :exc:`IndexError`.  It also accepts negative
-  coordinates.
+* Accept a boolean mask on one axis of an :class:`Array`, :class:`CArray` or
+  :class:`EArray`, e.g. ``array[mask, :]`` or ``array[:, mask]``, for reading
+  and writing.  An array raised :exc:`TypeError`, and a list of booleans was
+  taken as the indices 0 and 1 (issue #310).
+* Indexed queries that repeat a condition with a variable that now stands for
+  another column, e.g. ``table.where("x < 5", {"x": column})`` for several
+  columns, no longer return the rows of the first query.  The same applies to
+  equal values of different types, e.g. ``float32`` and ``float64``.
+* Accept a list of records read from a table, e.g. ``[table[0], table[1]]``, in
+  :meth:`Table.append`, :meth:`Table.modify_rows`,
+  :meth:`Table.modify_coordinates` and when assigning to table rows.  It
+  raised :exc:`ValueError` (issue #19).
 
 
 Other changes

@@ -704,6 +704,11 @@ class TreeTestCase(common.TempFileMixin, common.PyTablesTestCase):
             with self.subTest(name=group._v_name):
                 self.assertIn(group._v_name, group_names)
 
+        self.assertEqual(
+            str(self.h5file.root._v_groups),
+            str(dict(self.h5file.root._v_groups.items())),
+        )
+
         if common.verbose:
             print("Group._v_groups test passed")
 

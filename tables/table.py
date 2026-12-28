@@ -151,6 +151,24 @@ def _convert_structured(
     )
 
 
+def _join_records(obj: Sequence, target: np.dtype) -> Sequence:
+    """Join a sequence of records like ``[table[0], table[1]]`` in an array.
+
+    Anything else is returned as is.  In particular, records with other fields
+    may be the nested columns of a single row.
+    """
+    if (
+        isinstance(obj, (list, tuple))
+        and len(obj) > 0
+        and all(
+            isinstance(row, np.void) and row.dtype.names == target.names
+            for row in obj
+        )
+    ):
+        return np.array(obj)
+    return obj
+
+
 def _index_name_of(node: Node) -> str:
     return f"_i_{node._v_name}"
 
@@ -217,13 +235,16 @@ def _table__where_indexed(
     if self._dirtycache:
         restorecache(self)
 
-    # Get the values in expression that are not columns
-    values = []
+    # Get the column or the value that each variable in expression stands for
+    variables = []
     for key, value in condvars.items():
         if isinstance(value, np.ndarray):
-            values.append((key, value.item()))
+            # Equal values of different types can select different rows
+            variables.append((key, value.dtype.str, value.item()))
+        else:
+            variables.append((key, value.pathname))
     # Build a key for the sequence cache
-    seqkey = (condition, tuple(values), (start, stop, step))
+    seqkey = (condition, tuple(variables), (start, stop, step))
     # Do a lookup in sequential cache for this query
     nslot = self._seqcache.getslot(seqkey)
     if nslot >= 0:
@@ -2498,6 +2519,7 @@ very small/large chunksize, you may want to increase/decrease it.""",
         else:
             # Try to convert the object into a recarray compliant with table
             try:
+                rows = _join_records(rows, self._v_dtype)
                 iflavor = flavor_of(rows)
                 if iflavor != "python":
                     rows = array_as_internal(rows, iflavor)
@@ -2530,6 +2552,7 @@ very small/large chunksize, you may want to increase/decrease it.""",
     def _conv_to_recarr(self, obj: Sequence) -> np.ndarray:
         """Try to convert the object into a recarray."""
         try:
+            obj = _join_records(obj, self._v_dtype)
             iflavor = flavor_of(obj)
             if iflavor != "python":
                 obj = array_as_internal(obj, iflavor)
@@ -3168,21 +3191,17 @@ very small/large chunksize, you may want to increase/decrease it.""",
             self._g_copy_rows_optim(obj, start, stop, step)
             return
         lenbuf = self.nrowsinbuf
-        absstep = step
-        if step < 0:
-            absstep = -step
-            start, stop = stop + 1, start + 1
-        if sortby is not None:
-            index = self._check_sortby_csi(sortby, checkCSI)
-        for start2 in range(start, stop, absstep * lenbuf):
-            stop2 = start2 + absstep * lenbuf
-            stop2 = min(stop2, stop)
-            # The next 'if' is not needed, but it doesn't bother either
-            if sortby is None:
-                rows = self[start2:stop2:step]
+        index = self._check_sortby_csi(sortby, checkCSI)
+        for start2 in range(start, stop, step * lenbuf):
+            stop2 = start2 + step * lenbuf
+            if step > 0:
+                stop2 = min(stop2, stop)
             else:
-                coords = index[start2:stop2:step]
-                rows = self.read_coordinates(coords)
+                stop2 = max(stop2, stop)
+                if stop2 < 0:  # it would count from the end
+                    stop2 = None
+            coords = index[start2:stop2:step]
+            rows = self.read_coordinates(coords)
             # Save the records on disk
             obj.append(rows)
         obj.flush()
@@ -3244,7 +3263,7 @@ very small/large chunksize, you may want to increase/decrease it.""",
         propindexes = kwargs.pop("propindexes", False)
         check_csi = kwargs.pop("checkCSI", False)
         # Compute the correct indices.
-        start, stop, step = self._process_range_read(
+        start, stop, step = self._process_range(
             start, stop, step, warn_negstep=sortby is None
         )
         # And the number of final rows
@@ -3301,6 +3320,11 @@ very small/large chunksize, you may want to increase/decrease it.""",
             If true, the existing indexes in the source table are propagated
             (created) to the new one.  If false (the default), the indexes are
             not propagated.
+
+        .. versionchanged:: 3.12
+           A *start* with no *stop* now copies the rows from *start* to the
+           last one, also when *sortby* is used.  Previously only one row was
+           copied.
 
         """
         return super().copy(

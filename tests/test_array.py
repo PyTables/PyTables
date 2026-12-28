@@ -2473,6 +2473,14 @@ class FancySelectionTestCase(common.TempFileMixin, common.PyTablesTestCase):
             [1, 3],  # a single list selects along the first axis
             [m - 1, -3],  # unordered and negative, first axis only
             np.array([2, 0], "i8"),  # array instead of list, first axis only
+            # boolean masks on one axis
+            (np.arange(m) % 3 == 0, slice(None), 2),
+            (np.arange(m) != 1, Ellipsis),
+            (slice(None), [False] * (n - 1) + [True], slice(None)),
+            (slice(None), 1, np.arange(o) > 0),
+            (np.ones(m, dtype=bool), slice(None)),
+            np.arange(m) > 1,  # first axis only
+            [True] + [False] * (m - 1),
         ]
 
         # Using booleans instead of ints is deprecated since numpy 1.8
@@ -2485,7 +2493,7 @@ class FancySelectionTestCase(common.TempFileMixin, common.PyTablesTestCase):
         # The next should raise an IndexError
         self.not_working_keyset = [
             np.array([False, True], dtype="b1"),  # boolean arrays
-            ([1, 2, 1], 2, 1),  # repeated values
+            ([True, False, True], 2, 1),  # repeated booleans
             ([1, 2], 2, [1, 2]),  # several lists
             ([], 2, 1),  # empty selections
             ([1, 2], slice(2, 1), 1),  # empty slices
@@ -2494,6 +2502,8 @@ class FancySelectionTestCase(common.TempFileMixin, common.PyTablesTestCase):
             (Ellipsis, [1, 2], Ellipsis),  # several ellipsis
             # Using booleans instead of ints is deprecated since numpy 1.8
             ([False, True]),  # boolean values with incompatible shape
+            (slice(None), [True] * (n + 1), 1),
+            (np.zeros(m, dtype=bool), 2, 1),  # empty mask
         ]
 
         # The next should raise an IndexError in both NumPy and PyTables
@@ -2539,10 +2549,32 @@ class FancySelectionTestCase(common.TempFileMixin, common.PyTablesTestCase):
                 print("Selection to test:", key)
             a = nparr[key]
             b = tbarr[key]
+            self.assertEqual(a.shape, b.shape)
             self.assertTrue(
                 np.all(a == b),
                 "NumPy array and PyTables selections does not match.",
             )
+
+    def test_repeated_indices(self):
+        """Repeated indices can be read, but not written."""
+        m, _n, o = self.shape
+        for key in [
+            ([1, 2, 1], 2, 1),
+            ([0, 0], slice(None), 1),
+            (0, [0, 1, 2, 0]),
+            (slice(None), slice(None), [o - 1, 0, -1, 0]),
+            (slice(1, m, 2), [2, 2, 0], slice(None)),
+            [m - 1, 0, 0, 3],
+            np.array([1, 1, 2], "i8"),
+        ]:
+            with self.subTest(key=key):
+                expected = self.nparr[key]
+                result = self.tbarr[key]
+                self.assertEqual(result.shape, expected.shape)
+                np.testing.assert_array_equal(result, expected)
+                with self.assertRaisesRegex(IndexError, "repeated values"):
+                    self.tbarr[key] = expected
+        np.testing.assert_array_equal(self.tbarr[:], self.nparr)
 
     def test01b_read(self):
         """Test for fancy-selections (not working selections, read)."""
@@ -3079,6 +3111,38 @@ class ArrayDefaultTestCase(common.TempFileMixin, common.PyTablesTestCase):
         self.assertEqual(atom.dflt, 0)
 
 
+class NumPyConversionTestCase(common.TempFileMixin, common.PyTablesTestCase):
+    def test_nonleading_extdim(self):
+        data = np.arange(24, dtype="i2").reshape(2, 3, 4)
+        array = self.h5file.create_earray(
+            "/", "data", atom=tb.Int16Atom(), shape=(2, 0, 4)
+        )
+        array.append(data)
+        self._reopen()
+        array = self.h5file.root.data
+        np.testing.assert_array_equal(np.array(array), data, strict=True)
+        np.testing.assert_array_equal(next(iter(array)), data[:, 0, :])
+
+    def test_scalar_and_empty(self):
+        for shape in ((), (0, 3)):
+            with self.subTest(shape=shape):
+                data = np.zeros(shape, dtype="i2")
+                array = self.h5file.create_array("/", f"a{data.ndim}", data)
+                np.testing.assert_array_equal(
+                    np.asarray(array), data, strict=True
+                )
+
+    def test_dtype_and_copy(self):
+        data = np.arange(6, dtype="i2").reshape(2, 3)
+        array = self.h5file.create_carray("/", "data", obj=data)
+        result = np.asarray(array, dtype="f4", copy=True)
+        np.testing.assert_array_equal(result, data.astype("f4"), strict=True)
+        result[0, 0] = -1
+        np.testing.assert_array_equal(array.read(), data)
+        with self.assertRaises(ValueError):
+            np.asarray(array, copy=False)
+
+
 class IndependentIteratorTestCase(
     common.TempFileMixin, common.PyTablesTestCase
 ):
@@ -3199,6 +3263,7 @@ def suite():
         # The 32 dimensions case is tested on GroupsArray
         # theSuite.addTest(make_suite(Basic32DTestCase))
         theSuite.addTest(common.make_suite(ReadOutArgumentTests))
+        theSuite.addTest(common.make_suite(NumPyConversionTestCase))
         theSuite.addTest(common.make_suite(SizeOnDiskInMemoryPropertyTestCase))
         theSuite.addTest(common.make_suite(GroupsArrayTestCase))
         theSuite.addTest(common.make_suite(ComplexNotReopenNotEndianTestCase))

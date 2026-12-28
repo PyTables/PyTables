@@ -3,6 +3,7 @@ import copy
 import stat
 import operator
 import tempfile
+import itertools
 from pathlib import Path
 
 import numpy as np
@@ -2294,10 +2295,8 @@ class CompletelySortedIndexTestCase(
         """Testing the Table.read_sorted() method with negative step (III))."""
 
         table = self.table
-        sstart = 100 - 24 - 1
-        sstop = 100 - 54 - 1
-        sortedtable = np.sort(table[:], order="icol")[sstart:sstop:-1]
-        sortedtable2 = table.read_sorted("icol", start=24, stop=54, step=-1)
+        sortedtable = np.sort(table[:], order="icol")[54:24:-1]
+        sortedtable2 = table.read_sorted("icol", start=54, stop=24, step=-1)
         if common.verbose:
             print("Original sorted table:", sortedtable)
             print("The values from read_sorted:", sortedtable2)
@@ -2307,10 +2306,8 @@ class CompletelySortedIndexTestCase(
         """Testing the Table.read_sorted() method with negative step (IV))."""
 
         table = self.table
-        sstart = 100 - 14 - 1
-        sstop = 100 - 54 - 1
-        sortedtable = np.sort(table[:], order="icol")[sstart:sstop:-3]
-        sortedtable2 = table.read_sorted("icol", start=14, stop=54, step=-3)
+        sortedtable = np.sort(table[:], order="icol")[54:14:-3]
+        sortedtable2 = table.read_sorted("icol", start=54, stop=14, step=-3)
         if common.verbose:
             print("Original sorted table:", sortedtable)
             print("The values from read_sorted:", sortedtable2)
@@ -2320,10 +2317,8 @@ class CompletelySortedIndexTestCase(
         """Testing the Table.read_sorted() method with negative step (V))."""
 
         table = self.table
-        sstart = 100 - 24 - 1
-        sstop = 100 - 25 - 1
-        sortedtable = np.sort(table[:], order="icol")[sstart:sstop:-2]
-        sortedtable2 = table.read_sorted("icol", start=24, stop=25, step=-2)
+        sortedtable = np.sort(table[:], order="icol")[25:24:-2]
+        sortedtable2 = table.read_sorted("icol", start=25, stop=24, step=-2)
         if common.verbose:
             print("Original sorted table:", sortedtable)
             print("The values from read_sorted:", sortedtable2)
@@ -2333,14 +2328,41 @@ class CompletelySortedIndexTestCase(
         """Testing the Table.read_sorted() method with start > stop."""
 
         table = self.table
-        sstart = 100 - 137 - 1
-        sstop = 100 - 25 - 1
-        sortedtable = np.sort(table[:], order="icol")[sstart:sstop:-2]
+        sortedtable = np.sort(table[:], order="icol")[137:25:-2]
         sortedtable2 = table.read_sorted("icol", start=137, stop=25, step=-2)
         if common.verbose:
             print("Original sorted table:", sortedtable)
             print("The values from read_sorted:", sortedtable2)
         self.assertTrue(common.allequal(sortedtable, sortedtable2))
+
+    def test_negative_step(self):
+        """Sorted reads and copies with a negative step act like a slice."""
+        table = self.table
+        table.nrowsinbuf = self.nrowsinbuf
+        index = self.icol.index
+        expected = np.sort(table[:], order="icol")
+        bounds = (None, 0, 4, 55, 99, 200, -1, -30, -200)
+        for start, stop, step in itertools.product(bounds, bounds, (-1, -7)):
+            with self.subTest(start=start, stop=stop, step=step):
+                kwargs = {"start": start, "stop": stop, "step": step}
+                rows = expected[start:stop:step]
+                np.testing.assert_array_equal(
+                    table.read_sorted("icol", **kwargs), rows
+                )
+                np.testing.assert_array_equal(
+                    index.read_sorted(**kwargs), rows["icol"]
+                )
+                self.assertEqual(
+                    [
+                        row["icol"]
+                        for row in table.itersorted("icol", **kwargs)
+                    ],
+                    rows["icol"].tolist(),
+                )
+                copy = table.copy(
+                    "/", "copy", overwrite=True, sortby="icol", **kwargs
+                )
+                np.testing.assert_array_equal(copy[:], rows)
 
     def test05a_readSorted12(self):
         """Testing the Table.read_sorted() method with checkCSI (I)."""
@@ -2395,13 +2417,17 @@ class CompletelySortedIndexTestCase(
         table = self.table
         # Copy to another table
         table.nrowsinbuf = self.nrowsinbuf
-        table2 = table.copy("/", "table2", sortby="icol", start=3)
-        sortedtable = np.sort(table[:], order="icol")[3:4]
-        sortedtable2 = table2[:]
-        if common.verbose:
-            print("Original sorted table:", sortedtable)
-            print("The values from copy:", sortedtable2)
-        self.assertTrue(common.allequal(sortedtable, sortedtable2))
+        for start in (0, 3, table.nrows - 1, table.nrows, -3, -1):
+            with self.subTest(start=start):
+                table2 = table.copy(
+                    "/", "table2", overwrite=True, sortby="icol", start=start
+                )
+                sortedtable = np.sort(table[:], order="icol")[start:]
+                sortedtable2 = table2[:]
+                if common.verbose:
+                    print("Original sorted table:", sortedtable)
+                    print("The values from copy:", sortedtable2)
+                np.testing.assert_array_equal(sortedtable2, sortedtable)
 
     def test06_copy_sorted4(self):
         """Testing the Table.copy(sortby) method with start, stop."""
@@ -3162,6 +3188,47 @@ class IndexTempFileTestCase(common.TempFileMixin, common.PyTablesTestCase):
             index.dirty = False
 
 
+class Float16IndexTestCase(common.TempFileMixin, common.PyTablesTestCase):
+    """Sorting of float16 values, which are stored as 16-bit integers."""
+
+    values = np.array(
+        [1.5, -2.0, 0.0, np.nan, -np.inf, 3.0, np.inf, -0.5] * 40, "float16"
+    )
+
+    def setUp(self):
+        super().setUp()
+        self.table = self.h5file.create_table(
+            "/", "table", {"x": tb.Float16Col()}
+        )
+        self.table.append(self.values.view([("x", "float16")]))
+
+    def test_read_sorted(self):
+        self.table.cols.x.create_csindex(_blocksizes=SMALL_BLOCKSIZES)
+        np.testing.assert_array_equal(
+            self.table.read_sorted("x", field="x"), np.sort(self.values)
+        )
+
+    def test_query(self):
+        for kind in ("ultralight", "light", "medium", "full"):
+            self.table.cols.x.create_index(
+                kind=kind, _blocksizes=SMALL_BLOCKSIZES
+            )
+            for condition, expected in (
+                ("x < -1", self.values < -1),
+                ("x == 0", self.values == 0),
+                ("x > 1", self.values > 1),
+            ):
+                with self.subTest(kind=kind, condition=condition):
+                    self.assertTrue(
+                        self.table.will_query_use_indexing(condition)
+                    )
+                    np.testing.assert_array_equal(
+                        self.table.get_where_list(condition, sort=True),
+                        np.flatnonzero(expected),
+                    )
+            self.table.cols.x.remove_index()
+
+
 def suite():
     theSuite = common.unittest.TestSuite()
 
@@ -3205,6 +3272,7 @@ def suite():
         theSuite.addTest(common.make_suite(MismatchedLastRowTestCase))
         theSuite.addTest(common.make_suite(IndexShorterThanTableTestCase))
         theSuite.addTest(common.make_suite(IndexTempFileTestCase))
+        theSuite.addTest(common.make_suite(Float16IndexTestCase))
     if common.heavy:
         # These are too heavy for normal testing
         theSuite.addTest(common.make_suite(AI4bTestCase))

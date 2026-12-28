@@ -283,6 +283,9 @@ class Node(metaclass=MetaNode):
             # We do *not* rely on ``__del__()`` doing it later,
             # since it might never be called anyway.
             self._f_close()
+            # A node which did not reach the file must not stay listed.
+            if new and parentnode._g_get_objinfo(name) == "NoSuchNode":
+                parentnode._g_unrefnode(name)
             raise
 
     def _g_log_create(self) -> None:
@@ -445,6 +448,8 @@ class Node(metaclass=MetaNode):
             node_manager.drop_from_cache(pathname)
             # Note: node_manager.drop_node does not remove the node from the
             # registry if it is still open
+            node_manager.registry.pop(pathname, None)
+        elif node_manager.registry.get(pathname) is self:
             node_manager.registry.pop(pathname, None)
 
         self._v_file = None

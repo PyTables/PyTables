@@ -11,7 +11,22 @@ from tests import common
 from tables.utils import print_versions
 from tables.scripts import ptrepack
 
-UNITS = "Y M W D h m s ms us ns ps fs as 25s".split()
+UNITS = [
+    "Y",
+    "M",
+    "W",
+    "D",
+    "h",
+    "m",
+    "s",
+    "ms",
+    "us",
+    "ns",
+    "ps",
+    "fs",
+    "as",
+    "25s",
+]
 
 
 def sample(unit):
@@ -55,9 +70,11 @@ class DateTime64AtomTestCase(common.PyTablesTestCase):
 
     def test_invalid_unit(self):
         for unit in ("", "generic", "foo", "0s", "s],i4,M8[s", None, 1):
-            with self.subTest(unit=unit):
-                with self.assertRaisesRegex(ValueError, "invalid datetime"):
-                    tb.DateTime64Atom(unit)
+            with (
+                self.subTest(unit=unit),
+                self.assertRaisesRegex(ValueError, "invalid datetime"),
+            ):
+                tb.DateTime64Atom(unit)
 
     def test_default(self):
         atom = tb.DateTime64Atom("s")
@@ -491,9 +508,11 @@ class DateTime64ArrayTestCase(common.TempFileMixin, common.PyTablesTestCase):
             with unittest.mock.patch.object(sys, "argv", argv):
                 ptrepack.main()
             try:
-                with tb.open_file(fname, "a") as h5file:
-                    with self.subTest(options=options):
-                        self.check_python_flavor(h5file.root, expected)
+                with (
+                    tb.open_file(fname, "a") as h5file,
+                    self.subTest(options=options),
+                ):
+                    self.check_python_flavor(h5file.root, expected)
             finally:
                 common.Path(fname).unlink()
 

@@ -57,11 +57,6 @@ classifiers = [
     "Operating System :: Unix",
     "Programming Language :: Python",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3 :: Only",
-    "Programming Language :: Python :: 3.11",
-    "Programming Language :: Python :: 3.12",
-    "Programming Language :: Python :: 3.13",
-    "Programming Language :: Python :: 3.14",
     "Topic :: Database",
     "Topic :: Software Development :: Libraries :: Python Modules",
 ]
@@ -206,7 +201,6 @@ line-length = 79
 #     "string_processing",
 #     "wrap_long_dict_values_in_parens",
 # ]
-target-version = ['py311']
 extend-exclude = "(^/c-blosc|^/hdf5-blosc|^/hdf5-blosc2)"
 
 
@@ -240,6 +234,7 @@ skip = [
     "./doc/html",
     "./tables/*.c",
     "./dist",
+    "./pixi.lock"
 ]
 ignore-words = "./doc/source/spelling_wordlist.txt"
 ignore-words-list = [

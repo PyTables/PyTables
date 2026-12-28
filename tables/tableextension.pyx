@@ -346,7 +346,9 @@ cdef class Table(Leaf):
          (self._v_file.mode == "r")))
 
     class_ = self._c_classid.encode("utf-8")
-    cdef hsize_t blocksize = int(os.environ.get("PT_DEFAULT_B2_BLOCKSIZE", "0"))
+    cdef hsize_t blocksize = int(
+      os.environ.get("PT_DEFAULT_B2_BLOCKSIZE", "0")
+    )
     self.dataset_id = H5TBOmake_table(ctitle, self.parent_id, encoded_name,
                                       cobversion, class_, self.disk_type_id,
                                       self.nrows, self.chunkshape[0],
@@ -545,7 +547,9 @@ cdef class Table(Leaf):
             field_byteorders.append(byteorder2)
 
       # Insert the native member
-      H5Tinsert(native_type_id, c_colname, member_offset, native_member_type_id)
+      H5Tinsert(
+        native_type_id, c_colname, member_offset, native_member_type_id
+      )
       # Update the offset
       offset = offset + itemsize
       # Release resources
@@ -630,7 +634,9 @@ cdef class Table(Leaf):
     # Create the native data in-memory
     self.type_id = H5Tcreate(H5T_COMPOUND, type_size)
     # Fill-up the (nested) native type and description
-    desc, offset = self.get_nested_type(self.disk_type_id, self.type_id, "", [])
+    desc, offset = self.get_nested_type(
+      self.disk_type_id, self.type_id, "", []
+    )
 
     if desc == {}:
       raise HDF5ExtError(f"Problems getting description for table {self.name}")
@@ -659,7 +665,7 @@ cdef class Table(Leaf):
     cdef npy_intp bytestride, nelements
 
     byteoffset = 0   # NumPy objects doesn't have an offset
-    bytestride = PyArray_STRIDE(nparr, 0)  # supports multi-dimensional recarray
+    bytestride = PyArray_STRIDE(nparr, 0)  # supports multi-dim recarray
     # Compute the number of elements in the multidimensional cell
     nelements = nparr.size // len(nparr)
     t64buf = PyArray_DATA(nparr)
@@ -917,10 +923,19 @@ cdef class Table(Leaf):
       nrecords = stop - start
       rowsize = self.rowsize
       # Using self.disk_type_id should be faster (i.e. less conversions)
-      if (H5TBOdelete_records(filename, self.blosc2_support_read, self.chunk_op,
-                              self.dataset_id,
-                              self.disk_type_id, self.nrows, rowsize,
-                              start, nrecords, self.nrowsinbuf) < 0):
+      if (
+        H5TBOdelete_records(
+          filename,
+          self.blosc2_support_read,
+          self.chunk_op,
+          self.dataset_id,
+          self.disk_type_id,
+          self.nrows, rowsize,
+          start,
+          nrecords,
+          self.nrowsinbuf,
+        ) < 0
+      ):
         raise HDF5ExtError("Problems deleting records.")
 
       self.nrows = self.nrows - nrecords
@@ -1190,7 +1205,8 @@ cdef class Row:
     if self.seqcache_key is not None:
       self._write_to_seqcache = 1
       self.iterseq_max_elements = table._v_file.params["ITERSEQ_MAX_ELEMENTS"]
-      # all the row indexes, unless it would be longer than ITERSEQ_MAX_ELEMENTS
+      # all the row indexes, unless it would be longer than
+      # ITERSEQ_MAX_ELEMENTS
       self.iterseq = []
     else:
       self._write_to_seqcache = 0

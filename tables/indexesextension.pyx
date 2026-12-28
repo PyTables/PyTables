@@ -174,12 +174,11 @@ def keysort(ndarray array1, ndarray array2):
 
     # floating types
     if type_num == cnp.NPY_FLOAT16:
-        _keysort[npy_float16](
-          <npy_float16*>PyArray_DATA(array1),
-          PyArray_BYTES(array2),
-          elsize2,
-          size,
-        )
+        # npy_float16 is a typedef of npy_uint16, so comparing the elements
+        # would order their bit patterns. float32 holds them exactly.
+        tmp = array1.astype(np.float32)
+        keysort(tmp, array2)
+        array1[...] = tmp
     elif type_num == cnp.NPY_FLOAT32:
         _keysort[npy_float32](
           <npy_float32*>PyArray_DATA(array1),

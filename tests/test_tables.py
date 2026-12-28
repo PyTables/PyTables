@@ -3350,13 +3350,16 @@ class TableModifyStructuredArrayTestCase(
         swapped = dtype["n"].newbyteorder("S")
         for column_dtype in (swapped, np.dtype([("n", swapped)])):
             column = expected["n"].astype(swapped).view(column_dtype)
+
+            def modify_column_func(t, column=column):
+                return t.modify_column(column=column, colname="n")
+
+            def modify_columns_func(t, column=column):
+                return t.modify_columns(columns=column, names=["n"])
+
             modifiers = {
-                "modify_column": lambda t: t.modify_column(
-                    column=column, colname="n"
-                ),
-                "modify_columns": lambda t: t.modify_columns(
-                    columns=column, names=["n"]
-                ),
+                "modify_column": modify_column_func,
+                "modify_columns": modify_columns_func,
             }
             for name, modify in modifiers.items():
                 with self.subTest(dtype=column_dtype, modifier=name):
@@ -4431,6 +4434,40 @@ class SetItemTestCase(common.TempFileMixin, common.PyTablesTestCase):
             print("Should look like-->", repr(r1))
         self.assertEqual(r1.tobytes(), r2.tobytes())
         self.assertEqual(table.nrows, 3)
+
+    def test01d(self):
+        """Checking adding and modifying rows with a list of records"""
+
+        r = np.rec.array(
+            [(456, b"dbe", 1.2), (2, b"ded", 1.3), (457, b"db1", 1.2)],
+            formats="i4,S3,f8",
+            names="col1,col2,col3",
+        )
+        table = self.h5file.create_table(self.h5file.root, "recarray", Rec)
+        table.nrowsinbuf = self.buffersize  # set buffer value
+        table.append(r)
+        first, second, third = table[0], table[1], table[2]
+
+        table.append([second, third])
+        table[0:2] = [third, first]
+        table.modify_rows(2, rows=[second])
+        table[[3, 4]] = (first, second)
+        if self.reopen:
+            self._reopen()
+            table = self.h5file.root.recarray
+            table.nrowsinbuf = self.buffersize  # set buffer value
+        self.assertEqual(table.read().tobytes(), r[[2, 0, 1, 0, 1]].tobytes())
+
+    def test01e(self):
+        """Checking that nested columns in a list are still a single row"""
+
+        pair = [("x", "i4"), ("y", "i4")]
+        r = np.array([((1, 2), (3, 4))], dtype=[("p", pair), ("q", pair)])
+        table = self.h5file.create_table(self.h5file.root, "nested", obj=r)
+        row = table[0]
+        table.append([row["p"], row["q"]])
+        table.append([row, row])
+        np.testing.assert_array_equal(table[:], np.repeat(r, 4))
 
     def test02(self):
         """Modifying one row, with a step (__setitem__)"""

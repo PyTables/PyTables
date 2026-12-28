@@ -13,6 +13,7 @@ from collections import deque, defaultdict
 import numpy as np
 
 import tables as tb
+from tables.scripts import _split_file_node
 
 
 def _get_parser():
@@ -123,15 +124,7 @@ def main():
     parser = _get_parser()
     args = parser.parse_args()
 
-    # Catch the files passed as the last arguments
-    src = args.__dict__.pop("src").rsplit(":", 1)
-    if len(src) == 1:
-        filename, nodename = src[0], "/"
-    else:
-        filename, nodename = src
-        if nodename == "":
-            # case where filename == "filename:" instead of "filename:/"
-            nodename = "/"
+    filename, nodename = _split_file_node(args.__dict__.pop("src"))
 
     with tb.open_file(filename, "r", allow_pickle=False) as f:
         tree_str = get_tree_str(f, nodename, **args.__dict__)
@@ -181,7 +174,8 @@ def get_tree_str(
     hl_addresses = defaultdict(lambda: None)
     hl_targets = defaultdict(str)
 
-    stack = deque(root)
+    # Only groups iterate over child nodes. Arrays and tables yield data.
+    stack = deque(root) if isinstance(root, tb.Group) else deque([root])
     leaves = deque()
 
     while stack:

@@ -8,6 +8,7 @@ import ast
 import argparse
 
 import tables as tb
+from tables.scripts import _split_file_node
 
 # default options
 options = argparse.Namespace(
@@ -34,23 +35,10 @@ def dump_leaf(leaf):
         # print((leaf.read(options.rng.start, options.rng.stop,
         #        options.rng.step))
         # This is better for large objects
-        if options.rng.start is None:
-            start = 0
-        else:
-            start = options.rng.start
-        if options.rng.stop is None:
-            if leaf.shape != ():
-                stop = leaf.shape[0]
-        else:
-            stop = options.rng.stop
-        if options.rng.step is None:
-            step = 1
-        else:
-            step = options.rng.step
         if leaf.shape == ():
             print(f"[SCALAR] {leaf[()]}")
         else:
-            for i in range(start, stop, step):
+            for i in range(*options.rng.indices(leaf.shape[0])):
                 print(f"[{i}] {leaf[i]}")
 
     if isinstance(leaf, tb.table.Table) and options.colinfo:
@@ -179,15 +167,7 @@ def main():
         else:
             args.dump = 1
 
-    # Catch the files passed as the last arguments
-    src = args.src.rsplit(":", 1)
-    if len(src) == 1:
-        filename, nodename = src[0], "/"
-    else:
-        filename, nodename = src
-        if nodename == "":
-            # case where filename == "filename:" instead of "filename:/"
-            nodename = "/"
+    filename, nodename = _split_file_node(args.src)
 
     try:
         h5file = tb.open_file(filename, "r", allow_pickle=args.allow_pickle)

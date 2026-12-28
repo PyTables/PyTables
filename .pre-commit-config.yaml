@@ -38,7 +38,7 @@ repos:
     rev: v3.22.0
     hooks:
     -   id: pyupgrade
-        args: [--py311-plus]
+        args: [--py312-plus]
 
 -   repo: https://github.com/pycqa/flake8
     rev: 7.5.0
@@ -72,7 +72,6 @@ repos:
     rev: 26.10.1
     hooks:
     -   id: black
-        language_version: python3.11
         exclude: |
             (?x)(
                 ^c-blosc/|
