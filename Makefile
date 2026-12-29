@@ -74,16 +74,12 @@ distclean: cleaner
 	$(RM) -r dist
 
 lint:
-	$(PYTHON) -m flake8 --count --statistics $(TARGET) tests examples
-	$(PYTHON) -m pydocstyle --count $(TARGET)
-	$(PYTHON) -m isort --check $(TARGET) tests examples
-	$(PYTHON) -m black --check $(TARGET) tests examples
-	# $(PYTHON) -m mypy --check-untyped-defs --ignore-missing-imports $(TARGET) tests examples
 	ruff check $(TARGET) tests examples
-	# ruff format --check $(TARGET) tests examples
+	ruff format --check $(TARGET) tests examples
 	codespell
-	# cython-lint
+	# cython-lint tables
 	$(PYTHON) ci/check_requirements_sync.py
+	# $(PYTHON) -m mypy --check-untyped-defs --ignore-missing-imports $(TARGET) tests examples
 
 docs: ext html latex
 	# $(MAKE) PYTHONPATH=${PWD} -C doc html

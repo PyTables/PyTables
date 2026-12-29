@@ -446,9 +446,9 @@ class Index(NotLoggedMixin, Group, indexesextension.Index):
             self.indsize = indices.atom.itemsize
             # Some sanity checks for slicesize, chunksize and indsize
             assert self.slicesize == indices.shape[1], "Wrong slicesize"
-            assert (
-                self.chunksize == indices._v_chunkshape[1]
-            ), "Wrong chunksize"
+            assert self.chunksize == indices._v_chunkshape[1], (
+                "Wrong chunksize"
+            )
             assert self.indsize in (1, 2, 4, 8), "Wrong indices itemsize"
             if idxversion > "2.0":
                 self.reduction = int(attrs.reduction)
@@ -974,14 +974,14 @@ class Index(NotLoggedMixin, Group, indexesextension.Index):
                     # This slice has been already dealt with
                     continue
                 if j < self.nslices:
-                    assert (
-                        stj < ss
-                    ), "Two slices cannot overlap completely at this stage!"
+                    assert stj < ss, (
+                        "Two slices cannot overlap completely at this stage!"
+                    )
                     next_beg = sorted_[j, stj]
                 else:
-                    assert (
-                        stj < nelements_lr
-                    ), "Two slices cannot overlap completely at this stage!"
+                    assert stj < nelements_lr, (
+                        "Two slices cannot overlap completely at this stage!"
+                    )
                     next_beg = sorted_lr[stj]
                 next_end = ranges[j, 1]
                 if prev_end > next_end:
