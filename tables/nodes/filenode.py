@@ -805,11 +805,12 @@ def read_from_filenode(
     except tb.NoSuchNodeError as exc:
         fnode = None
         for n in f.walk_nodes(where=where, classname="EArray"):
-            if n.attrs._filename == name:
+            if "_filename" in n.attrs and n.attrs._filename == name:
                 fnode = open_node(n)
                 break
         if fnode is None:
-            f.close()
+            if new_h5file:
+                f.close()
             raise tb.NoSuchNodeError(
                 f"A filenode '{name}' cannot be found at '{where}'"
             ) from exc
