@@ -23,7 +23,7 @@ Improvements
 - It is now possible to use HDF5 with the new shared library naming scheme
   (>= 1.8.10, hdf5.dll instead of hdf5dll.dll) on Windows (:issue:`540`).
   Thanks to Tadeu Manoel.
-- Now :program: `ptdump` sorts output by node name and does not print a
+- Now :program: ``ptdump`` sorts output by node name and does not print a
   backtrace if file cannot be opened.
   Thanks to Zbigniew Jędrzejewski-Szmek.
 
@@ -31,7 +31,7 @@ Improvements
 Bugs fixed
 ----------
 
-- Only run `tables.tests.test_basics.UnicodeFilename` if the filesystem
+- Only run :class:`tables.tests.test_basics.UnicodeFilename` if the filesystem
   encoding is utf-8. Closes :issue:`485`.
 - Add lib64 to posix search path (closes :issue:`507`).
   Thanks to Mehdi Sadeghi.
@@ -66,7 +66,7 @@ Bug fixed
 
 - Fix AssertionError in Row.__init_loop. See :issue:`477`.
 - Fix issues with Cython 0.23. See :issue:`481`.
-- Only run `tables.tests.test_basics.UnicodeFilename` if the filesystem
+- Only run :class:`tables.tests.test_basics.UnicodeFilename` if the filesystem
   encoding is utf-8. Closes :issue:`485`.
 - Fix missing PyErr_Clear. See :issue:`486`.
 - Fix the C type of some numpy attributes. See :issue:`494`.
@@ -103,8 +103,8 @@ Changes from 3.1.1 to 3.2.0
 Improvements
 ------------
 
-- The `nrowsinbuf` is better computed now for EArray/CArray having
-  a small `chunkshape` in the main dimension.  Fixes :issue:`285`.
+- The ``nrowsinbuf`` is better computed now for EArray/CArray having
+  a small ``chunkshape`` in the main dimension.  Fixes :issue:`285`.
 
 - PyTables should be installable very friendly via pip, including NumPy
   being installed automatically in the unlikely case it is not yet
@@ -199,7 +199,7 @@ Improvements
 
   * use the :func:`unittest.skipIf` decorator when appropriate
 
-  * new :class:tests.common.TestFileMixin: class
+  * new :class:`tests.common.TestFileMixin` class
 
 
 .. _unittest2: https://pypi.python.org/pypi/unittest2

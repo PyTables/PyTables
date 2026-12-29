@@ -23,7 +23,7 @@ API additions
   potentially large sets of coordinates.
 
 - Node creation, copying and moving operations have received a new optional
-  `createparents` argument.  When true, the necessary groups in the target
+  ``createparents`` argument.  When true, the necessary groups in the target
   path that don't exist at the time of running the operation are automatically
   created, so that the target group of the operation always exists.
 
