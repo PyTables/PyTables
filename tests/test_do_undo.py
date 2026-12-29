@@ -1794,6 +1794,29 @@ class MoveNodeTestCase(common.TempFileMixin, common.PyTablesTestCase):
         self.assertEqual(table.cols.var3.index.nelements, MIN_ROW_INDEX)
         self.assertIsNone(table.cols.var4.index)
 
+    def test03_overwriteAncestor(self):
+        """Checking that a node can not overwrite a group that contains it"""
+
+        self._reopen(mode="r+")
+        self.h5file.create_array(
+            "/outer/middle/inner", "array", [1, 2], createparents=True
+        )
+        # Nodes that are not loaded were lost.
+        self._reopen(mode="r+")
+        self.h5file.enable_undo()
+        with self.assertRaisesRegex(tb.NodeError, "contains the source"):
+            self.h5file.copy_node(
+                "/outer/middle", "/", "outer", overwrite=True, recursive=True
+            )
+        with self.assertRaisesRegex(tb.NodeError, "contains the source"):
+            self.h5file.move_node(
+                "/outer/middle/inner", "/", "outer", overwrite=True
+            )
+        self.h5file.disable_undo()
+        self.assertEqual(
+            self.h5file.root.outer.middle.inner.array.read(), [1, 2]
+        )
+
 
 class RemoveNodeTestCase(common.TempFileMixin, common.PyTablesTestCase):
     """Test for remove_node operations"""

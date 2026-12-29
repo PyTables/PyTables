@@ -14,6 +14,9 @@ Changes from 3.12.0 to 3.12.1
   conversion could transpose an :class:`EArray` with a non-leading
   enlargeable dimension or lose the shape of scalar and empty arrays
   (:issue:`660`).
+* Moving or copying a node over one of its own ancestors with
+  ``overwrite=True`` now raises a :exc:`NodeError`.  Previously, the ancestor
+  was removed with everything in it, including the node, before the move failed.
 
 
 Changes from 3.11.1 to 3.12.0
