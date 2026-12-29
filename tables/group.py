@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os
 import weakref
 import warnings
 from typing import TYPE_CHECKING, Any, Literal, NoReturn
@@ -685,7 +684,17 @@ class Group(hdf5extension.Group, Node):
         # Non-recursive version of children copy.
         use_hardlinks = kwargs.get("use_hardlinks", False)
         if use_hardlinks:
+            # Source address -> path of the copy.  It starts with this group,
+            # since its descendants may be hard links to it.
             address_map = kwargs.setdefault("address_map", {})
+            address_map.setdefault(
+                self._get_obj_info().addr, newparent._v_pathname
+            )
+            if newparent._v_file is self._v_file:
+                # A link to a parent of both leads to the copy as well.
+                address_map.setdefault(
+                    newparent._get_obj_info().addr, newparent._v_pathname
+                )
 
         parentstack = [(self, newparent)]  # [(source, destination), ...]
         while parentstack:
@@ -694,18 +703,13 @@ class Group(hdf5extension.Group, Node):
             if use_hardlinks:
                 for srcchild in srcparent._v_children.values():
                     addr, rc = srcchild._get_obj_info()
-                    if rc > 1 and addr in address_map:
-                        where, name = address_map[addr][0]
-                        localsrc = os.path.join(where, name)
+                    if addr in address_map:
                         dstparent._v_file.create_hard_link(
-                            dstparent, srcchild.name, localsrc
-                        )
-                        address_map[addr].append(
-                            (dstparent._v_pathname, srcchild.name)
+                            dstparent, srcchild._v_name, address_map[addr]
                         )
 
                         # Update statistics if needed.
-                        stats = kwargs.pop("stats", None)
+                        stats = kwargs.get("stats")
                         if stats is not None:
                             stats["hardlinks"] += 1
                     else:
@@ -716,9 +720,9 @@ class Group(hdf5extension.Group, Node):
                             parentstack.append((srcchild, dstchild))
 
                         if rc > 1:
-                            address_map[addr] = [
-                                (dstparent._v_pathname, srcchild.name)
-                            ]
+                            address_map[addr] = join_path(
+                                dstparent._v_pathname, srcchild._v_name
+                            )
             else:
                 for srcchild in srcparent._v_children.values():
                     dstchild = srcchild._g_copy_as_child(dstparent, **kwargs)
@@ -1079,32 +1083,37 @@ class Group(hdf5extension.Group, Node):
 
         use_hardlinks = kwargs.get("use_hardlinks", False)
         if use_hardlinks:
+            # See the comment in _g_copy_children().
             address_map = kwargs.setdefault("address_map", {})
+            address_map.setdefault(
+                self._get_obj_info().addr, dstparent._v_pathname
+            )
+            if dstparent._v_file is self._v_file:
+                # A link to a parent of both leads to the copy as well.
+                address_map.setdefault(
+                    dstparent._get_obj_info().addr, dstparent._v_pathname
+                )
 
             for child in self._v_children.values():
                 addr, rc = child._get_obj_info()
-                if rc > 1 and addr in address_map:
-                    where, name = address_map[addr][0]
-                    localsrc = os.path.join(where, name)
+                if addr in address_map:
                     dstparent._v_file.create_hard_link(
-                        dstparent, child.name, localsrc
-                    )
-                    address_map[addr].append(
-                        (dstparent._v_pathname, child.name)
+                        dstparent, child._v_name, address_map[addr]
                     )
 
                     # Update statistics if needed.
-                    stats = kwargs.pop("stats", None)
+                    stats = kwargs.get("stats")
                     if stats is not None:
                         stats["hardlinks"] += 1
                 else:
+                    # Before the copy, as a descendant may be a link to it.
+                    if rc > 1:
+                        address_map[addr] = join_path(
+                            dstparent._v_pathname, child._v_name
+                        )
                     child._f_copy(
                         dstparent, None, overwrite, recursive, **kwargs
                     )
-                    if rc > 1:
-                        address_map[addr] = [
-                            (dstparent._v_pathname, child.name)
-                        ]
         else:
             for child in self._v_children.values():
                 child._f_copy(dstparent, None, overwrite, recursive, **kwargs)

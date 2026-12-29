@@ -14,6 +14,10 @@ Changes from 3.12.0 to 3.12.1
   conversion could transpose an :class:`EArray` with a non-leading
   enlargeable dimension or lose the shape of scalar and empty arrays
   (:issue:`660`).
+* Fix ``ptrepack`` and other copies made with ``use_hardlinks=True`` for files
+  with a hard link to a group, a dangling soft link or a soft link to a
+  hard-linked node.  They failed with a :exc:`NoSuchNodeError` or
+  :exc:`HDF5ExtError`.
 
 
 Changes from 3.11.1 to 3.12.0
