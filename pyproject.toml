@@ -253,8 +253,12 @@ ignore = ["E111", "E114", "E221", "E222", "E266"]
 [tool.ruff]
 line-length = 79
 # indent-width = 4
-target-version = "py311"
-extend-exclude = ["docs/conf.py", "c-blosc", "hdf5-blosc", "hdf5-blosc2"]
+extend-exclude = [
+    "docs/conf.py",
+    "c-blosc",
+    "hdf5-blosc",
+    "hdf5-blosc2",
+]
 
 
 [tool.ruff.lint]
