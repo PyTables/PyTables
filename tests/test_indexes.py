@@ -3237,6 +3237,38 @@ class Float16IndexTestCase(common.TempFileMixin, common.PyTablesTestCase):
             self.table.cols.x.remove_index()
 
 
+class UInt64IndexTestCase(common.TempFileMixin, common.PyTablesTestCase):
+    def test_create_index_kinds(self):
+        table = self.h5file.create_table("/", "table", {"value": tb.UInt64Col()})
+        values = np.array([2**64 - 1, 0, 2**63], dtype=np.uint64)
+        table.append(values.view([("value", np.uint64)]))
+        for kind in ("ultralight", "light", "medium", "full"):
+            with self.subTest(kind=kind):
+                table.cols.value.create_index(kind=kind, _blocksizes=SMALL_BLOCKSIZES)
+                self.assertEqual(table.cols.value.index.nelements, len(values))
+                table.cols.value.remove_index()
+
+    def test_sorted_index_preserves_unsigned_order_after_reopen(self):
+        values = np.array(
+            [2**64 - 1, 0, 2**63 + 1, 2**63 - 1, 2**63, 1] * 40,
+            dtype=np.uint64,
+        )
+        table = self.h5file.create_table("/", "table", {"value": tb.UInt64Col()})
+        table.append(values.view([("value", np.uint64)]))
+        table.cols.value.create_csindex(_blocksizes=SMALL_BLOCKSIZES)
+
+        expected = np.sort(values)
+        np.testing.assert_array_equal(
+            table.read_sorted("value", field="value", checkCSI=True), expected
+        )
+
+        self._reopen(mode="r")
+        table = self.h5file.root.table
+        np.testing.assert_array_equal(
+            table.read_sorted("value", field="value", checkCSI=True), expected
+        )
+
+
 def suite():
     the_suite = common.unittest.TestSuite()
 
@@ -3277,6 +3309,8 @@ def suite():
     the_suite.addTest(common.make_suite(IndexShorterThanTableTestCase))
     the_suite.addTest(common.make_suite(IndexTempFileTestCase))
     the_suite.addTest(common.make_suite(Float16IndexTestCase))
+
+    the_suite.addTest(common.make_suite(UInt64IndexTestCase))
 
     if common.heavy:
         # These are too heavy for normal testing
