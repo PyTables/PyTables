@@ -121,7 +121,7 @@ tables = [ "*.dll", "*.so*", "*.dylib" ]
 [tool.cibuildwheel]
 skip = "*-musllinux_*"
 archs = "native"
-build = "cp311-* cp314t-*"
+build = "cp311-* cp314t-* cp315t-*"
 build-verbosity = 1
 test-sources = ["tests"]
 test-command = [
