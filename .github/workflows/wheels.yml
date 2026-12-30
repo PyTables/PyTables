@@ -85,7 +85,7 @@ jobs:
       matrix:
         os: [
           "ubuntu-latest",
-          "ubuntu-24.06-arm",
+          "ubuntu-24.04-arm",
           "macos-latest",
           "windows-latest",
           "windows-11-arm",
