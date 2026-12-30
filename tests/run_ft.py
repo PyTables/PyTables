@@ -72,7 +72,10 @@ class FTTestResult(unittest.TestResult):
 
         saved = self.collected_duration - self.duration
         if saved > 0 and (saved / self.duration) > 0.10:
-            msg += f" (saved {format_ns(self.collected_duration - self.duration)})"
+            msg += (
+                " (saved "
+                f"{format_ns(self.collected_duration - self.duration)})"
+            )
         msg += "\n\n"
 
         msg += "OK" if self.wasSuccessful() else "FAILED"
