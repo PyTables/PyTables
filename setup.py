@@ -1009,11 +1009,12 @@ if __name__ == "__main__":
                     dll_dir = f"{CONDA_PREFIX}\\Library\\bin"
                     # Copy dlls when producing the wheels in CI
                     if "bdist_wheel" in sys.argv and os.path.exists(dll_dir):
-                        # If building a wheel and Conda in use, these could be the
-                        # same path. Indicative that the ``rundir`` check is probably
-                        # not sufficient above, but easy enough to guard against
-                        # trying to copy a file to its current location
-                        # (thereby avoiding a "are the same file" shutil error).
+                        # If building a wheel and Conda in use, these could be
+                        # the same path. Indicative that the ``rundir`` check
+                        # is probably not sufficient above, but easy enough to
+                        # guard against trying to copy a file to its current
+                        # location (thereby avoiding a "are the same file"
+                        # shutil error).
                         if Path(dll_dir) != libdir.parent / "bin":
                             shutil.copy(
                                 libdir.parent / "bin" / "libblosc2.dll",
@@ -1061,7 +1062,7 @@ if __name__ == "__main__":
 
     lzo_package = lzo2_package if lzo2_enabled else lzo1_package
 
-    # ------------------------------------------------------------------------------
+    # -------------------------------------------------------------------------
 
     cython_extnames = [
         "utilsextension",
@@ -1108,9 +1109,9 @@ if __name__ == "__main__":
                 # a hard requisite
                 from Cython.Build import cythonize
 
-                # it would be nice to have an option or something to pass here, but
-                # there doesn't seem to be one according to the docs, so temporarily set
-                # the env var instead
+                # it would be nice to have an option or something to pass here,
+                # but there doesn't seem to be one according to the docs,
+                # so temporarily set the env var instead
                 orig_cflags = os.getenv("CFLAGS", None)
                 cflags = (
                     f"{orig_cflags} {abi3_cflags}"
