@@ -1541,7 +1541,8 @@ cdef class Row:
     istartb, startr = self.startb, 0
     i = istart
     if 0 < istep:
-      while i < istop:
+      # Stop at the last element, as the buffers after it have none to read
+      while inextelement < istop:
         if (inextelement >= inrowsread + inrowsinbuf):
           inrowsread = inrowsread + inrowsinbuf
           i = i + inrowsinbuf
@@ -1564,7 +1565,7 @@ cdef class Row:
         startr = stopr
         j = istartb + ((istopb - istartb - 1) // istep) * istep
         istartb = (j+istep) % inrowsinbuf
-        inextelement = inextelement + istep
+        inextelement = i + j + istep
         i = i + inrowsinbuf
     elif istep < 0:
       # Read the same rows in increasing order and reverse them
