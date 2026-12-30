@@ -14,6 +14,11 @@ Changes from 3.12.0 to 3.12.1
   conversion could transpose an :class:`EArray` with a non-leading
   enlargeable dimension or lose the shape of scalar and empty arrays
   (:issue:`660`).
+* Fix :meth:`Expr.eval` with a container given with :meth:`Expr.set_output`.
+  With a step in :meth:`Expr.set_output_range`, results that need more than one
+  buffer were written to the wrong rows.  A container smaller than the result
+  was not filled if the inputs have a step, and one larger than the result
+  could raise a :exc:`ValueError`.
 
 
 Changes from 3.11.1 to 3.12.0
