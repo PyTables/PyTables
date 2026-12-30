@@ -12,7 +12,7 @@ import platform
 import warnings
 import contextlib
 from time import perf_counter as clock
-from typing import TYPE_CHECKING, Any, TextIO, Literal
+from typing import TYPE_CHECKING, Any, TextIO, Literal, NamedTuple
 from pathlib import Path
 from collections.abc import Callable
 
@@ -267,8 +267,19 @@ def lazyattr(fget: Callable[[Any], Any]) -> property:
     return property(newfget, None, None, fget.__doc__)
 
 
-def show_stats(explain: str, tref: float, encoding=None) -> float:
-    """Show the used memory (only works for Linux 2.6.x)."""
+class VmStats(NamedTuple):
+    """Virtual Memory Statistics."""
+
+    vmsize: int
+    vmrss: int
+    vmdata: int
+    vmstk: int
+    vmexe: int
+    vmlib: int
+
+
+def get_vm_stats() -> VmStats:
+    """Collect virtual memory statistics (only works for Linux 2.6.x)."""
     for line in Path("/proc/self/status").read_text().splitlines():
         if line.startswith("VmSize:"):
             vmsize = int(line.split()[1])
@@ -282,13 +293,26 @@ def show_stats(explain: str, tref: float, encoding=None) -> float:
             vmexe = int(line.split()[1])
         elif line.startswith("VmLib:"):
             vmlib = int(line.split()[1])
-    print(f"Memory usage: ******* {explain} *******")
-    print(f"VmSize: {vmsize:>7} kB\tVmRSS: {vmrss:>7} kB")
-    print(f"VmData: {vmdata:>7} kB\tVmStk: {vmstk:>7} kB")
-    print(f"VmExe:  {vmexe:>7} kB\tVmLib: {vmlib:>7} kB")
+    return VmStats(vmsize, vmrss, vmdata, vmstk, vmexe, vmlib)
+
+
+def format_vm_stats(explain: str, tref: float) -> str:
+    """Format virtual memory (only works for Linux 2.6.x)."""
+    vmstats = get_vm_stats()
+    lines = [
+        f"Memory usage: ******* {explain} *******",
+        f"VmSize: {vmstats.vmsize:>7} kB      VmRSS: {vmstats.vmrss:>7} kB",
+        f"VmData: {vmstats.vmdata:>7} kB      VmStk: {vmstats.vmstk:>7} kB",
+        f"VmExe:  {vmstats.vmexe:>7} kB      VmLib: {vmstats.vmlib:>7} kB",
+    ]
     tnow = clock()
-    print(f"WallClock time: {tnow - tref:.3f}")
-    return tnow
+    lines.append(f"WallClock time: {tnow - tref:.3f}")
+    return "\n".join(lines)
+
+
+def show_stats(explain: str, tref: float) -> None:
+    """Show the used memory (only works for Linux 2.6.x)."""
+    print(format_vm_stats(explain, tref))  # noqa: T201
 
 
 # truncate data before calling __setitem__, to improve compression ratio
@@ -486,8 +510,12 @@ def getdefaultlocale():
     return current_locale, current_encoding
 
 
-def print_versions():
-    """Print all the versions of software that PyTables relies on."""
+def get_runtime_info() -> dict[str, str]:
+    """Collect version information.
+
+    Returns a dictionary with version information of all the software that
+    PyTables relies on.
+    """
     import numexpr as ne
 
     from ._version import __version__
@@ -501,11 +529,11 @@ def print_versions():
         blosc2_get_complib_info_ as blosc2_get_complib_info,
     )
 
-    print("-=" * 38)
-    print(f"PyTables version:    {__version__}")
-    print(f"HDF5 version:        {which_lib_version('hdf5')[1]}")
-    print(f"NumPy version:       {np.__version__}")
-    tinfo = which_lib_version("zlib")
+    info = {}
+    info["PyTables version"] = __version__
+    info["HDF5 version"] = which_lib_version("hdf5")[1]
+    info["NumPy version"] = np.__version__
+
     if ne.use_vml:
         # Get only the main version number and strip out all the rest
         vml_version = ne.get_vml_version()
@@ -513,52 +541,76 @@ def print_versions():
         vml_avail = f"using VML/MKL {vml_version}"
     else:
         vml_avail = "not using Intel's VML/MKL"
-    print(f"Numexpr version:     {ne.__version__} ({vml_avail})")
-    if tinfo is not None:
-        print(f"Zlib version:        {tinfo[1]} (in Python interpreter)")
-    tinfo = which_lib_version("lzo")
-    if tinfo is not None:
-        print(f"LZO version:         {tinfo[1]} ({tinfo[2]})")
-    tinfo = which_lib_version("bzip2")
-    if tinfo is not None:
-        print(f"BZIP2 version:       {tinfo[1]} ({tinfo[2]})")
-    tinfo = which_lib_version("blosc")
-    if tinfo is not None:
-        blosc_date = tinfo[2].split()[1]
-        print(f"Blosc version:       {tinfo[1]} ({blosc_date})")
-        blosc_cinfo = blosc_get_complib_info()
-        blosc_cinfo = [f"{k} ({v[1]})" for k, v in sorted(blosc_cinfo.items())]
-        print("Blosc compressors:   {}".format(", ".join(blosc_cinfo)))
-        blosc_finfo = ["shuffle", "bitshuffle"]
-        print("Blosc filters:       {}".format(", ".join(blosc_finfo)))
-    tinfo = which_lib_version("blosc2")
-    if tinfo is not None:
-        blosc2_date = tinfo[2].split()[1]
-        print(f"Blosc2 version:      {tinfo[1]} ({blosc2_date})")
-        blosc2_cinfo = blosc2_get_complib_info()
-        blosc2_cinfo = [
-            f"{k} ({v[1]})" for k, v in sorted(blosc2_cinfo.items())
-        ]
-        print("Blosc2 compressors:  {}".format(", ".join(blosc2_cinfo)))
-        blosc2_finfo = ["shuffle", "bitshuffle"]
-        print("Blosc2 filters:      {}".format(", ".join(blosc2_finfo)))
+    info["Numexpr version"] = f"{ne.__version__} ({vml_avail})"
+
+    lib_info = which_lib_version("zlib")
+    if lib_info is not None:
+        info["Zlib version"] = f"{lib_info[1]} (in Python interpreter)"
+
+    lib_info = which_lib_version("lzo")
+    if lib_info is not None:
+        info["LZO version"] = f"{lib_info[1]} ({lib_info[2]})"
+
+    lib_info = which_lib_version("bzip2")
+    if lib_info is not None:
+        info["BZIP2 version"] = f"{lib_info[1]} ({lib_info[2]})"
+
+    lib_info = which_lib_version("blosc")
+    if lib_info is not None:
+        blosc_date = lib_info[2].split()[1]
+        info["Blosc version"] = f"{lib_info[1]} ({blosc_date})"
+        info["Blosc compressors"] = ", ".join(
+            f"{k} ({v[1]})"
+            for k, v in sorted(blosc_get_complib_info().items())
+        )
+        info["Blosc filters"] = "shuffle, bitshuffle"
+
+    lib_info = which_lib_version("blosc2")
+    if lib_info is not None:
+        blosc2_date = lib_info[2].split()[1]
+        info["Blosc2 version"] = f"{lib_info[1]} ({blosc2_date})"
+        info["Blosc2 compressors"] = ", ".join(
+            f"{k} ({v[1]})"
+            for k, v in sorted(blosc2_get_complib_info().items())
+        )
+        info["Blosc2 filters"] = "shuffle, bitshuffle"
     try:
         from Cython import __version__ as cython_version
 
-        print(f"Cython version:      {cython_version}")
+        info["Cython version"] = cython_version
     except ImportError:
         pass
-    print(f"Python version:      {sys.version}")
-    print(f"Platform:            {platform.platform()}")
-    # if os.name == 'posix':
-    #     (sysname, nodename, release, version, machine) = os.uname()
-    #     print(f"Platform:          {sys.platform}-{machine}")
-    print(f"Byte-ordering:       {sys.byteorder}")
-    print(f"Detected cores:      {detect_number_of_cores()}")
-    print(f"Default encoding:    {sys.getdefaultencoding()}")
-    print(f"Default FS encoding: {sys.getfilesystemencoding()}")
-    print(f"Default locale:      {getdefaultlocale()}")
-    print("-=" * 38)
 
-    # This should improve readability when tests are run by CI tools
-    sys.stdout.flush()
+    info["Python version"] = sys.version
+    info["Platform"] = platform.platform()
+    info["Byte-ordering"] = sys.byteorder
+    info["Detected cores"] = str(detect_number_of_cores())
+    info["Default encoding"] = sys.getdefaultencoding()
+    info["Default FS encoding"] = sys.getfilesystemencoding()
+    info["Default locale"] = getdefaultlocale()
+
+    return info
+
+
+def format_runtime_info() -> str:
+    """Format the versions string.
+
+    Generate a string with version information of all the software that
+    PyTables relies on.
+    """
+    info = get_runtime_info()
+    width = max(len(item) for item in info) + 1
+
+    lines = []
+    lines.append("-=" * 38)
+    lines.extend(
+        f"{(key + ':').ljust(width)} {value}" for key, value in info.items()
+    )
+    lines.append("-=" * 38)
+
+    return "\n".join(lines)
+
+
+def print_versions() -> None:
+    """Print all the versions of software that PyTables relies on."""
+    print(format_runtime_info())  # noqa: T201
