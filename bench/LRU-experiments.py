@@ -35,7 +35,7 @@ def create_junk():
         print("Creating table-->", table._v_name)
 
         # Fill the table with particles
-        for i in range(NROWS):
+        for _i in range(NROWS):
             # This injects the row values.
             particle.append()
         table.flush()
@@ -78,7 +78,7 @@ def modify_junk_lru3():
         t1 = clock()
         for tt in fileh.walk_nodes(group, "Table"):
             _ = tt.attrs.TITLE
-            for row in tt:
+            for _row in tt:
                 pass
         print(f"iter and time --> {j + 1} {clock() - t1:.3f}")
     fileh.close()
