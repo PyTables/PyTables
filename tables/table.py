@@ -645,10 +645,16 @@ class Table(tableextension.Table, Leaf):
         """
         return self.nrows * self.rowsize
 
-    @lazyattr
+    @property
     def _v_iobuf(self) -> np.ndarray:
         """Buffer for doing I/O."""
-        return self._get_container(self.nrowsinbuf)
+        mydict = self.__dict__
+        iobuf = mydict.get("_v_iobuf")
+        # The user can change nrowsinbuf at any time
+        if iobuf is None or len(iobuf) != self.nrowsinbuf:
+            iobuf = self._get_container(self.nrowsinbuf)
+            mydict["_v_iobuf"] = iobuf
+        return iobuf
 
     @lazyattr
     def _v_wdflts(self) -> np.ndarray | None:

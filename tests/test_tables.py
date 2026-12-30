@@ -7393,6 +7393,46 @@ class NoPaddingReopenTestCase(common.TempFileMixin, common.PyTablesTestCase):
         np.testing.assert_array_equal(table.read(), data)
 
 
+class ChangeBufferSizeTestCase(common.TempFileMixin, common.PyTablesTestCase):
+    """Test that a table can be used after its nrowsinbuf was changed."""
+
+    data = np.zeros(50, dtype=[("i", "i4"), ("f", "f8")])
+    data["i"] = np.arange(50)
+    data["f"] = 7.5
+
+    def create_table(self, before, after):
+        table = self.h5file.create_table(
+            "/", f"table_{before}_{after}", self.data
+        )
+        table.nrowsinbuf = before
+        # This creates the buffer
+        table.copy("/", "copy", overwrite=True)
+        table.nrowsinbuf = after
+        return table
+
+    def test_copy(self):
+        """Checking Table.copy() after changing the size of the buffer."""
+        for before, after in ((1, 2), (2, 100), (100, 3)):
+            table = self.create_table(before, after)
+            for step in (1, 2):
+                with self.subTest(before=before, after=after, step=step):
+                    copy = table.copy("/", "copy", step=step, overwrite=True)
+                    np.testing.assert_array_equal(
+                        copy.read(), self.data[::step]
+                    )
+
+    def test_read_coordinates(self):
+        """Checking reads of some rows after changing the buffer size."""
+        coords = [40, 7, 8, 9, 3]
+        for before, after in ((2, 100), (100, 3)):
+            table = self.create_table(before, after)
+            with self.subTest(before=before, after=after):
+                np.testing.assert_array_equal(
+                    table.read_coordinates(coords), self.data[coords]
+                )
+                np.testing.assert_array_equal(table[coords], self.data[coords])
+
+
 class CopyIndexTestCase(common.TempFileMixin, common.PyTablesTestCase):
     def test01_index(self):
         """Checking Table.copy() method with indexes."""
@@ -9377,6 +9417,7 @@ def suite():
         theSuite.addTest(common.make_suite(AlignedCloseCopyTestCase))
         theSuite.addTest(common.make_suite(AlignedNoPaddingOpenCopyTestCase))
         theSuite.addTest(common.make_suite(NoPaddingReopenTestCase))
+        theSuite.addTest(common.make_suite(ChangeBufferSizeTestCase))
         theSuite.addTest(common.make_suite(CopyIndex1TestCase))
         theSuite.addTest(common.make_suite(CopyIndex2TestCase))
         theSuite.addTest(common.make_suite(CopyIndex3TestCase))
