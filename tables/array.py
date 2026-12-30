@@ -485,8 +485,6 @@ class Array(hdf5extension.Array, Leaf):
             # Resolve negative bounds and limit both to the axis length
             start, stop, step = slice(start, stop, step).indices(length)
             count = len(range(start, stop, step))
-            if count == 0:
-                raise IndexError("Zero-length selections are not allowed")
 
             return start, count, step
 
@@ -513,7 +511,7 @@ class Array(hdf5extension.Array, Leaf):
                     exp = list(exp)
                 except TypeError:
                     exp = [exp]  # Handle scalar index as a list of length 1
-                    mshape.append(0)  # Keep track of scalar index for NumPy
+                    mshape.append(None)  # A scalar index removes the axis
                 else:
                     if exp and all(
                         isinstance(x, (bool, np.bool_)) for x in exp
@@ -526,16 +524,15 @@ class Array(hdf5extension.Array, Leaf):
                             )
                         exp = np.flatnonzero(exp)
                     mshape.append(len(exp))
-                if len(exp) == 0:
-                    raise IndexError(
-                        f"Empty selections are not allowed (axis {idx})"
-                    )
-                if len(exp) > 1:
+                if len(exp) != 1:
                     if list_seen:
                         raise IndexError("Only one selection list is allowed")
                     list_seen = True
                 for num in exp:
                     validate_number(num, length)
+
+                if len(exp) == 0:
+                    continue  # nothing to select, as told by the shape
 
                 nexp = np.asarray(exp, dtype="i8")
                 # Convert negative values
@@ -560,7 +557,8 @@ class Array(hdf5extension.Array, Leaf):
                 if reading and not any(isinstance(x, bool) for x in exp):
                     # Repeated values are read once and repeated in memory
                     neworder = positions
-                    mshape[-1] = len(sorted_exp) if mshape[-1] else 0
+                    if mshape[-1] is not None:
+                        mshape[-1] = len(sorted_exp)
                 elif len(nexp) != len(sorted_exp):
                     raise IndexError(
                         "Selection lists cannot have repeated values. "
@@ -574,7 +572,7 @@ class Array(hdf5extension.Array, Leaf):
                         raise IndexError(
                             "Only one selection list can be unordered"
                         )
-                    corrected_idx = sum(1 for x in mshape if x != 0) - 1
+                    corrected_idx = sum(1 for x in mshape if x is not None) - 1
                     reorder = (corrected_idx, neworder)
                 nexp = sorted_exp
                 for select_idx in range(len(nexp) + 1):
@@ -596,7 +594,7 @@ class Array(hdf5extension.Array, Leaf):
                     if count > 0:
                         selection.append((start, count, 1, idx, "NOTB"))
 
-        mshape = tuple(x for x in mshape if x != 0)
+        mshape = tuple(x for x in mshape if x is not None)
         return selection, reorder, mshape
 
     def __getitem__(self, key: SelectionType) -> list | np.ndarray:
@@ -773,8 +771,10 @@ class Array(hdf5extension.Array, Leaf):
         """
         # Create the container for the slice
         nparr = np.empty(dtype=self.atom.dtype, shape=shape)
-        # Arrays that have non-zero dimensionality
-        self._g_read_selection(selection, nparr)
+        # Protection against reading empty selections
+        if 0 not in shape:
+            # Arrays that have non-zero dimensionality
+            self._g_read_selection(selection, nparr)
         # For zero-shaped arrays, return the scalar
         if nparr.shape == ():
             nparr = nparr[()]
@@ -823,6 +823,9 @@ class Array(hdf5extension.Array, Leaf):
 
         """
         nparr = self._check_shape(nparr, tuple(shape))
+        # Nothing to write
+        if 0 in shape:
+            return
         # Check whether we should reorder the array
         if reorder is not None:
             idx, neworder = reorder
