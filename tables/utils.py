@@ -93,7 +93,7 @@ def is_idx(index: Any) -> bool:
     return False
 
 
-def idx2long(index: int | float | np.ndarray) -> int:
+def idx2long(index: float | np.ndarray) -> int:
     """Convert a possible index into a long int."""
     try:
         if hasattr(index, "item"):

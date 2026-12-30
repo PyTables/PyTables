@@ -1272,7 +1272,10 @@ class EnumAtom(Atom):
         Atom.__init__(self, basedtype, shape, default)
 
     def __repr__(self) -> str:
-        return f"EnumAtom(enum={self.enum!r}, dflt={self._defname!r}, base={self.base!r}, shape={self.shape!r})"
+        return (
+            f"EnumAtom(enum={self.enum!r}, dflt={self._defname!r}, "
+            f"base={self.base!r}, shape={self.shape!r})"
+        )
 
     __eq__ = _cmp_dispatcher("_is_equal_to_enumatom")
 
