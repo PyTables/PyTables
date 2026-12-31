@@ -124,6 +124,18 @@ class AttributeSet(hdf5extension.AttributeSet):
     scalar H5T_NATIVE_LLONG will be read and returned as a numpy.int64
     scalar).
 
+    To store an array of variable-length strings as a native HDF5
+    attribute, use a NumPy object array with the dtype returned by
+    ``h5py.string_dtype("utf-8")`` for text or ``h5py.string_dtype("ascii")``
+    for ASCII bytes.  For example, without installing h5py::
+
+        dtype = np.dtype("O", metadata={"vlen": str})
+        node._v_attrs.names = np.array(["a", "longer name"], dtype=dtype)
+
+    Use ``bytes`` instead of ``str`` in the metadata for ASCII strings.
+    Variable-length strings cannot contain embedded NULs.  Ordinary
+    object arrays still use pickle.
+
     However, other kinds of values are serialized using pickle, so you
     only will be able to correctly retrieve them using a Python-aware
     HDF5 library.  Thus, if you want to save Python scalar values and
