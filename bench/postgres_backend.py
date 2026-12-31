@@ -40,7 +40,7 @@ class StreamChar:
         for tup in self.values_generator():
             sout += "{}\t{}\t{}\t{}\n".format(*tup)
             if n is not None and len(sout) > n:
-                for i in range(n, len(sout), n):
+                for _i in range(n, len(sout), n):
                     rout = sout[:n]
                     sout = sout[n:]
                     yield rout

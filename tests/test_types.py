@@ -3,7 +3,6 @@ import copy
 import pickle
 
 import numpy as np
-from packaging.version import parse as parse_version
 
 import tables as tb
 from tests import common
@@ -364,6 +363,19 @@ class ColPickleTestCase(common.PyTablesTestCase):
             self.assertEqual(clone._v_offset, col._v_offset)
             self.assertEqual(clone._v_col_attrs, col._v_col_attrs)
 
+    def test_copy_method(self):
+        for col in (
+            tb.StringCol(5, shape=2, dflt=b"ab", pos=1),
+            tb.ComplexCol(16, pos=2),
+            tb.EnumCol(["red", "green"], "green", base="uint8", pos=3),
+            tb.Int32Col(pos=4, attrs={"unit": "m"}),
+        ):
+            clone = col.copy()
+            self.assertIs(type(clone), type(col))
+            self.assertEqual(clone.itemsize, col.itemsize)
+            self.assertEqual(repr(clone), repr(col))
+        self.assertEqual(tb.StringCol(5).copy(itemsize=8).itemsize, 8)
+
     def test_string(self):
         self._roundtrips(tb.StringCol(1))
 
@@ -398,20 +410,16 @@ class ColPickleTestCase(common.PyTablesTestCase):
 def suite():
     import doctest
 
-    theSuite = common.unittest.TestSuite()
+    the_suite = common.unittest.TestSuite()
 
-    for i in range(1):
-        # TODO: in numpy 2 the repr of various dtypes has changed breaking the
-        # doctests. When only numpy 2 is supported re-enable these tests.
-        if parse_version(np.__version__) < parse_version("2.dev0"):
-            theSuite.addTest(doctest.DocTestSuite(tb.atom))
-        theSuite.addTest(common.make_suite(AtomTestCase))
-        theSuite.addTest(common.make_suite(ColPickleTestCase))
-        theSuite.addTest(common.make_suite(RangeTestCase))
-        theSuite.addTest(common.make_suite(DtypeTestCase))
-        theSuite.addTest(common.make_suite(ReadFloatTestCase))
+    the_suite.addTest(doctest.DocTestSuite(tb.atom))
+    the_suite.addTest(common.make_suite(AtomTestCase))
+    the_suite.addTest(common.make_suite(ColPickleTestCase))
+    the_suite.addTest(common.make_suite(RangeTestCase))
+    the_suite.addTest(common.make_suite(DtypeTestCase))
+    the_suite.addTest(common.make_suite(ReadFloatTestCase))
 
-    return theSuite
+    return the_suite
 
 
 if __name__ == "__main__":

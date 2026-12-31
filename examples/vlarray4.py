@@ -16,9 +16,9 @@ vlarray = f.create_vlarray(
 )
 
 k = 0
-for i in range(N):
+for _i in range(N):
     lines = []
-    for j in range(np.random.randint(N)):
+    for _j in range(np.random.randint(N)):
         lines.append(np.random.randn(*shape))
         k += 1
     vlarray.append(lines)

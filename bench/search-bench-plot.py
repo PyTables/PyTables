@@ -53,15 +53,18 @@ if __name__ == "__main__":
     import sys
     import getopt
 
-    usage = f"""usage: {sys.argv[0]} [-o file] [-t title] [--insert] [--table-size] [--query] [--query-cache] [--MB-units] files
- -o filename for output (only .png and .jpg extensions supported)
- -t title of the plot
- --insert -- Insert time for table
- --table-size -- Size of table
- --query -- Time for querying the integer column
- --query-cache -- Time for querying the integer (cached)
- --MB-units -- Express speed in MB/s instead of MRows/s
- \n"""
+    name = sys.argv[0]
+    usage = f"""\
+usage: {name} [-o file] [-t title] [--insert] [--table-size] [--query]
+        [--query-cache] [--MB-units] files
+    -o filename for output (only .png and .jpg extensions supported)
+    -t title of the plot
+    --insert -- Insert time for table
+    --table-size -- Size of table
+    --query -- Time for querying the integer column
+    --query-cache -- Time for querying the integer (cached)
+    --MB-units -- Express speed in MB/s instead of MRows/s
+"""
 
     try:
         opts, pargs = getopt.getopt(

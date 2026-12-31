@@ -29,15 +29,15 @@ Changes from 3.4.2 to 3.4.3
 
 Improvements
 ------------
- - On interactive python sessions, group/attribute  `__dir__()` method
+ - On interactive python sessions, group/attribute  ``__dir__()`` method
    autocompletes children that are named as valid python identifiers.
    :issue:`624` & :issue:`625`, thanks to ankostis.
- - Implement `Group.__getitem__()` to have groups act as python-containers,
+ - Implement ``Group.__getitem__()`` to have groups act as python-containers,
    so code like this works: ``hfile.root['some child']``.
    :issue:`628`, thanks to ankostis.
  - Enable building with Intel compiler (icc/icpc).
    Thanks to rohit-jamuar.
- - PEP 519 support, using new `os.fspath` method.
+ - PEP 519 support, using new ``os.fspath`` method.
    Thanks to mruffalo.
  - Optional disable recording of ctime (metadata creation time) when
    creating datasets that makes possible to get bitwise identical output
@@ -50,7 +50,7 @@ Improvements
 
 Bugs fixed
 ----------
- - Fixed division by zero when using `_convert_time64()` with an empty
+ - Fixed division by zero when using ``_convert_time64()`` with an empty
    nparr array.
    :issue:`653`, thanks to alobbs.
  - Fixed deprecation warnings with numpy 1.14.
@@ -99,9 +99,11 @@ Improvements
 
 Bugs fixed
 ----------
- - Fix conversion of python 2 `long` type to `six.integer_types` in atom.py.
+ - Fix conversion of python 2 ``long`` type to ``six.integer_types`` in
+   ``atom.py``.
    See also :issue:`598`. Thanks to Kyle Keppler for reporting.
  - Fix important bug in bitshuffle filter in internal Blosc on big-endian
    machines. See also :issue:`583`.
- - Fix allow for long type in nextafter (:PR:`587`). Thanks to Yaroslav Halchenko.
+ - Fix allow for long type in nextafter (:PR:`587`).
+   Thanks to Yaroslav Halchenko.
  - Fix unicode bug in group and tables names (:issue:`514`).

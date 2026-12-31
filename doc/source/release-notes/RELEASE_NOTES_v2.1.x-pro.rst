@@ -21,8 +21,8 @@ Bug fixes
 - Fixed a problem with ``len(array)`` in 32-bit platforms when array
   is large enough (> 2**31).
 
-- Added missing `_c_classId` attribute to the `UnImplemented` class.
-  ``ptrepack`` no longer chokes while copying `Unimplemented` classes.
+- Added missing ``_c_classId`` attribute to the ``UnImplemented`` class.
+  ``ptrepack`` no longer chokes while copying ``Unimplemented`` classes.
 
 - The ``FIELD_*`` sys attrs are no longer copied when the
   ``PYTABLES_SYS_ATTRS`` parameter is set to false.
@@ -44,8 +44,8 @@ Other changes
   1.8.3.  Closes #225.
 
 - Unsupported HDF5 types in attributes are no longer transferred
-  during copies. A new `_v_unimplemented` list have been added in
-  `AttributeSet` class so as to keep track of such attributes.  Closes
+  during copies. A new ``_v_unimplemented`` list have been added in
+  ``AttributeSet`` class so as to keep track of such attributes.  Closes
   #240.
 
 - LZO binaries have disappeared from the GnuWin32 repository.
@@ -60,11 +60,11 @@ Bug fixes
 - Fixed a memory leak when a lot of queries were made.  Closes #203
   and #207.
 
-- The chunkshape="auto" parameter value of `Leaf.copy()` is honored
+- The chunkshape="auto" parameter value of ``Leaf.copy()`` is honored
   now, even when the (start, stop, step) parameters are specified.
   Closes #204.
 
-- Due to a flaw in its design, the `File` class was not able to be
+- Due to a flaw in its design, the ``File`` class was not able to be
   subclassed.  This has been fixed.  Closes #205.
 
 - Default values were not correctly retrieved when opening already
@@ -80,7 +80,7 @@ Bug fixes
 Other changes
 -------------
 
-- `openFile()`, `isHDF5File()` and `isPyTablesFile()` functions accept
+- ``openFile()``, ``isHDF5File()`` and ``isPyTablesFile()`` functions accept
   Unicode filenames now.  Closes #202 and #214.
 
 - When creating large type sizes (exceeding 64 KB), HDF5 complained

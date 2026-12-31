@@ -354,8 +354,8 @@ def _column__create_index(
     # Warn if the index already exists
     if index:
         raise ValueError(
-            f"{index!s} for column '{self.pathname!s}' already exists. If you want to "
-            "re-create it, please, try with reindex() method "
+            f"{index!s} for column '{self.pathname!s}' already exists. "
+            "If you want to re-create it, please, try with reindex() method "
             "better"
         )
 
@@ -938,7 +938,8 @@ class Table(tableextension.Table, Leaf):
             for column in self.description._f_walk("Col"):
                 if isinstance(column, Col) and 0 in column.shape:
                     raise ValueError(
-                        f"table column {column._v_pathname!r} has a zero-length dimension"
+                        f"table column {column._v_pathname!r} has a "
+                        "zero-length dimension"
                     )
 
         # Check the chunkshape parameter
@@ -1018,7 +1019,8 @@ class Table(tableextension.Table, Leaf):
 
         if oldindexes:  # this should only appear under 2.x Pro
             warnings.warn(
-                f"table ``{self._v_pathname}`` has column indexes with PyTables 1.x format. "
+                f"table ``{self._v_pathname}`` has column indexes with "
+                "PyTables 1.x format. "
                 "Unfortunately, this format is not supported in "
                 "PyTables 2.x series. Note that you can use the "
                 "``ptrepack`` utility in order to recreate the indexes. "
@@ -1087,7 +1089,7 @@ very small/large chunksize, you may want to increase/decrease it.""",
         return arr
 
     def _get_container(self, shape: int) -> np.ndarray:
-        """Get the appropriate buffer for data depending on table nestedness."""
+        """Get the appropriate buffer depending on table nestedness."""
         # This is *much* faster than the numpy.rec.array counterpart
         return np.empty(shape=shape, dtype=self._v_dtype)
 
@@ -1211,7 +1213,8 @@ very small/large chunksize, you may want to increase/decrease it.""",
                 else:
                     warnings.warn(
                         "could not load default value "
-                        f"for the ``{colname}`` column of table ``{self._v_pathname}``; "
+                        f"for the ``{colname}`` column of table "
+                        f"``{self._v_pathname}``; "
                         f"using ``{objcol.dflt!r}`` instead",
                         stacklevel=2,
                     )
@@ -2536,8 +2539,9 @@ very small/large chunksize, you may want to increase/decrease it.""",
                         rows, self._v_dtype, copy=bool(self._time64colnames)
                     )
                 else:
-                    # Works for Python structures and always copies the original,
-                    # so the resulting object is safe for in-place conversion.
+                    # Works for Python structures and always copies the
+                    # original, so the resulting object is safe for in-place
+                    # conversion.
                     wbuf_ra = np.rec.array(rows, dtype=self._v_dtype)
             except Exception as exc:
                 raise ValueError(
@@ -3267,7 +3271,7 @@ very small/large chunksize, you may want to increase/decrease it.""",
         propindexes = kwargs.pop("propindexes", False)
         check_csi = kwargs.pop("checkCSI", False)
         # Compute the correct indices.
-        start, stop, step = self._process_range_read(
+        start, stop, step = self._process_range(
             start, stop, step, warn_negstep=sortby is None
         )
         # And the number of final rows
@@ -3308,6 +3312,19 @@ very small/large chunksize, you may want to increase/decrease it.""",
 
         Parameters
         ----------
+        newparent: Group, optional
+            The destibnation group.
+        newname: str, optional
+            The name of the copied onject.
+        overwrite: bool
+            Specify if a possibly existing object in the target grouo can
+            be overwritted (default: ``False``).
+        recursive: bool
+            Specify if athe copy shall be recursive or not
+            (default: ``False``).
+        createparents: bool
+            Specify if the ``newparent`` group have to be (recursively)
+            creates whenever it does not already exist (default: ``False``).
         sortby
             If specified, and sortby corresponds to a column with an index,
             then the copy will be sorted by this index.  If you want to ensure
@@ -3324,6 +3341,13 @@ very small/large chunksize, you may want to increase/decrease it.""",
             If true, the existing indexes in the source table are propagated
             (created) to the new one.  If false (the default), the indexes are
             not propagated.
+        kwargs: dict
+            Additional keyword arguments.
+
+        .. versionchanged:: 3.12
+           A *start* with no *stop* now copies the rows from *start* to the
+           last one, also when *sortby* is used.  Previously only one row was
+           copied.
 
         """
         return super().copy(

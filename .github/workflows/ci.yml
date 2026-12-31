@@ -89,27 +89,12 @@ jobs:
       - name: Install lint dependencies
         shell: bash
         run: |
-          python -m pip install --upgrade pip
-          python -m pip install flake8 isort black packaging
-          if [ -f requirements-lint.txt ]; then pip install -r requirements-lint.txt; fi
+          python -m pip install pre-commit
 
       - name: Check dependency constraints are in sync
         run: python ci/check_requirements_sync.py
 
-      - name: Lint (flake8)
-        run: |
-          python -m flake8 --version
-          python -m flake8 --count --show-source --statistics ${PACKAGE}
-
-      - name: Lint (isort)
-        run: |
-          python -m isort --version
-          python -m isort --check ${PACKAGE}
-
-      - name: Lint (black)
-        run: |
-          python -m black --version
-          python -m black --check ${PACKAGE}
+      - uses: pre-commit/action@v3.0.1
 
 
   build:
@@ -125,11 +110,11 @@ jobs:
         # os: [ubuntu-latest, macos-15-intel, macos-latest, windows-latest]
         os: [ubuntu-latest, macos-latest, windows-latest]
         # Keep in sync with ``project.classifiers`` in ``pyproject.toml``.
-        python: ['3.11', '3.12', '3.13', '3.14']
+        python: ["3.12", "3.13", "3.14", "3.15"]
         numpy: ['stable']
         include:
           - os: ubuntu-latest
-            python: '3.14'
+            python: '3.15'
             numpy: 'dev' # Extra build: NumPy dev with latest Python
 
     steps:

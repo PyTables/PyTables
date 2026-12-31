@@ -206,7 +206,8 @@ class HardLinkTraversalTestCase(common.TempFileMixin, common.PyTablesTestCase):
                 )
 
     def test_ptdump(self):
-        # Keep the inherited cwd and environment, including relative PYTHONPATH.
+        # Keep the inherited cwd and environment, including relative
+        # PYTHONPATH.
         # A local fixture also gives the CLI a relative file name on Windows.
         with tempfile.TemporaryDirectory(dir=".") as dirname:
             filename = Path(os.path.relpath(dirname)) / "cycle.h5"
@@ -306,6 +307,21 @@ class SoftLinkTestCase(common.TempFileMixin, common.PyTablesTestCase):
         self.h5file.root.group1.larr1.remove()
         self.assertNotIn("/group1/larr1", self.h5file)
 
+    def test02_is_dangling(self):
+        """Checking whether a soft link is dangling."""
+
+        root = self.h5file.root
+        relative = self.h5file.create_soft_link("/group1", "rel", "arr2")
+        self.assertFalse(root.larr2.is_dangling())
+        self.assertFalse(relative.is_dangling())
+
+        root.group1.arr2.remove()
+        self.assertTrue(root.larr2.is_dangling())
+        self.assertTrue(relative.is_dangling())
+        self.assertFalse(hasattr(root.larr2, "shape"))
+        with self.assertRaises(tb.NoSuchNodeError):
+            root.larr2[0]
+
     def test03_copy(self):
         """Copying a soft link."""
 
@@ -324,6 +340,24 @@ class SoftLinkTestCase(common.TempFileMixin, common.PyTablesTestCase):
         self._checkEqualityGroup(
             self.h5file.root.group1, self.h5file.root.lgroup2()
         )
+
+    def test03_copy_group(self):
+        """Copying a group with a soft link."""
+
+        self.h5file.copy_node("/group1", "/", "group2", recursive=True)
+        group2 = self.h5file.root.group2
+        self.assertEqual(sorted(group2._v_children), ["arr2", "larr1"])
+        self.assertEqual(list(group2._v_links), ["larr1"])
+        group2.larr1.remove()
+        self.assertNotIn("/group2/larr1", self.h5file)
+
+    def test03_copy_same_name(self):
+        """Copying a soft link to another group without a new name."""
+
+        group2 = self.h5file.create_group("/", "group2")
+        larr1 = self.h5file.root.group1.larr1.copy(group2)
+        self.assertEqual(larr1._v_pathname, "/group2/larr1")
+        self.assertEqual(list(group2._v_links), ["larr1"])
 
     def test03_overwrite(self):
         """Overwrite a soft link."""
@@ -645,6 +679,14 @@ class ExternalLinkTestCase(common.TempFileMixin, common.PyTablesTestCase):
             self.exth5file.root.group1, self.h5file.root.lgroup2()
         )
 
+    def test03_copy_group(self):
+        """Copying a group with an external link."""
+
+        self.h5file.copy_node("/group1", "/", "group2", recursive=True)
+        group2 = self.h5file.root.group2
+        self.assertEqual(sorted(group2._v_children), ["arr2", "larr1"])
+        self.assertEqual(list(group2._v_links), ["larr1"])
+
     def test03_overwrite(self):
         """Overwrite an external link."""
 
@@ -861,17 +903,14 @@ class ExternalLinkTestCase(common.TempFileMixin, common.PyTablesTestCase):
 def suite():
     """Return a test suite consisting of all the test cases in the module."""
 
-    theSuite = common.unittest.TestSuite()
-    niter = 1
-    # common.heavy = 1  # uncomment this only for testing purposes
+    the_suite = common.unittest.TestSuite()
 
-    for i in range(niter):
-        theSuite.addTest(common.make_suite(HardLinkTestCase))
-        theSuite.addTest(common.make_suite(HardLinkTraversalTestCase))
-        theSuite.addTest(common.make_suite(SoftLinkTestCase))
-        theSuite.addTest(common.make_suite(ExternalLinkTestCase))
+    the_suite.addTest(common.make_suite(HardLinkTestCase))
+    the_suite.addTest(common.make_suite(HardLinkTraversalTestCase))
+    the_suite.addTest(common.make_suite(SoftLinkTestCase))
+    the_suite.addTest(common.make_suite(ExternalLinkTestCase))
 
-    return theSuite
+    return the_suite
 
 
 if __name__ == "__main__":

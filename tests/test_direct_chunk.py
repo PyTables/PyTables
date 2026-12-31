@@ -109,7 +109,7 @@ class DirectChunkingTestCase(common.TempFileMixin, common.PyTablesTestCase):
         return b"".join(bytes_[d::itemsize] for d in range(itemsize))
 
     def prepare_chunk(self, bytes_, shuffle=None):
-        """Prepare chunk bytes by applying shuffle filter (without compression).
+        """Prepare chunk bytes by applying shuffle filter (no compression).
 
         This returns the bytes as they would appear after decompression,
         to allow comparison with decompressed data from HDF5.
@@ -140,7 +140,8 @@ class DirectChunkingTestCase(common.TempFileMixin, common.PyTablesTestCase):
                 slice(s, s + cs)
                 for (s, cs) in zip(chunk_start, self.chunkshape, strict=False)
             )
-            # Compare decompressed data to avoid zlib implementation differences
+            # Compare decompressed data to avoid zlib implementation
+            # differences
             expected_bytes = self.prepare_chunk(ext_obj[obj_slice].tobytes())
             self.assertEqual(zlib.decompress(chunk), expected_bytes)
 
@@ -456,16 +457,14 @@ class TableDirectChunkingTestCase(XDirectChunkingTestCase):
 
 
 def suite():
-    theSuite = common.unittest.TestSuite()
-    niter = 1
+    the_suite = common.unittest.TestSuite()
 
-    for i in range(niter):
-        theSuite.addTest(common.make_suite(ArrayDirectChunkingTestCase))
-        theSuite.addTest(common.make_suite(CArrayDirectChunkingTestCase))
-        theSuite.addTest(common.make_suite(EArrayDirectChunkingTestCase))
-        theSuite.addTest(common.make_suite(TableDirectChunkingTestCase))
+    the_suite.addTest(common.make_suite(ArrayDirectChunkingTestCase))
+    the_suite.addTest(common.make_suite(CArrayDirectChunkingTestCase))
+    the_suite.addTest(common.make_suite(EArrayDirectChunkingTestCase))
+    the_suite.addTest(common.make_suite(TableDirectChunkingTestCase))
 
-    return theSuite
+    return the_suite
 
 
 if __name__ == "__main__":

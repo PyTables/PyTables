@@ -139,7 +139,10 @@ if __name__ == "__main__":
     except Exception:
         psyco_imported = 0
 
-    usage = """usage: %s [-d debug] [-v level] [-p] [-r] [-w] [-l complib] [-c complevel] [-g ngroups] [-t ntables] [-i nrows] file
+    name = sys.argv[0]
+    usage = f"""\
+usage: {name} [-d debug] [-v level] [-p] [-r] [-w] [-l complib] [-c complevel]
+        [-g ngroups] [-t ntables] [-i nrows] file
     -d debugging level
     -v verbosity level
     -p use "psyco" if available

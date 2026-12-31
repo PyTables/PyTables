@@ -57,11 +57,6 @@ classifiers = [
     "Operating System :: Unix",
     "Programming Language :: Python",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3 :: Only",
-    "Programming Language :: Python :: 3.11",
-    "Programming Language :: Python :: 3.12",
-    "Programming Language :: Python :: 3.13",
-    "Programming Language :: Python :: 3.14",
     "Topic :: Database",
     "Topic :: Software Development :: Libraries :: Python Modules",
 ]
@@ -126,7 +121,7 @@ tables = [ "*.dll", "*.so*", "*.dylib" ]
 [tool.cibuildwheel]
 skip = "*-musllinux_*"
 archs = "native"
-build = "cp311-* cp314t-*"
+build = "cp311-* cp314t-* cp315t-*"
 build-verbosity = 1
 test-sources = ["tests"]
 test-command = [
@@ -206,7 +201,6 @@ line-length = 79
 #     "string_processing",
 #     "wrap_long_dict_values_in_parens",
 # ]
-target-version = ['py311']
 extend-exclude = "(^/c-blosc|^/hdf5-blosc|^/hdf5-blosc2)"
 
 
@@ -240,6 +234,7 @@ skip = [
     "./doc/html",
     "./tables/*.c",
     "./dist",
+    "./pixi.lock"
 ]
 ignore-words = "./doc/source/spelling_wordlist.txt"
 ignore-words-list = [
@@ -258,14 +253,92 @@ ignore = ["E111", "E114", "E221", "E222", "E266"]
 [tool.ruff]
 line-length = 79
 # indent-width = 4
-target-version = "py311"
-extend-exclude = ["docs/conf.py", "c-blosc", "hdf5-blosc", "hdf5-blosc2"]
+extend-exclude = [
+    "docs/conf.py",
+    "c-blosc",
+    "hdf5-blosc",
+    "hdf5-blosc2",
+]
 
 
 [tool.ruff.lint]
+# preview = true
+extend-select = [
+    # ruff --version  # ruff 0.16.3
+    # ruff linter
+    "E",        #  E/W pycodestyle
+    "W",        #  E/W pycodestyle
+    "F",        #    F Pyflakes
+    "D",        #    D pydocstyle
+    "N",        #    N pep8-naming
+    # "I",      #    I isort
+    "C90",      #  C90 mccabe
+    "UP",       #   UP pyupgrade
+    # --- flake8 ---
+    "YTT",      #  YTT flake8-2020
+    # "ANN",    #  ANN flake8-annotations
+    # "ASYNC",  #ASYNC flake8-async
+    # "S",      #    S flake8-bandit
+    "BLE",      #  BLE flake8-blind-except
+    # "FBT",    #  FBT flake8-boolean-trap
+    "B",        #    B flake8-bugbear
+    "A",        #    A flake8-builtins
+    # "COM",    #  COM flake8-commas
+    "C4",       #   C4 flake8-comprehensions
+    # "CPY",    #  CPY flake8-copyright
+    "DTZ",      #  DTZ flake8-datetimez
+    # "T10",    #  T10 flake8-debugger
+    # "DJ",     #   DJ flake8-django
+    # "EM",     #   EM flake8-errmsg
+    "EXE",      #  EXE flake8-executable
+    "FIX",      #  FIX flake8-fixme
+    # "FA",     #   FA flake8-future-annotations
+    # "INT",    #  INT flake8-gettext
+    "ISC",      #  ISC flake8-implicit-str-concat
+    "ICN",      #  ICN flake8-import-conventions
+    # "LOG",    #  LOG flake8-logging
+    "G",        #    G flake8-logging-format
+    "INP",      #  INP flake8-no-pep420
+    "PIE",      #  PIE flake8-pie
+    "T20",      #  T20 flake8-print
+    # "PYI",    #  PYI flake8-pyi
+    # "PT",     #   PT flake8-pytest-style
+    "Q",        #    Q flake8-quotes
+    "RSE",      #  RSE flake8-raise
+    "RET",      #  RET flake8-return
+    # "SLF",    #  SLF flake8-self
+    # "SIM",    #  SIM flake8-simplify
+    #"SLOT",    # SLOT flake8-slots
+    # "TID",    #  TID flake8-tidy-imports
+    # "TD",     #   TD flake8-todos
+    # "TC",     #   TC flake8-type-checking
+    # "ARG",    #  ARG flake8-unused-arguments
+    # "PTH",    #  PTH flake8-use-pathlib
+    # --- misc ---
+    # "AIR",    #  AIR Airflow
+    # "ERA",    #  ERA eradicate
+    # "FAST",   # FAST FastAPI
+    # "FLY",    #  FLY flynt
+    "NPY",      #  NPY NumPy-specific rules
+    # "PD",     #   PD pandas-vet
+    # "PERF",   # PERF Perflint
+    # "DOC",    #  DOC pydoclint
+    # "PGH",    #  PGH pygrep-hooks
+    # "PL",     #   PL Pylint
+    # "FURB",   # FURB refurb
+    # "RUF",    #  RUF Ruff-specific rules
+    # "TRY",    #  TRY tryceratops
+]
 extend-ignore = [
+    "D105",    # Missing docstring in magic method
+    "D107",    # Missing docstring in `__init__`
+    "D203",    # Incompatible with ruff-format
+    "D213",    # Incompatible with PEP257
+    "C901",    # McCabe complexity
+    "T201",    # Use of print function
     "BLE001",  # Do not catch blind exception: `Exception`
     "EXE001",  # Shebang is present but file is not executable
+    "NPY002",  # Replace legacy `np.random.*` call with `np.random.Generator`
     "RUF100",  # Unused `noqa` directive (non-enabled: ...)
 ]
 
@@ -275,18 +348,30 @@ extend-ignore = [
 # docstring-code-format = true
 
 
-[tool.ruff.lint.per-file-ignores]
-"**/{tests}/*" = ["D", "RUF012"]
-"**/{notebooks}/*.ipynb" = ["D", "T201"]
-"docs/conf.py" = ["D"]
-"setup.py" = ["RUF012"]  # RUF012: Mutable default value for class attribute
-"tables/__init__.py" = ["RUF022"]  # unsorted-dunder-all
-"tables/idxutils.py" = ["PYI041"]  # redundant-numeric-union
-"tables/utils.py" = ["PYI041"]     # redundant-numeric-union
+[tool.ruff.lint.extend-per-file-ignores]
+"**/{ci}/*" = ["D"]
+"**/{doc}/*" = ["D"]
+"**/{bench}/*" = ["D"]
+"**/{tests}/*" = ["D", "RUF012", "B904", "N802", "N806", "N815", "T201", "DTZ001"]
+"**/{contrib}/*" = ["D"]
+"**/{examples}/*" = ["D"]
+"**/{notebooks}/*.ipynb" = ["D","T201"]
+"bench/*" = ["D", "INP001"]
+"doc/**.py" = ["INP001"]
+"doc/conf.py" = ["D"]
+"examples/*" = ["D", "INP001"]
 # F811: redefined-while-unused
 "examples/Single_Table-vs-EArray_Table.ipynb" = ["F811"]
+"setup.py" = ["D", "RUF012"]  # RUF012: Mutable default value for class attribute
+"tables/__init__.py" = ["E402", "RUF022", "F405", "N806"]
+"tables/idxutils.py" = ["PYI041"]  # redundant-numeric-union
+"tests/_testtools/*" = ["D", "INP001"]
 
 
 [tool.ruff.lint.isort]
 length-sort = true
 known-first-party = ["tables", "tables.nodes"]
+
+
+[tool.ruff.lint.mccabe]
+max-complexity = 15

@@ -199,7 +199,7 @@ def fill_table(table, shape, nrows):
     size = int(np.prod(shape, dtype=tb.utils.SizeType))
 
     row, value = table.row, 0
-    for nrow in range(nrows):
+    for _nrow in range(nrows):
         data = np.arange(value, value + size).reshape(shape)
         for type_, sctype in sctype_from_type.items():
             if not heavy and type_ in heavy_types:
@@ -979,8 +979,10 @@ class IndexedTableUsage5(IndexedTableUsage):
 class IndexedTableUsage6(IndexedTableUsage):
     conditions = [
         "(c_int32 >= 1) & (c_int32 < 2) & (c_int32 > 0) & (c_int32 < 5)",
-        "(c_int32 >= 1) & (c_int32 < 2) & (c_int32 > 0) & (c_int32 < 5)"
-        + " & (c_extra > 0)",
+        (
+            "(c_int32 >= 1) & (c_int32 < 2) & (c_int32 > 0) & (c_int32 < 5) "
+            " & (c_extra > 0)"
+        ),
     ]
     idx_expr = [
         ("c_int32", ("ge", "lt"), (1, 2)),
@@ -994,8 +996,10 @@ class IndexedTableUsage7(IndexedTableUsage):
     conditions = [
         "(c_int32 >= 1) & (c_int32 < 2) & ((c_int32 > 0) & (c_int32 < 5))",
         "((c_int32 >= 1) & (c_int32 < 2)) & ((c_int32 > 0) & (c_int32 < 5))",
-        "((c_int32 >= 1) & (c_int32 < 2)) & ((c_int32 > 0) & (c_int32 < 5))"
-        + " & (c_extra > 0)",
+        (
+            "((c_int32 >= 1) & (c_int32 < 2)) & ((c_int32 > 0) & "
+            "(c_int32 < 5)) & (c_extra > 0)"
+        ),
     ]
     idx_expr = [
         ("c_int32", ("ge", "lt"), (1, 2)),
@@ -1147,7 +1151,10 @@ class IndexedTableUsage20(IndexedTableUsage):
     conditions = [
         "((c_int32 > 0) & ~(c_bool))",
         "((c_int32 > 0) & ~(c_bool)) & (c_extra > 0)",
-        "((c_int32 > 0) & ~(c_bool == True)) & ((c_extra > 0) & (c_extra < 4))",
+        (
+            "((c_int32 > 0) & ~(c_bool == True)) & ((c_extra > 0) & "
+            "(c_extra < 4))"
+        ),
     ]
     idx_expr = [
         ("c_int32", ("gt",), (0,)),
@@ -1160,7 +1167,10 @@ class IndexedTableUsage21(IndexedTableUsage):
     conditions = [
         "(~(c_int32 > 0) & (c_bool))",
         "(~(c_int32 > 0) & (c_bool)) & (c_extra > 0)",
-        "(~(c_int32 > 0) & (c_bool == True)) & ((c_extra > 0) & (c_extra < 4))",
+        (
+            "(~(c_int32 > 0) & (c_bool == True)) & ((c_extra > 0) & "
+            "(c_extra < 4))"
+        ),
     ]
     idx_expr = [
         ("c_int32", ("le",), (0,)),
@@ -1173,7 +1183,10 @@ class IndexedTableUsage22(IndexedTableUsage):
     conditions = [
         "~((c_int32 >= 1) & (c_int32 < 2)) & ~(c_bool == True)",
         "~(c_bool == True) & (c_extra > 0)",
-        "~((c_int32 >= 1) & (c_int32 < 2)) & (~(c_bool == True)&(c_extra > 0))",
+        (
+            "~((c_int32 >= 1) & (c_int32 < 2)) & (~(c_bool == True) & "
+            "(c_extra > 0))"
+        ),
     ]
     idx_expr = [
         ("c_bool", ("eq",), (False,)),
@@ -1448,16 +1461,22 @@ class NestedIndexConditionsTestCase(
 
     def test_grouping(self):
         queries = [
-            "((open == 50) & (symbol == b'sym_0')) | "
-            "((open == 100) & (symbol == b'sym_1'))",
-            "((open == 50) | (open == 100)) & "
-            "((symbol == b'sym_0') | (symbol == b'sym_1'))",
+            (
+                "((open == 50) & (symbol == b'sym_0')) | "
+                "((open == 100) & (symbol == b'sym_1'))"
+            ),
+            (
+                "((open == 50) | (open == 100)) & "
+                "((symbol == b'sym_0') | (symbol == b'sym_1'))"
+            ),
             "(open == 50) & ((symbol == b'sym_0') | (symbol == b'sym_1'))",
             "((symbol == b'sym_0') | (symbol == b'sym_1')) & (open == 50)",
             "(open == 50) | ((open == 100) & (symbol == b'sym_0'))",
             "((open == 100) & (symbol == b'sym_0')) | (open == 50)",
-            "(((open > 40) & (open < 60)) & (symbol == b'sym_0')) | "
-            "(((open > 90) & (open < 110)) & (symbol == b'sym_1'))",
+            (
+                "(((open > 40) & (open < 60)) & (symbol == b'sym_0')) | "
+                "(((open > 90) & (open < 110)) & (symbol == b'sym_1'))"
+            ),
         ]
         self.check_queries(
             [(condition, ("open", "symbol")) for condition in queries]
@@ -1475,15 +1494,24 @@ class NestedIndexConditionsTestCase(
         self.check_queries(
             [
                 (
-                    "((open == 50) & (extra == 0)) | ((open == 100) & (extra == 1))",
+                    (
+                        "((open == 50) & (extra == 0)) | ((open == 100) & "
+                        "(extra == 1))"
+                    ),
                     ("open",),
                 ),
                 (
-                    "(((open == 50) & (symbol == b'sym_0')) | (extra == 1)) & flag",
+                    (
+                        "(((open == 50) & (symbol == b'sym_0')) | "
+                        "(extra == 1)) & flag"
+                    ),
                     ("flag",),
                 ),
                 (
-                    "flag & ((extra == 1) | ((open == 50) & (symbol == b'sym_0')))",
+                    (
+                        "flag & ((extra == 1) | "
+                        "((open == 50) & (symbol == b'sym_0')))"
+                    ),
                     ("flag",),
                 ),
                 ("((open == 50) & (symbol == b'sym_0')) | (extra == 1)", ()),
@@ -1746,7 +1774,7 @@ class UnflushedRowsIndexedTestCase(
 def suite():
     """Return a test suite consisting of all the test cases in the module."""
 
-    testSuite = common.unittest.TestSuite()
+    test_suite = common.unittest.TestSuite()
 
     cdatafuncs = [niclassdata]  # non-indexing data tests
     cdatafuncs.append(iclassdata)  # indexing data tests
@@ -1758,61 +1786,59 @@ def suite():
     else:
         autoprefix = "test_l"  # only light tests
 
-    niter = 1
-    for i in range(niter):
-        # Tests on query data.
-        for cdatafunc in cdatafuncs:
-            for cdata in cdatafunc():
-                class_ = eval(cdata[0])
-                if heavy or not class_.heavy:
-                    suite_ = common.make_suite(class_, prefix=autoprefix)
-                    testSuite.addTest(suite_)
-        # Tests on query usage.
-        testSuite.addTest(common.make_suite(ScalarTableUsageTestCase))
-        testSuite.addTest(common.make_suite(MDTableUsageTestCase))
-        testSuite.addTest(common.make_suite(IndexedTableUsage1))
-        testSuite.addTest(common.make_suite(IndexedTableUsage2))
-        testSuite.addTest(common.make_suite(IndexedTableUsage3))
-        testSuite.addTest(common.make_suite(IndexedTableUsage4))
-        testSuite.addTest(common.make_suite(IndexedTableUsage5))
-        testSuite.addTest(common.make_suite(IndexedTableUsage6))
-        testSuite.addTest(common.make_suite(IndexedTableUsage7))
-        testSuite.addTest(common.make_suite(IndexedTableUsage8))
-        testSuite.addTest(common.make_suite(IndexedTableUsage9))
-        testSuite.addTest(common.make_suite(IndexedTableUsage10))
-        testSuite.addTest(common.make_suite(IndexedTableUsage11))
-        testSuite.addTest(common.make_suite(IndexedTableUsage12))
-        testSuite.addTest(common.make_suite(IndexedTableUsage13))
-        testSuite.addTest(common.make_suite(IndexedTableUsage14))
-        testSuite.addTest(common.make_suite(IndexedTableUsage15))
-        testSuite.addTest(common.make_suite(IndexedTableUsage16))
-        testSuite.addTest(common.make_suite(IndexedTableUsage17))
-        testSuite.addTest(common.make_suite(IndexedTableUsage18))
-        testSuite.addTest(common.make_suite(IndexedTableUsage19))
-        testSuite.addTest(common.make_suite(IndexedTableUsage20))
-        testSuite.addTest(common.make_suite(IndexedTableUsage21))
-        testSuite.addTest(common.make_suite(IndexedTableUsage22))
-        testSuite.addTest(common.make_suite(IndexedTableUsage23))
-        testSuite.addTest(common.make_suite(IndexedTableUsage24))
-        testSuite.addTest(common.make_suite(IndexedTableUsage25))
-        testSuite.addTest(common.make_suite(IndexedTableUsage26))
-        testSuite.addTest(common.make_suite(IndexedTableUsage27))
-        testSuite.addTest(common.make_suite(IndexedTableUsage28))
-        testSuite.addTest(common.make_suite(IndexedTableUsage29))
-        testSuite.addTest(common.make_suite(IndexedTableUsage30))
-        testSuite.addTest(common.make_suite(IndexedTableUsage31))
-        testSuite.addTest(common.make_suite(IndexedTableUsage32))
-        testSuite.addTest(common.make_suite(IndexedTableUsage33))
-        testSuite.addTest(common.make_suite(IndexedLimitsOutsideRangeTestCase))
-        testSuite.addTest(common.make_suite(IndexedTableUsage34))
-        testSuite.addTest(common.make_suite(NestedIndexConditionsTestCase))
-        testSuite.addTest(common.make_suite(FunctionNamedColumnsTestCase))
-        testSuite.addTest(common.make_suite(NegatedIndexedConditionTestCase))
-        testSuite.addTest(common.make_suite(ReusedVariableTestCase))
-        testSuite.addTest(common.make_suite(MixedReductionsTestCase))
-        testSuite.addTest(common.make_suite(UnflushedRowsIndexedTestCase))
+    # Tests on query data.
+    for cdatafunc in cdatafuncs:
+        for cdata in cdatafunc():
+            class_ = eval(cdata[0])
+            if heavy or not class_.heavy:
+                suite_ = common.make_suite(class_, prefix=autoprefix)
+                test_suite.addTest(suite_)
+    # Tests on query usage.
+    test_suite.addTest(common.make_suite(ScalarTableUsageTestCase))
+    test_suite.addTest(common.make_suite(MDTableUsageTestCase))
+    test_suite.addTest(common.make_suite(IndexedTableUsage1))
+    test_suite.addTest(common.make_suite(IndexedTableUsage2))
+    test_suite.addTest(common.make_suite(IndexedTableUsage3))
+    test_suite.addTest(common.make_suite(IndexedTableUsage4))
+    test_suite.addTest(common.make_suite(IndexedTableUsage5))
+    test_suite.addTest(common.make_suite(IndexedTableUsage6))
+    test_suite.addTest(common.make_suite(IndexedTableUsage7))
+    test_suite.addTest(common.make_suite(IndexedTableUsage8))
+    test_suite.addTest(common.make_suite(IndexedTableUsage9))
+    test_suite.addTest(common.make_suite(IndexedTableUsage10))
+    test_suite.addTest(common.make_suite(IndexedTableUsage11))
+    test_suite.addTest(common.make_suite(IndexedTableUsage12))
+    test_suite.addTest(common.make_suite(IndexedTableUsage13))
+    test_suite.addTest(common.make_suite(IndexedTableUsage14))
+    test_suite.addTest(common.make_suite(IndexedTableUsage15))
+    test_suite.addTest(common.make_suite(IndexedTableUsage16))
+    test_suite.addTest(common.make_suite(IndexedTableUsage17))
+    test_suite.addTest(common.make_suite(IndexedTableUsage18))
+    test_suite.addTest(common.make_suite(IndexedTableUsage19))
+    test_suite.addTest(common.make_suite(IndexedTableUsage20))
+    test_suite.addTest(common.make_suite(IndexedTableUsage21))
+    test_suite.addTest(common.make_suite(IndexedTableUsage22))
+    test_suite.addTest(common.make_suite(IndexedTableUsage23))
+    test_suite.addTest(common.make_suite(IndexedTableUsage24))
+    test_suite.addTest(common.make_suite(IndexedTableUsage25))
+    test_suite.addTest(common.make_suite(IndexedTableUsage26))
+    test_suite.addTest(common.make_suite(IndexedTableUsage27))
+    test_suite.addTest(common.make_suite(IndexedTableUsage28))
+    test_suite.addTest(common.make_suite(IndexedTableUsage29))
+    test_suite.addTest(common.make_suite(IndexedTableUsage30))
+    test_suite.addTest(common.make_suite(IndexedTableUsage31))
+    test_suite.addTest(common.make_suite(IndexedTableUsage32))
+    test_suite.addTest(common.make_suite(IndexedTableUsage33))
+    test_suite.addTest(common.make_suite(IndexedLimitsOutsideRangeTestCase))
+    test_suite.addTest(common.make_suite(IndexedTableUsage34))
+    test_suite.addTest(common.make_suite(NestedIndexConditionsTestCase))
+    test_suite.addTest(common.make_suite(FunctionNamedColumnsTestCase))
+    test_suite.addTest(common.make_suite(NegatedIndexedConditionTestCase))
+    test_suite.addTest(common.make_suite(ReusedVariableTestCase))
+    test_suite.addTest(common.make_suite(MixedReductionsTestCase))
+    test_suite.addTest(common.make_suite(UnflushedRowsIndexedTestCase))
 
-    return testSuite
+    return test_suite
 
 
 if __name__ == "__main__":

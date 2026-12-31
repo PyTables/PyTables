@@ -105,19 +105,23 @@ if __name__ == "__main__":
     import sys
     import getopt
 
-    usage = f"""usage: {sys.argv[0]} [-o file] [-t title] [--insert] [--create-index] [--create-total] [--table-size] [--indexes-size] [--total-size] [--query=colname]  [--query-cold=colname] [--query-warm=colname] files
- -o filename for output (only .png and .jpg extensions supported)
- -t title of the plot
- --insert -- Insert time for table
- --create-index=colname -- Index time for column
- --create-total -- Total time for creation of table + indexes
- --table-size -- Size of table
- --indexes-size -- Size of all indexes
- --total-size -- Total size of table + indexes
- --query=colname -- Time for querying the specified column
- --query-cold=colname -- Time for querying the specified column (cold cache)
- --query-warm=colname -- Time for querying the specified column (warm cache)
- \n"""
+    name = sys.argv[0]
+    usage = f"""\
+usage: {name} [-o file] [-t title] [--insert] [--create-index] [--create-total]
+        [--table-size] [--indexes-size] [--total-size] [--query=colname]
+        [--query-cold=colname] [--query-warm=colname] files
+    -o filename for output (only .png and .jpg extensions supported)
+    -t title of the plot
+    --insert -- Insert time for table
+    --create-index=colname -- Index time for column
+    --create-total -- Total time for creation of table + indexes
+    --table-size -- Size of table
+    --indexes-size -- Size of all indexes
+    --total-size -- Total size of table + indexes
+    --query=colname -- Time for querying the specified column
+    --query-cold=colname -- Time for querying the specified column (cold cache)
+    --query-warm=colname -- Time for querying the specified column (warm cache)
+"""
 
     try:
         opts, pargs = getopt.getopt(

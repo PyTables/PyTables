@@ -2473,6 +2473,14 @@ class FancySelectionTestCase(common.TempFileMixin, common.PyTablesTestCase):
             [1, 3],  # a single list selects along the first axis
             [m - 1, -3],  # unordered and negative, first axis only
             np.array([2, 0], "i8"),  # array instead of list, first axis only
+            # boolean masks on one axis
+            (np.arange(m) % 3 == 0, slice(None), 2),
+            (np.arange(m) != 1, Ellipsis),
+            (slice(None), [False] * (n - 1) + [True], slice(None)),
+            (slice(None), 1, np.arange(o) > 0),
+            (np.ones(m, dtype=bool), slice(None)),
+            np.arange(m) > 1,  # first axis only
+            [True] + [False] * (m - 1),
         ]
 
         # Using booleans instead of ints is deprecated since numpy 1.8
@@ -2494,6 +2502,8 @@ class FancySelectionTestCase(common.TempFileMixin, common.PyTablesTestCase):
             (Ellipsis, [1, 2], Ellipsis),  # several ellipsis
             # Using booleans instead of ints is deprecated since numpy 1.8
             ([False, True]),  # boolean values with incompatible shape
+            (slice(None), [True] * (n + 1), 1),
+            (np.zeros(m, dtype=bool), 2, 1),  # empty mask
         ]
 
         # The next should raise an IndexError in both NumPy and PyTables
@@ -2539,6 +2549,7 @@ class FancySelectionTestCase(common.TempFileMixin, common.PyTablesTestCase):
                 print("Selection to test:", key)
             a = nparr[key]
             b = tbarr[key]
+            self.assertEqual(a.shape, b.shape)
             self.assertTrue(
                 np.all(a == b),
                 "NumPy array and PyTables selections does not match.",
@@ -2546,7 +2557,7 @@ class FancySelectionTestCase(common.TempFileMixin, common.PyTablesTestCase):
 
     def test_repeated_indices(self):
         """Repeated indices can be read, but not written."""
-        m, n, o = self.shape
+        m, _n, o = self.shape
         for key in [
             ([1, 2, 1], 2, 1),
             ([0, 0], slice(None), 1),
@@ -3100,6 +3111,38 @@ class ArrayDefaultTestCase(common.TempFileMixin, common.PyTablesTestCase):
         self.assertEqual(atom.dflt, 0)
 
 
+class NumPyConversionTestCase(common.TempFileMixin, common.PyTablesTestCase):
+    def test_nonleading_extdim(self):
+        data = np.arange(24, dtype="i2").reshape(2, 3, 4)
+        array = self.h5file.create_earray(
+            "/", "data", atom=tb.Int16Atom(), shape=(2, 0, 4)
+        )
+        array.append(data)
+        self._reopen()
+        array = self.h5file.root.data
+        np.testing.assert_array_equal(np.array(array), data, strict=True)
+        np.testing.assert_array_equal(next(iter(array)), data[:, 0, :])
+
+    def test_scalar_and_empty(self):
+        for shape in ((), (0, 3)):
+            with self.subTest(shape=shape):
+                data = np.zeros(shape, dtype="i2")
+                array = self.h5file.create_array("/", f"a{data.ndim}", data)
+                np.testing.assert_array_equal(
+                    np.asarray(array), data, strict=True
+                )
+
+    def test_dtype_and_copy(self):
+        data = np.arange(6, dtype="i2").reshape(2, 3)
+        array = self.h5file.create_carray("/", "data", obj=data)
+        result = np.asarray(array, dtype="f4", copy=True)
+        np.testing.assert_array_equal(result, data.astype("f4"), strict=True)
+        result[0, 0] = -1
+        np.testing.assert_array_equal(array.read(), data)
+        with self.assertRaises(ValueError):
+            np.asarray(array, copy=False)
+
+
 class IndependentIteratorTestCase(
     common.TempFileMixin, common.PyTablesTestCase
 ):
@@ -3117,7 +3160,11 @@ class IndependentIteratorTestCase(
                 for buffer in (1, 4):
                     with self.subTest(kind=kind, flavor=flavor, buffer=buffer):
                         array, data = self.make_array(kind, flavor, buffer)
-                        pairs = list(zip(array.iterrows(), array.iterrows()))
+                        pairs = list(
+                            zip(
+                                array.iterrows(), array.iterrows(), strict=True
+                            )
+                        )
                         self.assertEqual(len(pairs), len(data))
                         for index, (left, right) in enumerate(pairs):
                             np.testing.assert_array_equal(left, data[index])
@@ -3129,7 +3176,7 @@ class IndependentIteratorTestCase(
                 array, data = self.make_array(kind)
                 odd = array.iterrows(1, 9, 2)
                 thirds = array.iterrows(0, 9, 3)
-                for left, right in zip((1, 3, 5), (0, 3, 6)):
+                for left, right in zip((1, 3, 5), (0, 3, 6), strict=True):
                     np.testing.assert_array_equal(next(odd), data[left])
                     self.assertEqual(array.nrow, left)
                     np.testing.assert_array_equal(next(thirds), data[right])
@@ -3189,9 +3236,9 @@ class IndependentIteratorTestCase(
 
     def test_scalar_and_empty(self):
         scalar = self.h5file.create_array("/", "scalar", obj=np.array(4))
-        self.assertEqual(list(zip(scalar, scalar)), [(4, 4)])
+        self.assertEqual(list(zip(scalar, scalar, strict=True)), [(4, 4)])
         empty = self.h5file.create_array("/", "empty", obj=np.empty((0, 2)))
-        self.assertEqual(list(zip(empty, empty)), [])
+        self.assertEqual(list(zip(empty, empty, strict=True)), [])
 
     def test_closed_node(self):
         array, _ = self.make_array("array")
@@ -3203,77 +3250,76 @@ class IndependentIteratorTestCase(
 
 
 def suite():
-    theSuite = common.unittest.TestSuite()
-    niter = 1
+    the_suite = common.unittest.TestSuite()
 
-    for i in range(niter):
-        # The scalar case test should be refined in order to work
-        theSuite.addTest(common.make_suite(Basic0DOneTestCase))
-        theSuite.addTest(common.make_suite(Basic0DTwoTestCase))
-        # theSuite.addTest(make_suite(Basic1DZeroTestCase))
-        theSuite.addTest(common.make_suite(Basic1DOneTestCase))
-        theSuite.addTest(common.make_suite(Basic1DTwoTestCase))
-        theSuite.addTest(common.make_suite(Basic1DThreeTestCase))
-        theSuite.addTest(common.make_suite(Basic2DOneTestCase))
-        theSuite.addTest(common.make_suite(Basic2DTwoTestCase))
-        theSuite.addTest(common.make_suite(Basic10DTestCase))
-        # The 32 dimensions case is tested on GroupsArray
-        # theSuite.addTest(make_suite(Basic32DTestCase))
-        theSuite.addTest(common.make_suite(ReadOutArgumentTests))
-        theSuite.addTest(common.make_suite(SizeOnDiskInMemoryPropertyTestCase))
-        theSuite.addTest(common.make_suite(GroupsArrayTestCase))
-        theSuite.addTest(common.make_suite(ComplexNotReopenNotEndianTestCase))
-        theSuite.addTest(common.make_suite(ComplexReopenNotEndianTestCase))
-        theSuite.addTest(common.make_suite(ComplexNotReopenEndianTestCase))
-        theSuite.addTest(common.make_suite(ComplexReopenEndianTestCase))
-        theSuite.addTest(common.make_suite(CloseCopyTestCase))
-        theSuite.addTest(common.make_suite(OpenCopyTestCase))
-        theSuite.addTest(common.make_suite(CopyIndex1TestCase))
-        theSuite.addTest(common.make_suite(CopyIndex2TestCase))
-        theSuite.addTest(common.make_suite(CopyIndex3TestCase))
-        theSuite.addTest(common.make_suite(CopyIndex4TestCase))
-        theSuite.addTest(common.make_suite(CopyIndex5TestCase))
-        theSuite.addTest(common.make_suite(CopyIndex6TestCase))
-        theSuite.addTest(common.make_suite(CopyIndex7TestCase))
-        theSuite.addTest(common.make_suite(CopyIndex8TestCase))
-        theSuite.addTest(common.make_suite(CopyIndex9TestCase))
-        theSuite.addTest(common.make_suite(CopyIndex10TestCase))
-        theSuite.addTest(common.make_suite(CopyIndex11TestCase))
-        theSuite.addTest(common.make_suite(CopyIndex12TestCase))
-        theSuite.addTest(common.make_suite(GI1NAOpenTestCase))
-        theSuite.addTest(common.make_suite(GI1NACloseTestCase))
-        theSuite.addTest(common.make_suite(GI2NAOpenTestCase))
-        theSuite.addTest(common.make_suite(GI2NACloseTestCase))
-        theSuite.addTest(common.make_suite(SI1NAOpenTestCase))
-        theSuite.addTest(common.make_suite(SI1NACloseTestCase))
-        theSuite.addTest(common.make_suite(SI2NAOpenTestCase))
-        theSuite.addTest(common.make_suite(SI2NACloseTestCase))
-        theSuite.addTest(common.make_suite(GE1NAOpenTestCase))
-        theSuite.addTest(common.make_suite(GE1NACloseTestCase))
-        theSuite.addTest(common.make_suite(GE2NAOpenTestCase))
-        theSuite.addTest(common.make_suite(GE2NACloseTestCase))
-        theSuite.addTest(common.make_suite(NonHomogeneousTestCase))
-        theSuite.addTest(common.make_suite(TruncateTestCase))
-        theSuite.addTest(common.make_suite(FancySelection1))
-        theSuite.addTest(common.make_suite(FancySelection2))
-        theSuite.addTest(common.make_suite(FancySelection3))
-        theSuite.addTest(common.make_suite(FancySelection4))
-        theSuite.addTest(common.make_suite(IndexValidationTestCase))
-        theSuite.addTest(common.make_suite(PointSelection0))
-        theSuite.addTest(common.make_suite(PointSelection1))
-        theSuite.addTest(common.make_suite(PointSelection2))
-        theSuite.addTest(common.make_suite(PointSelection3))
-        theSuite.addTest(common.make_suite(PointSelection4))
-        theSuite.addTest(common.make_suite(CopyNativeHDF5MDAtom))
-        theSuite.addTest(common.make_suite(AccessClosedTestCase))
-        theSuite.addTest(common.make_suite(TestCreateArrayArgs))
-        theSuite.addTest(common.make_suite(BroadcastTest))
-        theSuite.addTest(common.make_suite(EmptySliceAssignmentTestCase))
-        theSuite.addTest(common.make_suite(ArrayDefaultTestCase))
+    # The scalar case test should be refined in order to work
+    the_suite.addTest(common.make_suite(Basic0DOneTestCase))
+    the_suite.addTest(common.make_suite(Basic0DTwoTestCase))
+    # the_suite.addTest(make_suite(Basic1DZeroTestCase))
+    the_suite.addTest(common.make_suite(Basic1DOneTestCase))
+    the_suite.addTest(common.make_suite(Basic1DTwoTestCase))
+    the_suite.addTest(common.make_suite(Basic1DThreeTestCase))
+    the_suite.addTest(common.make_suite(Basic2DOneTestCase))
+    the_suite.addTest(common.make_suite(Basic2DTwoTestCase))
+    the_suite.addTest(common.make_suite(Basic10DTestCase))
+    # The 32 dimensions case is tested on GroupsArray
+    # the_suite.addTest(make_suite(Basic32DTestCase))
+    the_suite.addTest(common.make_suite(ReadOutArgumentTests))
+    the_suite.addTest(common.make_suite(NumPyConversionTestCase))
+    the_suite.addTest(common.make_suite(SizeOnDiskInMemoryPropertyTestCase))
+    the_suite.addTest(common.make_suite(GroupsArrayTestCase))
+    the_suite.addTest(common.make_suite(ComplexNotReopenNotEndianTestCase))
+    the_suite.addTest(common.make_suite(ComplexReopenNotEndianTestCase))
+    the_suite.addTest(common.make_suite(ComplexNotReopenEndianTestCase))
+    the_suite.addTest(common.make_suite(ComplexReopenEndianTestCase))
+    the_suite.addTest(common.make_suite(CloseCopyTestCase))
+    the_suite.addTest(common.make_suite(OpenCopyTestCase))
+    the_suite.addTest(common.make_suite(CopyIndex1TestCase))
+    the_suite.addTest(common.make_suite(CopyIndex2TestCase))
+    the_suite.addTest(common.make_suite(CopyIndex3TestCase))
+    the_suite.addTest(common.make_suite(CopyIndex4TestCase))
+    the_suite.addTest(common.make_suite(CopyIndex5TestCase))
+    the_suite.addTest(common.make_suite(CopyIndex6TestCase))
+    the_suite.addTest(common.make_suite(CopyIndex7TestCase))
+    the_suite.addTest(common.make_suite(CopyIndex8TestCase))
+    the_suite.addTest(common.make_suite(CopyIndex9TestCase))
+    the_suite.addTest(common.make_suite(CopyIndex10TestCase))
+    the_suite.addTest(common.make_suite(CopyIndex11TestCase))
+    the_suite.addTest(common.make_suite(CopyIndex12TestCase))
+    the_suite.addTest(common.make_suite(GI1NAOpenTestCase))
+    the_suite.addTest(common.make_suite(GI1NACloseTestCase))
+    the_suite.addTest(common.make_suite(GI2NAOpenTestCase))
+    the_suite.addTest(common.make_suite(GI2NACloseTestCase))
+    the_suite.addTest(common.make_suite(SI1NAOpenTestCase))
+    the_suite.addTest(common.make_suite(SI1NACloseTestCase))
+    the_suite.addTest(common.make_suite(SI2NAOpenTestCase))
+    the_suite.addTest(common.make_suite(SI2NACloseTestCase))
+    the_suite.addTest(common.make_suite(GE1NAOpenTestCase))
+    the_suite.addTest(common.make_suite(GE1NACloseTestCase))
+    the_suite.addTest(common.make_suite(GE2NAOpenTestCase))
+    the_suite.addTest(common.make_suite(GE2NACloseTestCase))
+    the_suite.addTest(common.make_suite(NonHomogeneousTestCase))
+    the_suite.addTest(common.make_suite(TruncateTestCase))
+    the_suite.addTest(common.make_suite(FancySelection1))
+    the_suite.addTest(common.make_suite(FancySelection2))
+    the_suite.addTest(common.make_suite(FancySelection3))
+    the_suite.addTest(common.make_suite(FancySelection4))
+    the_suite.addTest(common.make_suite(IndexValidationTestCase))
+    the_suite.addTest(common.make_suite(PointSelection0))
+    the_suite.addTest(common.make_suite(PointSelection1))
+    the_suite.addTest(common.make_suite(PointSelection2))
+    the_suite.addTest(common.make_suite(PointSelection3))
+    the_suite.addTest(common.make_suite(PointSelection4))
+    the_suite.addTest(common.make_suite(CopyNativeHDF5MDAtom))
+    the_suite.addTest(common.make_suite(AccessClosedTestCase))
+    the_suite.addTest(common.make_suite(TestCreateArrayArgs))
+    the_suite.addTest(common.make_suite(BroadcastTest))
+    the_suite.addTest(common.make_suite(EmptySliceAssignmentTestCase))
+    the_suite.addTest(common.make_suite(ArrayDefaultTestCase))
 
-        theSuite.addTest(common.make_suite(IndependentIteratorTestCase))
+    the_suite.addTest(common.make_suite(IndependentIteratorTestCase))
 
-    return theSuite
+    return the_suite
 
 
 if __name__ == "__main__":

@@ -13,6 +13,7 @@ from collections import deque, defaultdict
 import numpy as np
 
 import tables as tb
+from tables.scripts import _split_file_node
 
 
 def _get_parser():
@@ -40,7 +41,9 @@ def _get_parser():
         "--sort-by",
         type=str,
         dest="sort_by",
-        help='artificially order nodes, can be either "size", "name" or "none"',
+        help=(
+            'artificially order nodes, can be either "size", "name" or "none"'
+        ),
     )
     parser.add_argument(
         "--print-size",
@@ -123,15 +126,7 @@ def main():
     parser = _get_parser()
     args = parser.parse_args()
 
-    # Catch the files passed as the last arguments
-    src = args.__dict__.pop("src").rsplit(":", 1)
-    if len(src) == 1:
-        filename, nodename = src[0], "/"
-    else:
-        filename, nodename = src
-        if nodename == "":
-            # case where filename == "filename:" instead of "filename:/"
-            nodename = "/"
+    filename, nodename = _split_file_node(args.__dict__.pop("src"))
 
     with tb.open_file(filename, "r", allow_pickle=False) as f:
         tree_str = get_tree_str(f, nodename, **args.__dict__)
@@ -151,7 +146,7 @@ def get_tree_str(
     sort_by=None,
     use_si_units=False,
 ):
-    """Return a string representing the tree structure, and the summary info."""
+    """Return a string representing the tree structure, and summary info."""
     root = f.get_node(where)
     root._g_check_open()
     start_depth = root._v_depth
@@ -181,7 +176,8 @@ def get_tree_str(
     hl_addresses = defaultdict(lambda: None)
     hl_targets = defaultdict(str)
 
-    stack = deque(root)
+    # Only groups iterate over child nodes. Arrays and tables yield data.
+    stack = deque(root) if isinstance(root, tb.Group) else deque([root])
     leaves = deque()
 
     while stack:
@@ -456,14 +452,13 @@ def bytes2human(use_si_units=False):
         prefixes = "TiB", "GiB", "MiB", "KiB", "B"
         values = 2**40, 2**30, 2**20, 2**10, 1
 
-    def b2h(nbytes):
-
+    def b2h(nbytes) -> str:
         for prefix, value in zip(prefixes, values, strict=False):
             scaled = nbytes / value
+            units = prefix
             if scaled >= 1:
                 break
-
-        return f"{scaled:.1f}{prefix}"
+        return f"{scaled:.1f}{units}"
 
     return b2h
 

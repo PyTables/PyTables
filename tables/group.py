@@ -592,7 +592,8 @@ class Group(hdf5extension.Group, Node):
 
         """
         # This can *not* be triggered because of the user.
-        assert childname in self, (
+        # The node need not be in the file: its creation may have failed.
+        assert childname in self._v_children or childname in self._v_hidden, (
             f"group ``{self._v_pathname}`` does not have a child node "
             f"named ``{childname}``"
         )
@@ -783,7 +784,7 @@ class Group(hdf5extension.Group, Node):
             raise TypeError("listing ``IndexArray`` nodes is not allowed")
         else:
             class_ = get_class_by_name(classname)
-            for childname, childnode in sorted(self._v_children.items()):
+            for _childname, childnode in sorted(self._v_children.items()):
                 if isinstance(childnode, class_):
                     yield childnode
 
@@ -905,8 +906,8 @@ class Group(hdf5extension.Group, Node):
         if "__members__" in mydict and name in self.__members__:
             warnings.warn(
                 f"group ``{self._v_pathname}`` already has a child node "
-                f"named ``{name}``; you will not be able to use natural naming "
-                "to access the child node",
+                f"named ``{name}``; you will not be able to use natural "
+                "naming to access the child node",
                 NaturalNameWarning,
                 stacklevel=2,
             )
@@ -998,6 +999,19 @@ class Group(hdf5extension.Group, Node):
 
         Parameters
         ----------
+        newparent: Group, optional
+            The destibnation group.
+        newname: str, optional
+            The name of the copied onject.
+        overwrite: bool
+            Specify if a possibly existing object in the target grouo can
+            be overwritted (default: ``False``).
+        recursive: bool
+            Specify if athe copy shall be recursive or not
+            (default: ``False``).
+        createparents: bool
+            Specify if the ``newparent`` group have to be (recursively)
+            creates whenever it does not already exist (default: ``False``).
         title
             The new title for the destination. If omitted or None, the
             original title is used. This only applies to the topmost
@@ -1017,6 +1031,8 @@ class Group(hdf5extension.Group, Node):
             'leaves', 'links' and 'bytes' having a numeric value. Their values
             will be incremented to reflect the number of groups, leaves and
             bytes, respectively, that have been copied during the operation.
+        kwargs: dict
+            Additional keyword arguments.
 
         """
         return super()._f_copy(
@@ -1239,7 +1255,8 @@ class RootGroup(Group):
                 return child_class(self, childname)
             except Exception as exc:
                 warnings.warn(
-                    f"problems loading leaf ``{self._g_join(childname)}``::\n\n"
+                    f"problems loading leaf ``{self._g_join(childname)}``::\n"
+                    "\n"
                     f"  {exc}\n\n"
                     "The leaf will become an ``UnImplemented`` node.",
                     stacklevel=2,

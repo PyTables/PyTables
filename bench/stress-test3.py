@@ -136,12 +136,16 @@ def dump_garbage():
 if __name__ == "__main__":
     import getopt
 
-    usage = """usage: %s [-d debug] [-v level] [-p] [-r] [-w] [-l complib] [-c complevel] [-g ngroups] [-t ntables] [-i nrows] file
+    name = sys.argv[0]
+    usage = f"""\
+usage: {name} [-d debug] [-v level] [-p] [-r] [-w] [-l complib] [-c complevel]
+        [-g ngroups] [-t ntables] [-i nrows] file
     -d debugging level
     -v verbosity level
     -r only read test
     -w only write test
-    -l sets the compression library to be used ("zlib", "bzip2", "blosc", "blosc:codec")
+    -l sets the compression library to be used ("zlib", "bzip2", "blosc",
+       "blosc:codec")
     -c sets a compression level (do not set it or 0 for no compression)
     -g number of groups hanging from "/"
     -t number of tables per group

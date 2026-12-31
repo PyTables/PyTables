@@ -147,7 +147,7 @@ def read_file(filename, recsize, verbose):
     for groupobj in fileh.walk_groups(fileh.root):
         # print "Group pathname:", groupobj._v_pathname
 
-        for row, table in enumerate(fileh.list_nodes(groupobj, "Table")):
+        for table in fileh.list_nodes(groupobj, "Table"):
             rowsize = table.rowsize
             print("reading", table)
             if verbose:
@@ -157,79 +157,17 @@ def read_file(filename, recsize, verbose):
                 print("MaxTuples:", table.nrowsinbuf)
 
             if recsize == "big" or recsize == "medium":
-                # e = [ p.float1 for p in table.iterrows()
-                #      if p.grid_i < 2 ]
-                # e = [ str(p) for p in table.iterrows() ]
-                #      if p.grid_i < 2 ]
-                #                 e = [ p['grid_i'] for p in table.iterrows()
-                #                       if p['grid_j'] == 20 and p['grid_i'] < 20 ]
-                #                 e = [ p['grid_i'] for p in table
-                #                       if p['grid_i'] <= 2 ]
-                #                e = [ p['grid_i'] for p in table.where("grid_i<=20")]
-                #                 e = [ p['grid_i'] for p in
-                #                       table.where('grid_i <= 20')]
                 e = [
                     p["grid_i"]
                     for p in table.where("(grid_i <= 20) & (grid_j == 20)")
                 ]
-            #                 e = [ p['grid_i'] for p in table.iterrows()
-            #                       if p.nrow() == 20 ]
-            #                 e = [ table.delrow(p.nrow()) for p in table.iterrows()
-            #                       if p.nrow() == 20 ]
-            # The version with a for loop is only 1% better than
-            # comprenhension list
-            # e = []
-            # for p in table.iterrows():
-            #    if p.grid_i < 20:
-            #        e.append(p.grid_j)
             else:  # small record case
-                #                 e = [ p['var3'] for p in table.iterrows()
-                #                       if p['var2'] < 20 and p['var3'] < 20 ]
-                #                e = [ p['var3'] for p in table.where("var3 <= 20")
-                #                      if p['var2'] < 20 ]
-                #               e = [ p['var3'] for p in table.where("var3 <= 20")]
-                # Cuts 1) and 2) issues the same results but 2) is about 10 times faster
-                # Cut 1)
-                #                e = [ p.nrow() for p in
-                #                      table.where(table.cols.var2 > 5)
-                #                      if p["var2"] < 10]
-                # Cut 2)
-                #                 e = [ p.nrow() for p in
-                #                       table.where(table.cols.var2 < 10)
-                #                       if p["var2"] > 5]
-                #                e = [ (p._nrow,p["var3"]) for p in
-                #                e = [ p["var3"] for p in
-                #                      table.where(table.cols.var3 < 10)]
-                #                      table.where(table.cols.var3 < 10)]
-                #                      table if p["var3"] <= 10]
-                #               e = [ p['var3'] for p in table.where("var3 <= 20")]
-                #                e = [ p['var3'] for p in
-                # table.where(table.cols.var1 == "10")]  # More
-                # than ten times faster than the next one
-                #                e = [ p['var3'] for p in table
-                #                      if p['var1'] == "10"]
-                #                e = [ p['var3'] for p in table.where('var2 <= 20')]
                 e = [
                     p["var3"]
                     for p in table.where("(var2 <= 20) & (var2 >= 3)")
                 ]
-                # e = [ p[0] for p in table.where('var2 <= 20')]
-                # e = [ p['var3'] for p in table if p['var2'] <= 20 ]
-                # e = [ p[:] for p in table if p[1] <= 20 ]
-            #                  e = [ p['var3'] for p in table._whereInRange(table.cols.var2 <=20)]
-            # e = [ p['var3'] for p in table.iterrows(0,21) ]
-            #                  e = [ p['var3'] for p in table.iterrows()
-            #                       if p.nrow() <= 20 ]
-            # e = [ p['var3'] for p in table.iterrows(1,0,1000)]
-            # e = [ p['var3'] for p in table.iterrows(1,100)]
-            # e = [ p['var3'] for p in table.iterrows(step=2)
-            #      if p.nrow() < 20 ]
-            # e = [ p['var2'] for p in table.iterrows()
-            #      if p['var2'] < 20 ]
-            # for p in table.iterrows():
-            #      pass
+
             if verbose:
-                # print "Last record read:", p
                 print("resulting selection list ==>", e)
 
             rowsread += table.nrows
@@ -282,20 +220,25 @@ if __name__ == "__main__":
     from time import perf_counter as clock
     from time import process_time as cpuclock
 
-    usage = f"""usage: {sys.argv[0]} [-v] [-P] [-R range] [-r] [-w] [-s recsize] [-f field] [-c level] [-l complib] [-n nrows] [-S] [-B] [-F] file
-            -v verbose
-            -P do profile
-            -R select a range in a field in the form "start,stop,step"
-            -r only read test
-            -w only write test
-            -s use [big] record, [medium] or [small]
-            -f only read stated field name in tables ("all" means all fields)
-            -c sets a compression level (do not set it or 0 for no compression)
-            -S activate shuffle filter
-            -B activate bitshuffle filter
-            -F activate fletcher32 filter
-            -l sets the compression library to be used ("zlib", "lzo", "blosc", "bzip2")
-            -n sets the number of rows in each table\n"""
+    name = sys.argv[0]
+    usage = f"""\
+usage: {name} [-v] [-P] [-R range] [-r] [-w] [-s recsize] [-f field] [-c level]
+        [-l complib] [-n nrows] [-S] [-B] [-F] file
+    -v verbose
+    -P do profile
+    -R select a range in a field in the form "start,stop,step"
+    -r only read test
+    -w only write test
+    -s use [big] record, [medium] or [small]
+    -f only read stated field name in tables ("all" means all fields)
+    -c sets a compression level (do not set it or 0 for no compression)
+    -S activate shuffle filter
+    -B activate bitshuffle filter
+    -F activate fletcher32 filter
+    -l sets the compression library to be used ("zlib", "lzo", "blosc",
+       "bzip2")
+    -n sets the number of rows in each table
+"""
 
     try:
         opts, pargs = getopt.getopt(sys.argv[1:], "vPSBFR:rwf:s:c:l:n:")
@@ -411,7 +354,7 @@ if __name__ == "__main__":
         if rng or field_name:
             rowsr, rowsz = read_field(file, field_name, rng, verbose)
         else:
-            for i in range(1):
+            for _i in range(1):
                 rowsr, rowsz = read_file(file, recsize, verbose)
         t2 = clock()
         cpu2 = cpuclock()

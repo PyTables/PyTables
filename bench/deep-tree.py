@@ -38,7 +38,7 @@ def populate(f, nlevels):
     g = f.root
     # arr = np.zeros((10,), "f4")
     # descr = {'f0': tables.Int32Col(), 'f1': tables.Float32Col()}
-    for i in range(nlevels):
+    for _i in range(nlevels):
         # dset = f.create_array(g, "DS1", arr)
         # dset = f.create_array(g, "DS2", arr)
         f.create_carray(g, "DS1", tb.IntAtom(), (10,))
@@ -50,12 +50,12 @@ def populate(f, nlevels):
 
 
 def getnode(f, nlevels, niter, range_):
-    for i in range(niter):
+    for _i in range(niter):
         nlevel = random.randrange(
             (nlevels - range_) // 2, (nlevels + range_) // 2
         )
         groupname = ""
-        for i in range(nlevel):
+        for _i in range(nlevel):
             groupname += "/group"
         groupname += "/DS1"
         f.get_node(groupname)

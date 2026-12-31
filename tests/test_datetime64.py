@@ -1,7 +1,7 @@
 """Unit test for the datetime64 arrays."""
 
 import sys
-import datetime
+import datetime as dt
 import unittest.mock
 
 import numpy as np
@@ -11,7 +11,22 @@ from tests import common
 from tables.utils import print_versions
 from tables.scripts import ptrepack
 
-UNITS = "Y M W D h m s ms us ns ps fs as 25s".split()
+UNITS = [
+    "Y",
+    "M",
+    "W",
+    "D",
+    "h",
+    "m",
+    "s",
+    "ms",
+    "us",
+    "ns",
+    "ps",
+    "fs",
+    "as",
+    "25s",
+]
 
 
 def sample(unit):
@@ -55,17 +70,19 @@ class DateTime64AtomTestCase(common.PyTablesTestCase):
 
     def test_invalid_unit(self):
         for unit in ("", "generic", "foo", "0s", "s],i4,M8[s", None, 1):
-            with self.subTest(unit=unit):
-                with self.assertRaisesRegex(ValueError, "invalid datetime"):
-                    tb.DateTime64Atom(unit)
+            with (
+                self.subTest(unit=unit),
+                self.assertRaisesRegex(ValueError, "invalid datetime"),
+            ):
+                tb.DateTime64Atom(unit)
 
     def test_default(self):
         atom = tb.DateTime64Atom("s")
         self.assertEqual(atom.dflt, np.datetime64(0, "s"))
         for dflt in (
             np.datetime64("2100-01-01"),
-            datetime.date(2100, 1, 1),
-            datetime.datetime(2100, 1, 1),
+            dt.date(2100, 1, 1),
+            dt.datetime(2100, 1, 1),
             4_102_444_800,
         ):
             with self.subTest(dflt=dflt):
@@ -303,7 +320,7 @@ class DateTime64ArrayTestCase(common.TempFileMixin, common.PyTablesTestCase):
         earray = self.h5file.create_earray("/", "earray", atom, (0,))
         earray.append(DATES)
         earray.append(DATES.astype("datetime64[D]"))
-        earray.append([datetime.datetime(1850, 1, 1, microsecond=5000)])
+        earray.append([dt.datetime(1850, 1, 1, microsecond=5000)])
         earray.append(np.array([0], dtype="int64"))
         earray[1] = np.datetime64("2000")
         earray[2] = NAT
@@ -346,10 +363,10 @@ class DateTime64ArrayTestCase(common.TempFileMixin, common.PyTablesTestCase):
         nanosecond = np.datetime64("2024-01-01T00:00:00.123456789")
         for unit, value in (
             ("D", np.array(["2024-01-01T12"], dtype="datetime64[h]")),
-            ("D", [datetime.datetime(2024, 1, 1, 12)]),
+            ("D", [dt.datetime(2024, 1, 1, 12)]),
             ("us", [nanosecond]),
             ("ns", np.array([day9999])),
-            ("ns", [datetime.datetime(9999, 12, 31)]),
+            ("ns", [dt.datetime(9999, 12, 31)]),
             # NumPy would look for a common unit in these ones.
             ("ns", [day9999, nanosecond]),
             ("ns", np.array([day9999, nanosecond], dtype="object")),
@@ -366,7 +383,7 @@ class DateTime64ArrayTestCase(common.TempFileMixin, common.PyTablesTestCase):
             np.array([5], dtype="timedelta64[h]"),
             [np.timedelta64(5, "h")],
             [np.timedelta64(5, "h"), np.datetime64(0, "s")],
-            [datetime.timedelta(hours=5)],
+            [dt.timedelta(hours=5)],
             ["2024-01-01"],
             ["9999-12-31", "2024-01-01T00:00:00.123456789"],
             np.array(["2024-01-01T00:00:00.123456789000"]),
@@ -396,7 +413,7 @@ class DateTime64ArrayTestCase(common.TempFileMixin, common.PyTablesTestCase):
     def test_nanoseconds_of_datetime_subclass(self):
         """The nanoseconds of the pandas timestamps are not lost."""
 
-        class Timestamp(datetime.datetime):
+        class Timestamp(dt.datetime):
             def to_datetime64(self):
                 return np.datetime64(self, "ns") + np.timedelta64(789, "ns")
 
@@ -412,7 +429,7 @@ class DateTime64ArrayTestCase(common.TempFileMixin, common.PyTablesTestCase):
 
     def test_python_flavor(self):
         """NumPy converts the finest units to integers."""
-        for unit, first in (("us", datetime.datetime(1850, 1, 1)), ("ns", 5)):
+        for unit, first in (("us", dt.datetime(1850, 1, 1)), ("ns", 5)):
             with self.subTest(unit=unit):
                 data = [first, None]
                 atom = tb.DateTime64Atom(unit)
@@ -491,9 +508,11 @@ class DateTime64ArrayTestCase(common.TempFileMixin, common.PyTablesTestCase):
             with unittest.mock.patch.object(sys, "argv", argv):
                 ptrepack.main()
             try:
-                with tb.open_file(fname, "a") as h5file:
-                    with self.subTest(options=options):
-                        self.check_python_flavor(h5file.root, expected)
+                with (
+                    tb.open_file(fname, "a") as h5file,
+                    self.subTest(options=options),
+                ):
+                    self.check_python_flavor(h5file.root, expected)
             finally:
                 common.Path(fname).unlink()
 

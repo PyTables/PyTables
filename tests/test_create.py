@@ -126,6 +126,21 @@ class CreateTestCase(common.TempFileMixin, common.PyTablesTestCase):
                     self.h5file.create_table("/", "unsupported", description)
                 self.assertNotIn("/unsupported", self.h5file)
 
+    def test_failed_creation_is_not_listed(self):
+        for name in ("unsupported", "_p_unsupported"):
+            with self.subTest(name=name):
+                with self.assertRaises(TypeError):
+                    self.h5file.create_array("/", name, ["é"])
+                self.assertEqual(
+                    sorted(self.root._v_children),
+                    ["agroup", "anarray", "atable"],
+                )
+                self.assertNotIn(name, self.root._v_hidden)
+                self.assertEqual(len(self.h5file.list_nodes("/")), 3)
+                # The name is free again.
+                self.h5file.create_array("/", name, [1])
+                self.h5file.remove_node("/", name)
+
     def test00_isClass(self):
         """Testing table creation."""
 
@@ -263,7 +278,7 @@ class CreateTestCase(common.TempFileMixin, common.PyTablesTestCase):
         # Build a dictionary with the types as values and varnames as keys
         recordDict = {}
 
-        for i, varname in enumerate(varnames):
+        for varname in varnames:
             recordDict[varname] = tb.Col.from_type("int32", dflt=1)
 
         # Now, create a table with this record object
@@ -1493,6 +1508,45 @@ class CopyFileCase10(common.TempFileMixin, common.PyTablesTestCase):
         finally:
             # Delete files
             Path(self.h5fname2).unlink()
+
+
+class CopyStartTestCase(common.TempFileMixin, common.PyTablesTestCase):
+    """Copies with a start and no stop"""
+
+    nrows = 20
+
+    def setUp(self):
+        super().setUp()
+        data = np.arange(self.nrows * 2, dtype="i4").reshape(self.nrows, 2)
+        table = np.rec.fromarrays(data.T, names="a,b")
+        group = self.h5file.create_group("/", "group")
+        self.h5file.create_array(group, "array", data)
+        self.h5file.create_carray(group, "carray", obj=data)
+        self.h5file.create_earray(group, "earray", obj=data)
+        self.h5file.create_table(group, "table", table)
+        vlarray = self.h5file.create_vlarray(group, "vlarray", tb.Int32Atom())
+        for row in data:
+            vlarray.append(row)
+
+    def test01_leaf(self):
+        """Checking Leaf.copy() with a start and no stop"""
+
+        for leaf in self.h5file.root.group:
+            for start in (0, 5, self.nrows - 1, -3, -1):
+                with self.subTest(leaf=leaf._v_name, start=start):
+                    copy = leaf.copy("/", "copy", overwrite=True, start=start)
+                    expected = leaf[start:]
+                    self.assertEqual(copy.nrows, len(expected))
+                    self.assertTrue(np.array_equal(copy[:], expected))
+
+    def test02_children(self):
+        """Checking Group._f_copy_children() with a start and no stop"""
+
+        group = self.h5file.root.group
+        dest = self.h5file.create_group("/", "dest")
+        group._f_copy_children(dest, start=5)
+        for leaf in dest:
+            self.assertEqual(leaf.nrows, self.nrows - 5, leaf._v_name)
 
 
 class GroupFiltersTestCase(common.TempFileMixin, common.PyTablesTestCase):
@@ -2775,75 +2829,74 @@ class QuantizeTestCase(common.TempFileMixin, common.PyTablesTestCase):
 def suite():
     import doctest
 
-    theSuite = common.unittest.TestSuite()
-    niter = 1
+    the_suite = common.unittest.TestSuite()
     # common.heavy = 1 # Uncomment this only for testing purposes!
 
-    for i in range(niter):
-        theSuite.addTest(common.make_suite(TableExpectedRowsTestCase))
-        theSuite.addTest(common.make_suite(FiltersCase1))
-        theSuite.addTest(common.make_suite(FiltersCase2))
-        theSuite.addTest(common.make_suite(FiltersCase10))
-        theSuite.addTest(common.make_suite(FiltersCaseBloscBloscLZ))
-        theSuite.addTest(common.make_suite(FiltersCaseBloscLZ4))
-        theSuite.addTest(common.make_suite(FiltersCaseBloscLZ4HC))
-        theSuite.addTest(common.make_suite(FiltersCaseBloscSnappy))
-        theSuite.addTest(common.make_suite(FiltersCaseBloscZlib))
-        theSuite.addTest(common.make_suite(FiltersCaseBloscZstd))
-        theSuite.addTest(common.make_suite(FiltersCaseBloscBitShuffle))
-        theSuite.addTest(common.make_suite(CopyGroupCase1))
-        theSuite.addTest(common.make_suite(CopyGroupCase2))
-        theSuite.addTest(common.make_suite(CopyFileCase1))
-        theSuite.addTest(common.make_suite(CopyFileCase2))
-        theSuite.addTest(common.make_suite(GroupFiltersTestCase))
-        theSuite.addTest(common.make_suite(SetBloscMaxThreadsTestCase))
-        theSuite.addTest(common.make_suite(FilterTestCase))
-        theSuite.addTest(doctest.DocTestSuite(tb.filters))
+    the_suite.addTest(common.make_suite(TableExpectedRowsTestCase))
+    the_suite.addTest(common.make_suite(FiltersCase1))
+    the_suite.addTest(common.make_suite(FiltersCase2))
+    the_suite.addTest(common.make_suite(FiltersCase10))
+    the_suite.addTest(common.make_suite(FiltersCaseBloscBloscLZ))
+    the_suite.addTest(common.make_suite(FiltersCaseBloscLZ4))
+    the_suite.addTest(common.make_suite(FiltersCaseBloscLZ4HC))
+    the_suite.addTest(common.make_suite(FiltersCaseBloscSnappy))
+    the_suite.addTest(common.make_suite(FiltersCaseBloscZlib))
+    the_suite.addTest(common.make_suite(FiltersCaseBloscZstd))
+    the_suite.addTest(common.make_suite(FiltersCaseBloscBitShuffle))
+    the_suite.addTest(common.make_suite(CopyGroupCase1))
+    the_suite.addTest(common.make_suite(CopyGroupCase2))
+    the_suite.addTest(common.make_suite(CopyFileCase1))
+    the_suite.addTest(common.make_suite(CopyFileCase2))
+    the_suite.addTest(common.make_suite(CopyStartTestCase))
+    the_suite.addTest(common.make_suite(GroupFiltersTestCase))
+    the_suite.addTest(common.make_suite(SetBloscMaxThreadsTestCase))
+    the_suite.addTest(common.make_suite(FilterTestCase))
+    the_suite.addTest(doctest.DocTestSuite(tb.filters))
 
-        theSuite.addTest(common.make_suite(DefaultDriverTestCase))
-        theSuite.addTest(common.make_suite(Sec2DriverTestCase))
-        theSuite.addTest(common.make_suite(StdioDriverTestCase))
-        theSuite.addTest(common.make_suite(CoreDriverTestCase))
-        theSuite.addTest(common.make_suite(CoreDriverNoBackingStoreTestCase))
-        theSuite.addTest(common.make_suite(SplitDriverTestCase))
+    the_suite.addTest(common.make_suite(DefaultDriverTestCase))
+    the_suite.addTest(common.make_suite(Sec2DriverTestCase))
+    the_suite.addTest(common.make_suite(StdioDriverTestCase))
+    the_suite.addTest(common.make_suite(CoreDriverTestCase))
+    the_suite.addTest(common.make_suite(CoreDriverNoBackingStoreTestCase))
+    the_suite.addTest(common.make_suite(SplitDriverTestCase))
 
-        theSuite.addTest(common.make_suite(LogDriverTestCase))
-        theSuite.addTest(common.make_suite(DirectDriverTestCase))
-        theSuite.addTest(common.make_suite(WindowsDriverTestCase))
+    the_suite.addTest(common.make_suite(LogDriverTestCase))
+    the_suite.addTest(common.make_suite(DirectDriverTestCase))
+    the_suite.addTest(common.make_suite(WindowsDriverTestCase))
 
-        theSuite.addTest(common.make_suite(FamilyDriverTestCase))
-        theSuite.addTest(common.make_suite(MultiDriverTestCase))
-        theSuite.addTest(common.make_suite(MpioDriverTestCase))
-        theSuite.addTest(common.make_suite(MpiPosixDriverTestCase))
-        theSuite.addTest(common.make_suite(StreamDriverTestCase))
-        theSuite.addTest(common.make_suite(InMemoryCoreDriverTestCase))
+    the_suite.addTest(common.make_suite(FamilyDriverTestCase))
+    the_suite.addTest(common.make_suite(MultiDriverTestCase))
+    the_suite.addTest(common.make_suite(MpioDriverTestCase))
+    the_suite.addTest(common.make_suite(MpiPosixDriverTestCase))
+    the_suite.addTest(common.make_suite(StreamDriverTestCase))
+    the_suite.addTest(common.make_suite(InMemoryCoreDriverTestCase))
 
-        theSuite.addTest(common.make_suite(QuantizeTestCase))
+    the_suite.addTest(common.make_suite(QuantizeTestCase))
 
     if common.heavy:
-        theSuite.addTest(common.make_suite(CreateTestCase))
-        theSuite.addTest(common.make_suite(FiltersCase3))
-        theSuite.addTest(common.make_suite(FiltersCase4))
-        theSuite.addTest(common.make_suite(FiltersCase5))
-        theSuite.addTest(common.make_suite(FiltersCase6))
-        theSuite.addTest(common.make_suite(FiltersCase7))
-        theSuite.addTest(common.make_suite(FiltersCase8))
-        theSuite.addTest(common.make_suite(FiltersCase9))
-        theSuite.addTest(common.make_suite(CopyFileCase3))
-        theSuite.addTest(common.make_suite(CopyFileCase4))
-        theSuite.addTest(common.make_suite(CopyFileCase5))
-        theSuite.addTest(common.make_suite(CopyFileCase6))
-        theSuite.addTest(common.make_suite(CopyFileCase7))
-        theSuite.addTest(common.make_suite(CopyFileCase8))
-        theSuite.addTest(common.make_suite(CopyFileCase10))
-        theSuite.addTest(common.make_suite(CopyGroupCase3))
-        theSuite.addTest(common.make_suite(CopyGroupCase4))
-        theSuite.addTest(common.make_suite(CopyGroupCase5))
-        theSuite.addTest(common.make_suite(CopyGroupCase6))
-        theSuite.addTest(common.make_suite(CopyGroupCase7))
-        theSuite.addTest(common.make_suite(CopyGroupCase8))
+        the_suite.addTest(common.make_suite(CreateTestCase))
+        the_suite.addTest(common.make_suite(FiltersCase3))
+        the_suite.addTest(common.make_suite(FiltersCase4))
+        the_suite.addTest(common.make_suite(FiltersCase5))
+        the_suite.addTest(common.make_suite(FiltersCase6))
+        the_suite.addTest(common.make_suite(FiltersCase7))
+        the_suite.addTest(common.make_suite(FiltersCase8))
+        the_suite.addTest(common.make_suite(FiltersCase9))
+        the_suite.addTest(common.make_suite(CopyFileCase3))
+        the_suite.addTest(common.make_suite(CopyFileCase4))
+        the_suite.addTest(common.make_suite(CopyFileCase5))
+        the_suite.addTest(common.make_suite(CopyFileCase6))
+        the_suite.addTest(common.make_suite(CopyFileCase7))
+        the_suite.addTest(common.make_suite(CopyFileCase8))
+        the_suite.addTest(common.make_suite(CopyFileCase10))
+        the_suite.addTest(common.make_suite(CopyGroupCase3))
+        the_suite.addTest(common.make_suite(CopyGroupCase4))
+        the_suite.addTest(common.make_suite(CopyGroupCase5))
+        the_suite.addTest(common.make_suite(CopyGroupCase6))
+        the_suite.addTest(common.make_suite(CopyGroupCase7))
+        the_suite.addTest(common.make_suite(CopyGroupCase8))
 
-    return theSuite
+    return the_suite
 
 
 if __name__ == "__main__":

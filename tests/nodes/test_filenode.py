@@ -265,7 +265,9 @@ class WriteFileTestCase(TempFileMixin, TestCase):
             data, b"test\0\0", "File was not grown to the current offset."
         )
 
-        self.fnode.truncate(8)
+        self.fnode.seek(2)
+        self.assertEqual(self.fnode.truncate(8), 8)
+        self.assertEqual(self.fnode.tell(), 2)
         self.fnode.seek(0)
         data = self.fnode.read()
         self.assertEqual(
@@ -556,7 +558,7 @@ class ReadlineTestCase(TempFileMixin, TestCase):
         linesep = self.line_separator
 
         # Iterate to the end.
-        for line in self.fnode:
+        for _line in self.fnode:
             pass
 
         self.assertRaises(StopIteration, next, self.fnode)
@@ -634,6 +636,21 @@ class ReadlineTestCase(TempFileMixin, TestCase):
         self.assertEqual(len(lines), len(data.split(b"\n")))
         self.assertEqual(lines[:-1], [linesep, b"short line" + linesep])
         self.assertTrue(lines[-1].startswith(b"short"))
+
+    def test06_ReadlineZeroLimit(self):
+        """Reading a line with a limit of zero bytes."""
+
+        self.assertEqual(self.fnode.readline(0), b"")
+        self.assertEqual(self.fnode.tell(), 0)
+
+    def test07_ReadlineNoLimit(self):
+        """Reading a line with ``None`` or a negative value as limit."""
+
+        line = self.fnode.readline()
+        for limit in (None, -1):
+            self.fnode.seek(0)
+            self.assertEqual(self.fnode.readline(limit), line)
+            self.assertEqual(self.fnode.tell(), len(line))
 
 
 class MonoReadlineTestCase(ReadlineTestCase):
@@ -1171,21 +1188,21 @@ def suite():
 
     """
 
-    theSuite = unittest.TestSuite()
+    the_suite = unittest.TestSuite()
 
-    theSuite.addTest(make_suite(NewFileTestCase))
-    theSuite.addTest(make_suite(ClosedFileTestCase))
-    theSuite.addTest(make_suite(WriteFileTestCase))
-    theSuite.addTest(make_suite(OpenFileTestCase))
-    theSuite.addTest(make_suite(ReadFileTestCase))
-    theSuite.addTest(make_suite(MonoReadlineTestCase))
-    # theSuite.addTest(make_suite(MultiReadlineTestCase))
-    # theSuite.addTest(make_suite(LineSeparatorTestCase))
-    theSuite.addTest(make_suite(AttrsTestCase))
-    theSuite.addTest(make_suite(ClosedH5FileTestCase))
-    theSuite.addTest(make_suite(DirectReadWriteTestCase))
+    the_suite.addTest(make_suite(NewFileTestCase))
+    the_suite.addTest(make_suite(ClosedFileTestCase))
+    the_suite.addTest(make_suite(WriteFileTestCase))
+    the_suite.addTest(make_suite(OpenFileTestCase))
+    the_suite.addTest(make_suite(ReadFileTestCase))
+    the_suite.addTest(make_suite(MonoReadlineTestCase))
+    # the_suite.addTest(make_suite(MultiReadlineTestCase))
+    # the_suite.addTest(make_suite(LineSeparatorTestCase))
+    the_suite.addTest(make_suite(AttrsTestCase))
+    the_suite.addTest(make_suite(ClosedH5FileTestCase))
+    the_suite.addTest(make_suite(DirectReadWriteTestCase))
 
-    return theSuite
+    return the_suite
 
 
 if __name__ == "__main__":

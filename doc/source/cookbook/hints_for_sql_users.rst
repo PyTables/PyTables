@@ -149,8 +149,8 @@ See a complete description of :ref:`PyTables types <datatypes>`.
 Note that some types admit different *item sizes*, which are specified in
 bytes.
 For types with a limited set of supported item sizes, you may also use specific
-subclasses which are named after the type and its *precision*, e.g. ``Int32Col``
-for 4-byte (32 bit) item size.
+subclasses which are named after the type and its *precision*, e.g.
+``Int32Col`` for 4-byte (32 bit) item size.
 
 Cells in a PyTables' table always have a value of the cell type, so there is
 no ``NULL``.
@@ -300,8 +300,8 @@ For appending a block of rows in a single shot, :meth:`tables.Table.append`
 is more adequate.
 You just pass a NumPy_ record array or Python sequence with elements which
 match the expected columns.
-For example, given the ``tbl`` handle for a table with the ``ParticleDescription``
-structure described above::
+For example, given the ``tbl`` handle for a table with the
+``ParticleDescription`` structure described above::
 
     rows = [
         ('foo', 0.0, 0.0, 150.0),
@@ -324,10 +324,11 @@ is undo support for operations performed on the object tree, but this is
 unrelated).
 Changes to the database are optimised for maximum performance and reasonable
 memory requirements, which means that you can't tell whether e.g.
-``tbl.append()`` has actually committed all, some or no data to disk when it ends.
+``tbl.append()`` has actually committed all, some or no data to disk when it
+ends.
 
-However, you can *force* PyTables to commit changes to disk using the ``flush()``
-method of table and file handles::
+However, you can *force* PyTables to commit changes to disk using the
+``flush()`` method of table and file handles::
 
     tbl.flush()  # flush data in the table
     h5f.flush()  # flush all pending data
@@ -505,7 +506,8 @@ Reading rows at once
 
 In contrast with iteration, you can fetch all desired rows into a single
 *container* in memory (usually an efficient NumPy_ record-array) in a single
-operation, like the ``fetchall()`` or ``fetchmany()`` methods of a DBAPI ``cursor``.
+operation, like the ``fetchall()`` or ``fetchmany()`` methods of a DBAPI
+``cursor``.
 This is specially useful when you want to transfer the read data to another
 component in your program, avoiding loops to construct your own containers.
 However, you should be careful about the amount of data you are fetching into
@@ -514,8 +516,8 @@ memory, since it can be quite large (and even exceed its physical capacity).
 You can choose between the ``Table.read*()`` methods or the
 :meth:`tables.Table.__getitem__` syntax for this kind of reads.
 The ``read*()`` methods offer you the chance to choose a single column to read
-via their ``field`` argument (which isn't still as powerful as the SQL ``SELECT``
-column spec).
+via their ``field`` argument (which isn't still as powerful as the SQL
+``SELECT`` column spec).
 
 For reading *all* rows, use ``[:]`` or the :meth:`tables.Table.read` method::
 
@@ -641,8 +643,8 @@ You may however work around this limitation depending on your case:
         if condition on row2['column_name1'], row2['column_name2']...:
             do something with row1 and row2...
 
-   (Note that ``row1`` is a ``Row`` instance and ``row2`` is a record of the current
-   flavor.)
+   (Note that ``row1`` is a ``Row`` instance and ``row2`` is a record of the
+   current flavor.)
 
 * If rows in both tables are linked by a common value (e.g. acting as an
   identifier), you'll need to split your condition in one for the first table
@@ -650,22 +652,28 @@ You may however work around this limitation depending on your case:
   restrictive one first. For instance::
 
     SELECT clients.name, bills.item_id FROM clients, bills
-    WHERE clients.id = bills.client_id and clients.age > 50 and bills.price > 200
+    WHERE clients.id = (
+        bills.client_id and clients.age > 50 and bills.price > 200
+    )
 
   could be written as::
 
     for client in clients.where('age > 50'):
         # Note that the following query is different for each client.
-        for bill in bills.where('(client_id == %r) & (price > 200)' % client['id']):
+        for bill in bills.where(
+            '(client_id == %r) & (price > 200)' % client['id']
+        ):
             do something with client['name'] and bill['item_id']
 
-  In this example, indexing the ``client_id`` column of ``bills`` could speed up
-  the inner query quite a lot.
+  In this example, indexing the ``client_id`` column of ``bills`` could speed
+  up the inner query quite a lot.
   Also, you could avoid parsing the inner condition each time by using
   *condition variables*::
 
     for client in clients.where('age > 50'):
-        for bill in bills.where('(client_id == cid) & (price > 200)', {'cid': client['id']}):
+        for bill in bills.where(
+            '(client_id == cid) & (price > 200)', {'cid': client['id']}
+        ):
             do something with client['name'] and bill['item_id']
 
 
@@ -712,7 +720,9 @@ each pressure's total in a single pass, starting at zero for each new key::
     group = {}
     for row in mytable:
         pressure = row['pressure']
-        group[pressure] = group.get(pressure, 0) + row['energy'] + row['ADCcount']
+        group[pressure] = (
+            group.get(pressure, 0) + row['energy'] + row['ADCcount']
+        )
 
 
 -----

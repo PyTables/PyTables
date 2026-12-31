@@ -5,9 +5,9 @@ with any HDF5 generic utility.
 
 """
 
-import json
 import os
 import sys
+import json
 import traceback
 
 SECTION = "I HAVE NO TITLE"

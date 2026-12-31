@@ -632,7 +632,7 @@ class WriteTestCase(common.TempFileMixin, common.PyTablesTestCase):
             title=self._getMethodName(),
             expectedrows=MIN_ROW_INDEX * 2,
         )
-        for i in range(MIN_ROW_INDEX):
+        for _i in range(MIN_ROW_INDEX):
             tbl.append(self._testAData)
         tbl.flush()
         coltoindex = tbl.cols._f_col(self._testCondCol)
@@ -748,7 +748,7 @@ class ReadTestCase(common.TempFileMixin, common.PyTablesTestCase):
     "Value": ComplexCol(itemsize=16, shape=(), dflt={np.complex128(0j)!r}, pos=1)}}}},
   "y": Float64Col(shape=({np.int64(2)!r}, {np.int64(2)!r}), dflt={np.float64(1.0)!r}, pos=4),
   "z": UInt8Col(shape=(), dflt={np.uint8(1)!r}, pos=5)}}}}
-"""
+"""  # noqa: E501
 
         # The problem here is that the order in which items are stored in a
         # dict can't be assumed to be stable.
@@ -1691,24 +1691,21 @@ class NestedTypesWithGaps(common.TestFileMixin, common.PyTablesTestCase):
 def suite():
     """Return a test suite consisting of all the test cases in the module."""
 
-    theSuite = common.unittest.TestSuite()
-    niter = 1
-    # common.heavy = 1  # uncomment this only for testing purposes
+    the_suite = common.unittest.TestSuite()
 
-    for i in range(niter):
-        theSuite.addTest(common.make_suite(DescriptionTestCase))
-        theSuite.addTest(common.make_suite(CreateTestCase))
-        theSuite.addTest(common.make_suite(WriteNoReopen))
-        theSuite.addTest(common.make_suite(WriteReopen))
-        theSuite.addTest(common.make_suite(ColsNoReopen))
-        theSuite.addTest(common.make_suite(ColsReopen))
-        theSuite.addTest(common.make_suite(ReadNoReopen))
-        theSuite.addTest(common.make_suite(ReadReopen))
-        theSuite.addTest(common.make_suite(SameNestedNoReopen))
-        theSuite.addTest(common.make_suite(SameNestedReopen))
-        theSuite.addTest(common.make_suite(NestedTypesWithGaps))
+    the_suite.addTest(common.make_suite(DescriptionTestCase))
+    the_suite.addTest(common.make_suite(CreateTestCase))
+    the_suite.addTest(common.make_suite(WriteNoReopen))
+    the_suite.addTest(common.make_suite(WriteReopen))
+    the_suite.addTest(common.make_suite(ColsNoReopen))
+    the_suite.addTest(common.make_suite(ColsReopen))
+    the_suite.addTest(common.make_suite(ReadNoReopen))
+    the_suite.addTest(common.make_suite(ReadReopen))
+    the_suite.addTest(common.make_suite(SameNestedNoReopen))
+    the_suite.addTest(common.make_suite(SameNestedReopen))
+    the_suite.addTest(common.make_suite(NestedTypesWithGaps))
 
-    return theSuite
+    return the_suite
 
 
 if __name__ == "__main__":

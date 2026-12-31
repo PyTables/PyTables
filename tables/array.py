@@ -290,6 +290,17 @@ class Array(hdf5extension.Array, Leaf):
         self._row_iterator = _ArrayIterator(self, start, stop, step)
         return self._row_iterator
 
+    def __array__(
+        self, dtype: npt.DTypeLike = None, copy: bool | None = None
+    ) -> np.ndarray:
+        """Read the array in storage axis order for NumPy conversion."""
+        self._g_check_open()
+        if copy is False:
+            raise ValueError("Reading an array from disk requires a copy")
+        # Iteration puts the enlargeable dimension first and cannot
+        # convey the full shape or dtype of an empty array.
+        return np.asarray(self._read(0, self.nrows, 1), dtype=dtype)
+
     def __iter__(self) -> _ArrayIterator:
         """Iterate over the rows of the array.
 
@@ -405,14 +416,15 @@ class Array(hdf5extension.Array, Leaf):
         Implements advanced NumPy-style selection operations in
         addition to the standard slice-and-int behavior.
 
-        Indexing arguments may be ints, slices or lists of indices.
+        Indexing arguments may be ints, slices, lists of indices or
+        one-dimensional boolean masks as long as their axis.
 
         The second value returned tells how to reorder the list axis: when
         `reading`, the position in the data read of every requested index,
-        which may be repeated; otherwise the order in which to write the values.
+        which may be repeated; otherwise the order in which to write the
+        values.
 
         Note: This is a backport from the h5py project.
-
         """
         # Internal functions
 
@@ -437,7 +449,7 @@ class Array(hdf5extension.Array, Leaf):
 
             final_args = []
             n_args = len(args)
-            for idx, arg in enumerate(args):
+            for _idx, arg in enumerate(args):
                 if arg is Ellipsis:
                     final_args.extend((slice(None),) * (rank - n_args + 1))
                 else:
@@ -503,6 +515,16 @@ class Array(hdf5extension.Array, Leaf):
                     exp = [exp]  # Handle scalar index as a list of length 1
                     mshape.append(0)  # Keep track of scalar index for NumPy
                 else:
+                    if exp and all(
+                        isinstance(x, (bool, np.bool_)) for x in exp
+                    ):
+                        # A mask selects the positions that are True
+                        if len(exp) != length:
+                            raise IndexError(
+                                f"Boolean index has {len(exp)} values, but "
+                                f"axis {idx} has length {length}"
+                            )
+                        exp = np.flatnonzero(exp)
                     mshape.append(len(exp))
                 if len(exp) == 0:
                     raise IndexError(
@@ -588,8 +610,8 @@ class Array(hdf5extension.Array, Leaf):
         Furthermore, NumPy-style fancy indexing, where a list of indices in a
         certain axis is specified, is also supported.  Note that only one list
         per selection is supported right now, and that it may repeat indices
-        only for reading.  Finally, NumPy-style point and boolean selections are
-        supported as well.
+        only for reading.  Finally, NumPy-style point and boolean selections
+        are supported as well.
 
         Examples
         --------
@@ -601,6 +623,7 @@ class Array(hdf5extension.Array, Leaf):
             array4 = array[1, [1, 5, 10], ..., -1]  # fancy selection
             array5 = array[np.where(array[:] > 4)]  # point selection
             array6 = array[array[:] > 4]            # boolean selection
+            array7 = array[:, array[0] > 4]         # boolean mask on one axis
 
         """
         self._g_check_open()
@@ -908,7 +931,7 @@ class Array(hdf5extension.Array, Leaf):
     ) -> tuple[Array, int]:
         """Private part of Leaf.copy() for each kind of leaf."""
         # Compute the correct indices.
-        start, stop, step = self._process_range_read(start, stop, step)
+        start, stop, step = self._process_range(start, stop, step)
         # Get the slice of the array
         # (non-buffered version)
         # Other flavors do not keep the unit of datetimes, avoid them.

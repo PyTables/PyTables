@@ -24,6 +24,7 @@ import tables as tb
 
 from . import linkextension
 from .node import Node
+from .path import check_name_validity
 from .utils import lazyattr
 from .attributeset import AttributeSet
 
@@ -114,15 +115,15 @@ class Link(Node):
         child nodes.
 
         """
-        newnode = self._f_copy(
+        if newname is not None:
+            check_name_validity(newname)
+            self._g_check_name(newname)
+        return self._f_copy(
             newparent=newparent,
             newname=newname,
             overwrite=overwrite,
             createparents=createparents,
         )
-        # Insert references to a `newnode` via `newname`
-        newnode._v_parent._g_refnode(newnode, newname, True)
-        return newnode
 
     def move(
         self,
@@ -271,15 +272,14 @@ class SoftLink(linkextension.SoftLink, Link):
         if not self._v_isopen:
             raise tb.ClosedNodeError("the node object is closed")
         if self.is_dangling():
-            return None
-        else:
-            target_node = self.dereference()
-            try:
-                # __getattribute__() fails to get children of Groups
-                return target_node.__getattribute__(attrname)
-            except AttributeError:
-                # some node classes (e.g. Array) don't implement __getattr__()
-                return target_node.__getattr__(attrname)
+            raise tb.NoSuchNodeError("softlink target does not exist")
+        target_node = self.dereference()
+        try:
+            # __getattribute__() fails to get children of Groups
+            return target_node.__getattribute__(attrname)
+        except AttributeError:
+            # some node classes (e.g. Array) don't implement __getattr__()
+            return target_node.__getattr__(attrname)
 
     def __setattr__(self, attrname: str, value: Any) -> None:
 
@@ -294,7 +294,7 @@ class SoftLink(linkextension.SoftLink, Link):
         elif not self._v_isopen:
             raise tb.ClosedNodeError("the node object is closed")
         elif self.is_dangling():
-            raise ValueError("softlink target does not exist")
+            raise tb.NoSuchNodeError("softlink target does not exist")
         else:
             self.dereference().__setattr__(attrname, value)
 
@@ -307,7 +307,7 @@ class SoftLink(linkextension.SoftLink, Link):
         if not self._v_isopen:
             raise tb.ClosedNodeError("the node object is closed")
         if self.is_dangling():
-            raise ValueError("softlink target does not exist")
+            raise tb.NoSuchNodeError("softlink target does not exist")
         return self.dereference().__getitem__(key)
 
     def __setitem__(self, key: str, value: Any) -> None:
@@ -319,12 +319,16 @@ class SoftLink(linkextension.SoftLink, Link):
         if not self._v_isopen:
             raise tb.ClosedNodeError("the node object is closed")
         if self.is_dangling():
-            raise ValueError("softlink target does not exist")
+            raise tb.NoSuchNodeError("softlink target does not exist")
         self.dereference().__setitem__(key, value)
 
     def is_dangling(self) -> bool:
         """Return True if the link is dangling."""
-        return self.dereference() not in self._v_file
+        target = self.target
+        # Check for relative pathnames
+        if not target.startswith("/"):
+            target = self._v_parent._g_join(target)
+        return target not in self._v_file
 
     def __str__(self) -> str:
         """Return a short string representation of the link.
