@@ -103,9 +103,9 @@ def _table_column_pathname_of_index(indexpathname: str) -> tuple[str, str]:
     names = indexpathname.split("/")
     for i, name in enumerate(names):
         if name.startswith("_i_"):
+            tablepathname = "/".join(names[:i]) + "/" + name[3:]
+            colpathname = "/".join(names[i + 1 :])
             break
-    tablepathname = "/".join(names[:i]) + "/" + name[3:]
-    colpathname = "/".join(names[i + 1 :])
     return (tablepathname, colpathname)
 
 
@@ -446,9 +446,9 @@ class Index(NotLoggedMixin, Group, indexesextension.Index):
             self.indsize = indices.atom.itemsize
             # Some sanity checks for slicesize, chunksize and indsize
             assert self.slicesize == indices.shape[1], "Wrong slicesize"
-            assert (
-                self.chunksize == indices._v_chunkshape[1]
-            ), "Wrong chunksize"
+            assert self.chunksize == indices._v_chunkshape[1], (
+                "Wrong chunksize"
+            )
             assert self.indsize in (1, 2, 4, 8), "Wrong indices itemsize"
             if idxversion > "2.0":
                 self.reduction = int(attrs.reduction)
@@ -894,7 +894,7 @@ class Index(NotLoggedMixin, Group, indexesextension.Index):
         # Start the optimization process
         while True:
             if optfull:
-                for niter in range(optfull):
+                for _niter in range(optfull):
                     if self.swap("chunks", "median"):
                         break
                     if self.nblocks > 1:
@@ -974,14 +974,14 @@ class Index(NotLoggedMixin, Group, indexesextension.Index):
                     # This slice has been already dealt with
                     continue
                 if j < self.nslices:
-                    assert (
-                        stj < ss
-                    ), "Two slices cannot overlap completely at this stage!"
+                    assert stj < ss, (
+                        "Two slices cannot overlap completely at this stage!"
+                    )
                     next_beg = sorted_[j, stj]
                 else:
-                    assert (
-                        stj < nelements_lr
-                    ), "Two slices cannot overlap completely at this stage!"
+                    assert stj < nelements_lr, (
+                        "Two slices cannot overlap completely at this stage!"
+                    )
                     next_beg = sorted_lr[stj]
                 next_end = ranges[j, 1]
                 if prev_end > next_end:
@@ -2539,8 +2539,9 @@ class IndexesTableG(NotLoggedMixin, Group):
     def _g_width_warning(self) -> None:
         warnings.warn(
             "the number of indexed columns on a single table is exceeding "
-            f"the recommended maximum ({self._v_max_group_width}); be ready to "
-            "see PyTables asking for *lots* of memory and possibly slow I/O",
+            f"the recommended maximum ({self._v_max_group_width}); "
+            "be ready to see PyTables asking for *lots* of memory and "
+            "possibly slow I/O",
             PerformanceWarning,
             stacklevel=2,
         )
@@ -2553,7 +2554,7 @@ class IndexesTableG(NotLoggedMixin, Group):
 
     @property
     def table(self) -> Table:
-        """Accessor for the `Table` object of this `IndexesTableG` container."""
+        """Accessor for the Table object of this IndexesTableG container."""
         names = self._v_pathname.split("/")
         tablename = names.pop()[3:]  # "_i_" is at the beginning
         parentpathname = "/".join(names)

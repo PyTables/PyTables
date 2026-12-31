@@ -177,7 +177,7 @@ class DB:
             for colname in reg_cols:
                 ltimes = []
                 random.seed(rseed)
-                for i in range(NI_NTIMES):
+                for _i in range(NI_NTIMES):
                     t1 = clock()
                     results = self.do_query(self.con, colname, base, inkernel)
                     ltimes.append(clock() - t1)
@@ -210,23 +210,6 @@ class DB:
                 self.close_db(self.con)
                 self.con = self.open_db()
                 ltimes = []
-                # Second, repeated queries
-                #                 for i in range(niter):
-                #                     t1=time()
-                #                     results = self.do_query(
-                #                         self.con, colname, base, inkernel)
-                # results, tprof = self.do_query(self.con, colname, base, inkernel)
-                #                     ltimes.append(time()-t1)
-                #                 if verbose:
-                #                     print "Results len:", results
-                #                 self.print_qtime_idx(colname, ltimes, True, verbose)
-                # Print internal PyTables index tprof statistics
-                # tprof = np.array(tprof)
-                # tmean, tstd = self.norm_times(tprof)
-                # print "tprof-->", round(tmean, prec), "+-", round(tstd, prec)
-                # print "tprof hist-->", \
-                #    np.histogram(tprof)
-                # print "tprof raw-->", tprof
                 # Always reopen the file after *every* query loop.
                 # Necessary to make the benchmark to run correctly.
                 self.close_db(self.con)
@@ -249,31 +232,36 @@ if __name__ == "__main__":
     except Exception:
         psyco_imported = 0
 
-    usage = f"""usage: {sys.argv[0]} [-T] [-P] [-v] [-f] [-k] [-p] [-m] [-c] [-q] [-i] [-I] [-S] [-x] [-z complevel] [-l complib] [-R range] [-N niter] [-n nrows] [-d datadir] [-O level] [-t kind] [-s] col -Q [suplim]
-            -T use Pytables
-            -P use Postgres
-            -v verbose
-            -f do a profile of the run (only query functionality)
-            -k do a profile for kcachegrind use (out file is 'indexed_search.kcg')
-            -p use "psyco" if available
-            -m use random values to fill the table
-            -q do a query (both indexed and non-indexed versions)
-            -i do a query (just indexed one)
-            -I do a query (just in-kernel one)
-            -S do a query (just standard one)
-            -x choose a different seed for random numbers (i.e. avoid FS cache)
-            -c create the database
-            -z compress with zlib (no compression by default)
-            -l use complib for compression (zlib used by default)
-            -R select a range in a field in the form "start,stop" (def "0,10")
-            -N number of iterations for reading
-            -n sets the number of rows (in krows) in each table
-            -d directory to save data (default: data.nobackup)
-            -O set the optimization level for PyTables indexes
-            -t select the index type: "medium" (default) or "full", "light", "ultralight"
-            -s select a type column for operations ('int' or 'float'. def all)
-            -Q do a repeteated query up to 10**value
-            \n"""
+    name = sys.argv[0]
+    usage = f"""\
+usage: {name} [-T] [-P] [-v] [-f] [-k] [-p] [-m] [-c] [-q] [-i] [-I] [-S] [-x]
+        [-z complevel] [-l complib] [-R range] [-N niter] [-n nrows]
+        [-d datadir] [-O level] [-t kind] [-s] col -Q [suplim]
+    -T use Pytables
+    -P use Postgres
+    -v verbose
+    -f do a profile of the run (only query functionality)
+    -k do a profile for kcachegrind use (out file is 'indexed_search.kcg')
+    -p use "psyco" if available
+    -m use random values to fill the table
+    -q do a query (both indexed and non-indexed versions)
+    -i do a query (just indexed one)
+    -I do a query (just in-kernel one)
+    -S do a query (just standard one)
+    -x choose a different seed for random numbers (i.e. avoid FS cache)
+    -c create the database
+    -z compress with zlib (no compression by default)
+    -l use complib for compression (zlib used by default)
+    -R select a range in a field in the form "start,stop" (def "0,10")
+    -N number of iterations for reading
+    -n sets the number of rows (in krows) in each table
+    -d directory to save data (default: data.nobackup)
+    -O set the optimization level for PyTables indexes
+    -t select the index type: "medium" (default) or "full", "light",
+      "ultralight"
+    -s select a type column for operations ('int' or 'float'. def all)
+    -Q do a repeteated query up to 10**value
+"""
 
     try:
         opts, pargs = getopt.getopt(
@@ -489,12 +477,6 @@ if __name__ == "__main__":
                 db.rng = [-rng / 2, rng / 2]
                 if verbose:
                     print("range:", db.rng)
-                #                 if usepostgres:
-                #                     os.system(
-                #                         "echo 1 > /proc/sys/vm/drop_caches;"
-                #                         " /etc/init.d/postgresql restart")
-                #                 else:
-                #                     os.system("echo 1 > /proc/sys/vm/drop_caches")
                 db.query_db(
                     niter,
                     dtype,

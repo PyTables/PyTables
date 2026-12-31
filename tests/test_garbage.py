@@ -41,9 +41,9 @@ class GarbageTestCase(common.PyTablesTestCase):
 def suite():
     """Return a test suite consisting of all the test cases in the module."""
 
-    theSuite = common.unittest.TestSuite()
-    theSuite.addTest(common.make_suite(GarbageTestCase))
-    return theSuite
+    the_sSuite = common.unittest.TestSuite()
+    the_sSuite.addTest(common.make_suite(GarbageTestCase))
+    return the_sSuite
 
 
 if __name__ == "__main__":

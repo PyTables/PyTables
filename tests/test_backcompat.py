@@ -203,21 +203,19 @@ class OldFlavorsTestCase02(common.PyTablesTestCase):
 
 
 def suite():
-    theSuite = common.unittest.TestSuite()
-    niter = 1
+    the_suite = common.unittest.TestSuite()
 
-    for n in range(niter):
-        theSuite.addTest(common.make_suite(VLArrayTestCase))
-        theSuite.addTest(common.make_suite(TimeTestCase))
-        theSuite.addTest(common.make_suite(OldFlavorsTestCase01))
-        theSuite.addTest(common.make_suite(OldFlavorsTestCase02))
-        theSuite.addTest(common.make_suite(Table21LZO))
-        theSuite.addTest(common.make_suite(TablesLZO1))
-        theSuite.addTest(common.make_suite(TablesLZO1Shuffle))
-        theSuite.addTest(common.make_suite(TablesLZO2))
-        theSuite.addTest(common.make_suite(TablesLZO2Shuffle))
+    the_suite.addTest(common.make_suite(VLArrayTestCase))
+    the_suite.addTest(common.make_suite(TimeTestCase))
+    the_suite.addTest(common.make_suite(OldFlavorsTestCase01))
+    the_suite.addTest(common.make_suite(OldFlavorsTestCase02))
+    the_suite.addTest(common.make_suite(Table21LZO))
+    the_suite.addTest(common.make_suite(TablesLZO1))
+    the_suite.addTest(common.make_suite(TablesLZO1Shuffle))
+    the_suite.addTest(common.make_suite(TablesLZO2))
+    the_suite.addTest(common.make_suite(TablesLZO2Shuffle))
 
-    return theSuite
+    return the_suite
 
 
 if __name__ == "__main__":

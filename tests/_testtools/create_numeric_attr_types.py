@@ -8,11 +8,9 @@ floating-point types, while H5Tget_native_type is used only for the host
 memory buffer passed to H5Awrite.
 """
 
-from __future__ import annotations
-
 import os
 import json
-import ctypes as C
+import ctypes
 import hashlib
 import argparse
 import ctypes.util
@@ -42,10 +40,10 @@ def main() -> None:
             library = "hdf5.dll" if os.name == "nt" else "libhdf5.so"
 
     try:
-        h5 = C.CDLL(library)
-        hid = C.c_int64
-        herr = C.c_int
-        hsize = C.c_uint64
+        h5 = ctypes.CDLL(library)
+        hid = ctypes.c_int64
+        herr = ctypes.c_int
+        hsize = ctypes.c_uint64
 
         def fn(name, restype, *argtypes):
             function = getattr(h5, name)
@@ -54,29 +52,33 @@ def main() -> None:
             return function
 
         H5open = fn("H5open", herr)
-        H5Fcreate = fn("H5Fcreate", hid, C.c_char_p, C.c_uint, hid, hid)
+        H5Fcreate = fn(
+            "H5Fcreate", hid, ctypes.c_char_p, ctypes.c_uint, hid, hid
+        )
         H5Fclose = fn("H5Fclose", herr, hid)
-        H5Oopen = fn("H5Oopen", hid, hid, C.c_char_p, hid)
+        H5Oopen = fn("H5Oopen", hid, hid, ctypes.c_char_p, hid)
         H5Oclose = fn("H5Oclose", herr, hid)
-        H5Screate = fn("H5Screate", hid, C.c_int)
+        H5Screate = fn("H5Screate", hid, ctypes.c_int)
         H5Screate_simple = fn(
             "H5Screate_simple",
             hid,
-            C.c_int,
-            C.POINTER(hsize),
-            C.POINTER(hsize),
+            ctypes.c_int,
+            ctypes.POINTER(hsize),
+            ctypes.POINTER(hsize),
         )
         H5Sclose = fn("H5Sclose", herr, hid)
         H5Tcopy = fn("H5Tcopy", hid, hid)
         H5Tclose = fn("H5Tclose", herr, hid)
-        H5Tset_precision = fn("H5Tset_precision", herr, hid, C.c_size_t)
-        H5Tset_offset = fn("H5Tset_offset", herr, hid, C.c_size_t)
-        H5Tget_native_type = fn("H5Tget_native_type", hid, hid, C.c_int)
+        H5Tset_precision = fn("H5Tset_precision", herr, hid, ctypes.c_size_t)
+        H5Tset_offset = fn("H5Tset_offset", herr, hid, ctypes.c_size_t)
+        H5Tget_native_type = fn("H5Tget_native_type", hid, hid, ctypes.c_int)
         H5Tarray_create = fn(
-            "H5Tarray_create2", hid, hid, C.c_uint, C.POINTER(hsize)
+            "H5Tarray_create2", hid, hid, ctypes.c_uint, ctypes.POINTER(hsize)
         )
-        H5Acreate2 = fn("H5Acreate2", hid, hid, C.c_char_p, hid, hid, hid, hid)
-        H5Awrite = fn("H5Awrite", herr, hid, hid, C.c_void_p)
+        H5Acreate2 = fn(
+            "H5Acreate2", hid, hid, ctypes.c_char_p, hid, hid, hid, hid
+        )
+        H5Awrite = fn("H5Awrite", herr, hid, hid, ctypes.c_void_p)
         H5Aclose = fn("H5Aclose", herr, hid)
 
         H5open()
@@ -136,7 +138,7 @@ def main() -> None:
                 )
                 value_buffer = (ctype * len(values))(*values)
                 checked(
-                    H5Awrite(attr_id, native_id, C.byref(value_buffer)),
+                    H5Awrite(attr_id, native_id, ctypes.byref(value_buffer)),
                     f"write {name}",
                 )
                 attribute_count += 1
@@ -177,42 +179,42 @@ def main() -> None:
                 "signed_i16",
                 "H5T_STD_I16LE_g",
                 "H5T_STD_I16BE_g",
-                C.c_int16,
+                ctypes.c_int16,
                 -0x1234,
             ),
             (
                 "signed_i32",
                 "H5T_STD_I32LE_g",
                 "H5T_STD_I32BE_g",
-                C.c_int32,
+                ctypes.c_int32,
                 -0x12345678,
             ),
             (
                 "signed_i64",
                 "H5T_STD_I64LE_g",
                 "H5T_STD_I64BE_g",
-                C.c_int64,
+                ctypes.c_int64,
                 -0x123456789ABCDEF,
             ),
             (
                 "unsigned_u16",
                 "H5T_STD_U16LE_g",
                 "H5T_STD_U16BE_g",
-                C.c_uint16,
+                ctypes.c_uint16,
                 0xCDEF,
             ),
             (
                 "unsigned_u32",
                 "H5T_STD_U32LE_g",
                 "H5T_STD_U32BE_g",
-                C.c_uint32,
+                ctypes.c_uint32,
                 0x89ABCDEF,
             ),
             (
                 "unsigned_u64",
                 "H5T_STD_U64LE_g",
                 "H5T_STD_U64BE_g",
-                C.c_uint64,
+                ctypes.c_uint64,
                 0xF23456789ABCDEF0,
             ),
         )
@@ -225,56 +227,56 @@ def main() -> None:
                 "float32",
                 "H5T_IEEE_F32LE_g",
                 "H5T_IEEE_F32BE_g",
-                C.c_float,
+                ctypes.c_float,
                 1234.5,
             ),
             (
                 "float64",
                 "H5T_IEEE_F64LE_g",
                 "H5T_IEEE_F64BE_g",
-                C.c_double,
+                ctypes.c_double,
                 -98765.25,
             ),
             (
                 "float32_negzero",
                 "H5T_IEEE_F32LE_g",
                 "H5T_IEEE_F32BE_g",
-                C.c_float,
+                ctypes.c_float,
                 -0.0,
             ),
             (
                 "float64_negzero",
                 "H5T_IEEE_F64LE_g",
                 "H5T_IEEE_F64BE_g",
-                C.c_double,
+                ctypes.c_double,
                 -0.0,
             ),
             (
                 "float32_inf",
                 "H5T_IEEE_F32LE_g",
                 "H5T_IEEE_F32BE_g",
-                C.c_float,
+                ctypes.c_float,
                 float("inf"),
             ),
             (
                 "float64_inf",
                 "H5T_IEEE_F64LE_g",
                 "H5T_IEEE_F64BE_g",
-                C.c_double,
+                ctypes.c_double,
                 float("inf"),
             ),
             (
                 "float32_nan",
                 "H5T_IEEE_F32LE_g",
                 "H5T_IEEE_F32BE_g",
-                C.c_float,
+                ctypes.c_float,
                 float("nan"),
             ),
             (
                 "float64_nan",
                 "H5T_IEEE_F64LE_g",
                 "H5T_IEEE_F64BE_g",
-                C.c_double,
+                ctypes.c_double,
                 float("nan"),
             ),
         )
@@ -286,25 +288,25 @@ def main() -> None:
             (
                 "signed_i32_be_array",
                 "H5T_STD_I32BE_g",
-                C.c_int32,
+                ctypes.c_int32,
                 (-0x12345678, 0, 0x12345678),
             ),
             (
                 "unsigned_u64_be_array",
                 "H5T_STD_U64BE_g",
-                C.c_uint64,
+                ctypes.c_uint64,
                 (0xF23456789ABCDEF0, 0x0123456789ABCDEF),
             ),
             (
                 "float32_be_special_array",
                 "H5T_IEEE_F32BE_g",
-                C.c_float,
+                ctypes.c_float,
                 (-0.0, float("inf"), float("nan")),
             ),
             (
                 "float64_le_special_array",
                 "H5T_IEEE_F64LE_g",
-                C.c_double,
+                ctypes.c_double,
                 (-0.0, float("inf"), float("nan")),
             ),
         )
@@ -327,14 +329,14 @@ def main() -> None:
         add_narrow_integer(
             "narrow_i64",
             "H5T_STD_I64LE_g",
-            C.c_int16,
+            ctypes.c_int16,
             -0x345,
             (-0x345, 0, 0x456),
         )
         add_narrow_integer(
             "narrow_u64",
             "H5T_STD_U64LE_g",
-            C.c_uint16,
+            ctypes.c_uint16,
             0xABC,
             (0xABC, 0x123, 0x456),
         )

@@ -85,7 +85,7 @@ jobs:
       matrix:
         os: [
           "ubuntu-latest",
-          "ubuntu-24.06-arm",
+          "ubuntu-24.04-arm",
           "macos-latest",
           "windows-latest",
           "windows-11-arm",
@@ -102,7 +102,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         name: Install Python
         with:
-          python-version: '3.14'
+          python-version: '3.15'
 
       - name: Bootstrap vcpkg
         if: runner.os == 'Windows'

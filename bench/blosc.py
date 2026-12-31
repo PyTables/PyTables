@@ -158,7 +158,7 @@ if __name__ == "__main__":
     for clevel in range(10):
         t0 = clock()
         ts = []
-        for i in range(niter):
+        for _i in range(niter):
             size = process_file(kind, prec, clevel, synth)
             ts.append(clock() - t0)
             t0 = clock()

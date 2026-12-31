@@ -2,7 +2,7 @@
 
 import os
 import sys
-import datetime
+import datetime as dt
 import tempfile
 import warnings
 
@@ -1948,7 +1948,7 @@ class PicklePy2UnpicklePy3TestCase(
         # datetime will be unpickled with encoding='bytes'
         self.assertIsInstance(
             self.h5file.get_node_attr("/", "py2_pickled_datetime"),
-            datetime.datetime,
+            dt.datetime,
         )
         # dict will be unpickled with encoding='latin1'
         d = self.h5file.get_node_attr("/", "py2_pickled_dict")
@@ -2159,36 +2159,34 @@ class MalformedHDF5RoorAttribute(common.PyTablesTestCase):
 
 
 def suite():
-    theSuite = common.unittest.TestSuite()
-    niter = 1
+    the_suite = common.unittest.TestSuite()
 
-    for i in range(niter):
-        theSuite.addTest(common.make_suite(NotCloseCreate))
-        theSuite.addTest(common.make_suite(CloseCreate))
-        theSuite.addTest(common.make_suite(NoCacheNotCloseCreate))
-        theSuite.addTest(common.make_suite(NoCacheCloseCreate))
-        theSuite.addTest(common.make_suite(DictCacheNotCloseCreate))
-        theSuite.addTest(common.make_suite(DictCacheCloseCreate))
-        theSuite.addTest(common.make_suite(NotCloseTypesTestCase))
-        theSuite.addTest(common.make_suite(CloseTypesTestCase))
-        theSuite.addTest(common.make_suite(CloseNotAlignedPaddedTypesTestCase))
-        theSuite.addTest(common.make_suite(NoCloseAlignedTypesTestCase))
-        theSuite.addTest(common.make_suite(CloseAlignedTypesTestCase))
-        theSuite.addTest(common.make_suite(CloseAlignedPaddedTypesTestCase))
-        theSuite.addTest(common.make_suite(NoPaddingReopenTestCase))
-        theSuite.addTest(common.make_suite(NoSysAttrsNotClose))
-        theSuite.addTest(common.make_suite(NoSysAttrsClose))
-        theSuite.addTest(common.make_suite(CompatibilityTestCase))
-        theSuite.addTest(common.make_suite(PicklePy2UnpicklePy3TestCase))
-        theSuite.addTest(common.make_suite(SegFaultPythonTestCase))
-        theSuite.addTest(common.make_suite(EmbeddedNullsTestCase))
-        theSuite.addTest(common.make_suite(VlenStrAttrTestCase))
-        theSuite.addTest(common.make_suite(UnsupportedAttrTypeTestCase))
-        theSuite.addTest(common.make_suite(SpecificAttrsTestCase))
-        theSuite.addTest(common.make_suite(ReservedAttrNameTestCase))
-        theSuite.addTest(common.make_suite(MalformedHDF5RoorAttribute))
+    the_suite.addTest(common.make_suite(NotCloseCreate))
+    the_suite.addTest(common.make_suite(CloseCreate))
+    the_suite.addTest(common.make_suite(NoCacheNotCloseCreate))
+    the_suite.addTest(common.make_suite(NoCacheCloseCreate))
+    the_suite.addTest(common.make_suite(DictCacheNotCloseCreate))
+    the_suite.addTest(common.make_suite(DictCacheCloseCreate))
+    the_suite.addTest(common.make_suite(NotCloseTypesTestCase))
+    the_suite.addTest(common.make_suite(CloseTypesTestCase))
+    the_suite.addTest(common.make_suite(CloseNotAlignedPaddedTypesTestCase))
+    the_suite.addTest(common.make_suite(NoCloseAlignedTypesTestCase))
+    the_suite.addTest(common.make_suite(CloseAlignedTypesTestCase))
+    the_suite.addTest(common.make_suite(CloseAlignedPaddedTypesTestCase))
+    the_suite.addTest(common.make_suite(NoPaddingReopenTestCase))
+    the_suite.addTest(common.make_suite(NoSysAttrsNotClose))
+    the_suite.addTest(common.make_suite(NoSysAttrsClose))
+    the_suite.addTest(common.make_suite(CompatibilityTestCase))
+    the_suite.addTest(common.make_suite(PicklePy2UnpicklePy3TestCase))
+    the_suite.addTest(common.make_suite(SegFaultPythonTestCase))
+    the_suite.addTest(common.make_suite(EmbeddedNullsTestCase))
+    the_suite.addTest(common.make_suite(VlenStrAttrTestCase))
+    the_suite.addTest(common.make_suite(UnsupportedAttrTypeTestCase))
+    the_suite.addTest(common.make_suite(SpecificAttrsTestCase))
+    the_suite.addTest(common.make_suite(ReservedAttrNameTestCase))
+    the_suite.addTest(common.make_suite(MalformedHDF5RoorAttribute))
 
-    return theSuite
+    return the_suite
 
 
 if __name__ == "__main__":

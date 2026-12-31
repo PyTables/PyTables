@@ -206,7 +206,8 @@ class HardLinkTraversalTestCase(common.TempFileMixin, common.PyTablesTestCase):
                 )
 
     def test_ptdump(self):
-        # Keep the inherited cwd and environment, including relative PYTHONPATH.
+        # Keep the inherited cwd and environment, including relative
+        # PYTHONPATH.
         # A local fixture also gives the CLI a relative file name on Windows.
         with tempfile.TemporaryDirectory(dir=".") as dirname:
             filename = Path(os.path.relpath(dirname)) / "cycle.h5"
@@ -902,17 +903,14 @@ class ExternalLinkTestCase(common.TempFileMixin, common.PyTablesTestCase):
 def suite():
     """Return a test suite consisting of all the test cases in the module."""
 
-    theSuite = common.unittest.TestSuite()
-    niter = 1
-    # common.heavy = 1  # uncomment this only for testing purposes
+    the_suite = common.unittest.TestSuite()
 
-    for i in range(niter):
-        theSuite.addTest(common.make_suite(HardLinkTestCase))
-        theSuite.addTest(common.make_suite(HardLinkTraversalTestCase))
-        theSuite.addTest(common.make_suite(SoftLinkTestCase))
-        theSuite.addTest(common.make_suite(ExternalLinkTestCase))
+    the_suite.addTest(common.make_suite(HardLinkTestCase))
+    the_suite.addTest(common.make_suite(HardLinkTraversalTestCase))
+    the_suite.addTest(common.make_suite(SoftLinkTestCase))
+    the_suite.addTest(common.make_suite(ExternalLinkTestCase))
 
-    return theSuite
+    return the_suite
 
 
 if __name__ == "__main__":

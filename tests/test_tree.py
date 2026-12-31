@@ -1070,7 +1070,10 @@ class HiddenTreeTestCase(common.TempFileMixin, common.PyTablesTestCase):
             self.assertEqual(
                 len(walkPaths),
                 len(objects),
-                f"length of ``{dict_name}`` differs from that of ``walk_nodes()``",
+                (
+                    f"length of ``{dict_name}`` differs from "
+                    "that of ``walk_nodes()``"
+                ),
             )
 
         warnings.filterwarnings("ignore", category=DeprecationWarning)
@@ -1247,18 +1250,15 @@ class CreateParentsTestCase(common.TempFileMixin, common.PyTablesTestCase):
 
 
 def suite():
-    theSuite = common.unittest.TestSuite()
-    # This counter is useful when detecting memory leaks
-    niter = 1
+    the_suite = common.unittest.TestSuite()
 
-    for i in range(niter):
-        theSuite.addTest(common.make_suite(TreeTestCase))
-        theSuite.addTest(common.make_suite(DeepTreeTestCase))
-        theSuite.addTest(common.make_suite(WideTreeTestCase))
-        theSuite.addTest(common.make_suite(HiddenTreeTestCase))
-        theSuite.addTest(common.make_suite(CreateParentsTestCase))
+    the_suite.addTest(common.make_suite(TreeTestCase))
+    the_suite.addTest(common.make_suite(DeepTreeTestCase))
+    the_suite.addTest(common.make_suite(WideTreeTestCase))
+    the_suite.addTest(common.make_suite(HiddenTreeTestCase))
+    the_suite.addTest(common.make_suite(CreateParentsTestCase))
 
-    return theSuite
+    return the_suite
 
 
 if __name__ == "__main__":
