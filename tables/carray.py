@@ -6,7 +6,6 @@ import sys
 from typing import TYPE_CHECKING
 from collections.abc import Sequence
 
-import numpy as np
 import numpy.typing as npt
 
 from .atom import Atom
@@ -314,6 +313,4 @@ class CArray(Array):
                 obj[start3:stop3] = self.__getitem__(tuple(slices))
         finally:
             self._v_convert = convert
-        nbytes = np.prod(self.shape, dtype=SizeType) * self.atom.size
-
-        return (obj, nbytes)
+        return (obj, obj.size_in_memory)

@@ -951,9 +951,7 @@ class Array(hdf5extension.Array, Leaf):
         object_ = Array(
             group, name, arr, title=title, _log=_log, _atom=self.atom
         )
-        nbytes = np.prod(self.shape, dtype=SizeType) * self.atom.size
-
-        return (object_, nbytes)
+        return (object_, object_.size_in_memory)
 
     def __repr__(self) -> str:
         """Provide more metainfo in addition to standard __str__."""
