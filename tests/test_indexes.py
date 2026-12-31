@@ -3239,12 +3239,16 @@ class Float16IndexTestCase(common.TempFileMixin, common.PyTablesTestCase):
 
 class UInt64IndexTestCase(common.TempFileMixin, common.PyTablesTestCase):
     def test_create_index_kinds(self):
-        table = self.h5file.create_table("/", "table", {"value": tb.UInt64Col()})
+        table = self.h5file.create_table(
+            "/", "table", {"value": tb.UInt64Col()}
+        )
         values = np.array([2**64 - 1, 0, 2**63], dtype=np.uint64)
         table.append(values.view([("value", np.uint64)]))
         for kind in ("ultralight", "light", "medium", "full"):
             with self.subTest(kind=kind):
-                table.cols.value.create_index(kind=kind, _blocksizes=SMALL_BLOCKSIZES)
+                table.cols.value.create_index(
+                    kind=kind, _blocksizes=SMALL_BLOCKSIZES
+                )
                 self.assertEqual(table.cols.value.index.nelements, len(values))
                 table.cols.value.remove_index()
 
@@ -3253,7 +3257,9 @@ class UInt64IndexTestCase(common.TempFileMixin, common.PyTablesTestCase):
             [2**64 - 1, 0, 2**63 + 1, 2**63 - 1, 2**63, 1] * 40,
             dtype=np.uint64,
         )
-        table = self.h5file.create_table("/", "table", {"value": tb.UInt64Col()})
+        table = self.h5file.create_table(
+            "/", "table", {"value": tb.UInt64Col()}
+        )
         table.append(values.view([("value", np.uint64)]))
         table.cols.value.create_csindex(_blocksizes=SMALL_BLOCKSIZES)
 
