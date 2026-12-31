@@ -684,17 +684,14 @@ class Leaf(Node):
         # the constructor, then set it to the same value of data.
         if self.byteorder is None:
             self.byteorder = dbyteorder
-        # Do an additional in-place byteswap of data if the in-memory
+        # Do an additional byteswap of data if the in-memory
         # byteorder doesn't match that of the on-disk.  This is the only
         # place that we have to do the conversion manually. In all the
         # other cases, it will be HDF5 the responsible for doing the
         # byteswap properly.
         if dbyteorder in ["little", "big"]:
             if dbyteorder != self.byteorder:
-                # if data is not writeable, do a copy first
-                if not data.flags.writeable:
-                    data = data.copy()
-                data.byteswap(True)
+                data = data.byteswap()
         else:
             # Fix the byteorder again, no matter which byteorder have
             # specified the user in the constructor.

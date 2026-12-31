@@ -689,6 +689,7 @@ class UnalignedAndComplexTestCase(
 
         # Create the array under root and name 'somearray'
         a = test_array
+        expected = a.copy()
         if self.endiancheck:
             byteorder = {"little": "big", "big": "little"}[sys.byteorder]
         else:
@@ -705,11 +706,8 @@ class UnalignedAndComplexTestCase(
         # Read the saved array
         b = self.root.somearray.read()
 
-        # Get an array to be compared in the correct byteorder
-        c = a.view(a.dtype.newbyteorder(byteorder))
-
         # Compare them. They should be equal.
-        if not common.allequal(c, b) and common.verbose:
+        if not common.allequal(expected, b) and common.verbose:
             print("Write and read arrays differ!")
             print("Array written:", a)
             print("Array written shape:", a.shape)
@@ -731,7 +729,7 @@ class UnalignedAndComplexTestCase(
             )
             self.assertEqual(self.root.somearray.byteorder, byteorder)
 
-        self.assertTrue(common.allequal(c, b))
+        self.assertTrue(common.allequal(expected, b))
 
     def test01_signedShort_unaligned(self):
         """Checking an unaligned signed short integer array"""
