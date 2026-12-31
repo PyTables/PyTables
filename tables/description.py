@@ -963,13 +963,6 @@ def descr_from_dtype(
         dtype, offset = dtype_.fields[name][:2]
         kind = dtype.base.kind
         byteorder = dtype.base.byteorder
-        if byteorder in "><=":
-            if fbyteorder not in ["|", byteorder]:
-                raise NotImplementedError(
-                    "structured arrays with mixed byteorders "
-                    "are not supported yet, sorry"
-                )
-            fbyteorder = byteorder
         # Non-nested column
         if kind in "biufSUc":
             col = Col.from_dtype(dtype, pos=offset, _offset=offset)
@@ -980,7 +973,7 @@ def descr_from_dtype(
                     "nested descriptions will be converted to scalar",
                     stacklevel=2,
                 )
-            col, _ = descr_from_dtype(dtype.base, ptparams=ptparams)
+            col, byteorder = descr_from_dtype(dtype.base, ptparams=ptparams)
             col._v_pos = offset
             col._v_offset = offset
         else:
@@ -988,6 +981,13 @@ def descr_from_dtype(
                 "structured arrays with columns with type description "
                 f"``{dtype}`` are not supported yet, sorry"
             )
+        if byteorder in "><=":
+            if fbyteorder not in ["|", byteorder]:
+                raise NotImplementedError(
+                    "structured arrays with mixed byteorders "
+                    "are not supported yet, sorry"
+                )
+            fbyteorder = byteorder
         fields[name] = col
 
     return Description(fields, ptparams=ptparams), fbyteorder
