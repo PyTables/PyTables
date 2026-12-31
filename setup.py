@@ -1087,12 +1087,15 @@ if __name__ == "__main__":
 
     if platform.python_implementation() == "CPython":
         if is_freethreaded():
-            if sys.version_info >= (3, 15):
-                abi3_macros.append(("Py_LIMITED_API", "0x30F0000"))  # 3.15
-                abi3_macros.append(("Py_TARGET_API3T", "0x30F0000"))  # 3.15
-                abi3_cflags = f"-D{'='.join(abi3_macros[-1])}"
-                abi3_ext_kwargs["py_limited_api"] = True
-                options["bdist_wheel"]["py_limited_api"] = "cp315"
+            # This branch is temporarily disabled because Cython 3.3.x
+            # still does not fully support "abi3t".
+            # if sys.version_info >= (3, 15):
+            #     abi3_macros.append(("Py_LIMITED_API", "0x30F0000"))  # 3.15
+            #     abi3_macros.append(("Py_TARGET_API3T", "0x30F0000"))  # 3.15
+            #     abi3_cflags = f"-D{'='.join(abi3_macros[-1])}"
+            #     abi3_ext_kwargs["py_limited_api"] = True
+            #     options["bdist_wheel"]["py_limited_api"] = "cp315"
+            pass
             # No limited API build for Pyhhon v3.13 and v3.14
         else:  # not is_freethreaded():
             abi3_macros.append(("Py_LIMITED_API", PY_LIMITED_API_HEX))
