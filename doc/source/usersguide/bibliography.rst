@@ -82,17 +82,19 @@ Bibliography
 .. _BLOSC:
 
 :ref:`[BLOSC] <BLOSC>`
-    The Blosc Development Team. Blosc. A blocking, shuffling and loss-less compression
-    library.  A compressor designed to transmit data from memory to CPU
-    (and back) faster than a plain memcpy().
+    The Blosc Development Team. Blosc. A blocking, shuffling and loss-less
+    compression library.
+    A compressor designed to transmit data from memory to CPU (and back)
+    faster than a plain memcpy().
     `<http://www.blosc.org/>`_.
 
 .. _BLOSC2:
 
 :ref:`[BLOSC2] <BLOSC2>`
-    The Blosc Development Team. Blosc2. A fast, compressed, persistent binary data store library.
-    Introduces a new way to interact with HDF5 files, bypassing the HDF5 I/O pipeline for
-    accelerated operation.
+    The Blosc Development Team. Blosc2. A fast, compressed, persistent binary
+    data store library.
+    Introduces a new way to interact with HDF5 files, bypassing the HDF5 I/O
+    pipeline for accelerated operation.
     `<http://www.blosc.org/>`_.
 
 .. _GNUWIN32:

@@ -68,7 +68,7 @@ table = fileh.root.events.table
 print("Particles in event 34:", end=" ")
 nrows = 0
 t1 = clock()
-for row in table.where("event_id == 34"):
+for _row in table.where("event_id == 34"):
     nrows += 1
 print(nrows)
 print(f"Done --- Time: {clock() - t1:.3f} sec")

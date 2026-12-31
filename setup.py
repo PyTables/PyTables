@@ -21,7 +21,6 @@ from pathlib import Path
 from setuptools import Extension, setup
 from packaging.version import Version
 from setuptools.command.build_ext import build_ext
-from setuptools.command.bdist_wheel import bdist_wheel
 
 # The name for the pkg-config utility
 PKG_CONFIG = "pkg-config"
@@ -251,17 +250,6 @@ class BuildExtensions(build_ext):
                 ext.include_dirs.append(numpy_incl)
 
         build_ext.run(self)
-
-
-# https://github.com/joerick/python-abi3-package-sample/blob/main/setup.py
-class bdist_wheel_abi3(bdist_wheel):  # noqa: D101
-    def get_tag(self):  # noqa: D102
-        python, abi, plat = super().get_tag()
-
-        if python.startswith("cp"):
-            return "cp311", "abi3", plat
-
-        return python, abi, plat
 
 
 class DefaultDirs(NamedTuple):
@@ -812,7 +800,7 @@ if __name__ == "__main__":
 
     def_macros = [
         ("NDEBUG", 1),
-        ("NPY_TARGET_VERSION", "NPY_1_20_API_VERSION"),
+        # ("NPY_TARGET_VERSION", "NPY_1_20_API_VERSION"),
     ]
 
     # Define macros for Windows platform
@@ -862,7 +850,7 @@ if __name__ == "__main__":
     # CFLAGS.append("-DH5_NO_DEPRECATED_SYMBOLS")
 
     # Do not use numpy deprecated API
-    CFLAGS.append("-DNPY_NO_DEPRECATED_API=NPY_1_7_API_VERSION")
+    CFLAGS.append("-DNPY_NO_DEPRECATED_API=NPY_2_0_API_VERSION")
 
     # Try to locate the compulsory and optional libraries.
     lzo2_enabled = False
@@ -1021,11 +1009,12 @@ if __name__ == "__main__":
                     dll_dir = f"{CONDA_PREFIX}\\Library\\bin"
                     # Copy dlls when producing the wheels in CI
                     if "bdist_wheel" in sys.argv and os.path.exists(dll_dir):
-                        # If building a wheel and Conda in use, these could be the
-                        # same path. Indicative that the ``rundir`` check is probably
-                        # not sufficient above, but easy enough to guard against
-                        # trying to copy a file to its current location
-                        # (thereby avoiding a "are the same file" shutil error).
+                        # If building a wheel and Conda in use, these could be
+                        # the same path. Indicative that the ``rundir`` check
+                        # is probably not sufficient above, but easy enough to
+                        # guard against trying to copy a file to its current
+                        # location (thereby avoiding a "are the same file"
+                        # shutil error).
                         if Path(dll_dir) != libdir.parent / "bin":
                             shutil.copy(
                                 libdir.parent / "bin" / "libblosc2.dll",
@@ -1073,7 +1062,7 @@ if __name__ == "__main__":
 
     lzo_package = lzo2_package if lzo2_enabled else lzo1_package
 
-    # ------------------------------------------------------------------------------
+    # -------------------------------------------------------------------------
 
     cython_extnames = [
         "utilsextension",
@@ -1091,11 +1080,19 @@ if __name__ == "__main__":
     abi3_macros = []
     abi3_ext_kwargs = {}
     abi3_cflags = ""
-    if platform.python_implementation() == "CPython" and not is_freethreaded():
-        abi3_macros.append(("Py_LIMITED_API", "0x030B0000"))  # 3.11
-        abi3_cflags = f"-D{'='.join(abi3_macros[-1])}"
-        abi3_ext_kwargs["py_limited_api"] = True
-        cmdclass["bdist_wheel"] = bdist_wheel_abi3
+    if platform.python_implementation() == "CPython":
+        if is_freethreaded():
+            if sys.version_info >= (3, 15):
+                abi3_macros.append(("Py_LIMITED_API3T", "0x30F0000"))  # 3.15
+                abi3_cflags = f"-D{'='.join(abi3_macros[-1])}"
+                abi3_ext_kwargs["py_limited_api"] = True
+            # No limited API build for Pyhhon v3.13 and v3.14
+        else:  # not is_freethreaded():
+            abi3_macros.append(("Py_LIMITED_API", "0x30C0000"))  # 3.12
+            abi3_cflags = f"-D{'='.join(abi3_macros[-1])}"
+            abi3_ext_kwargs["py_limited_api"] = True
+        print("* ABI3 macros:", abi3_macros)
+        print("* AMI3 extension args:", abi3_ext_kwargs)
 
     def get_cython_extfiles(extnames):
         extdir = Path("tables")
@@ -1112,9 +1109,9 @@ if __name__ == "__main__":
                 # a hard requisite
                 from Cython.Build import cythonize
 
-                # it would be nice to have an option or something to pass here, but
-                # there doesn't seem to be one according to the docs, so temporarily set
-                # the env var instead
+                # it would be nice to have an option or something to pass here,
+                # but there doesn't seem to be one according to the docs,
+                # so temporarily set the env var instead
                 orig_cflags = os.getenv("CFLAGS", None)
                 cflags = (
                     f"{orig_cflags} {abi3_cflags}"

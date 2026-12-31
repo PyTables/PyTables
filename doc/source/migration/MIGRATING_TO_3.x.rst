@@ -63,11 +63,12 @@ PyTables 3.x.
 To ease migration, PyTables ships with a new ``pt2to3`` command line tool.
 This tool will run over a file and replace any instances of the old variable
 names with the 3.x version of the name.  This tool covers the overwhelming
-majority of cases was used to transition the PyTables code base itself!  However,
-it may also accidentally also pick up variable names in 3rd party codes that
-have *exactly* the same name as a PyTables' variable.  This is because ``pt2to3``
-was implemented using regular expressions rather than a fancier AST-based
-method. By using regexes, ``pt2to3`` works on Python and Cython code.
+majority of cases was used to transition the PyTables code base itself!
+However, it may also accidentally also pick up variable names in 3rd party
+codes that have *exactly* the same name as a PyTables' variable.
+This is because ``pt2to3`` was implemented using regular expressions rather
+than a fancier AST-based method. By using regexes, ``pt2to3`` works on
+Python and Cython code.
 
 
 ``pt2to3`` **help:**
@@ -76,8 +77,10 @@ method. By using regexes, ``pt2to3`` works on Python and Cython code.
 
     usage: pt2to3 [-h] [-r] [-p] [-o OUTPUT] [-i] filename
 
-    PyTables 2.x -> 3.x API transition tool This tool displays to standard out, so
-    it is common to pipe this to another file: $ pt2to3 oldfile.py > newfile.py
+    PyTables 2.x -> 3.x API transition tool This tool displays to standard out,
+    so it is common to pipe this to another file:
+
+        $ pt2to3 oldfile.py > newfile.py
 
     positional arguments:
       filename              path to input file.
@@ -111,11 +114,11 @@ and all sub-directories:
     Users of Python 2.6 should install :mod:`argparse` separately
     (e.g. via :program:`pip`).
 
-The old APIs and variable names will continue to be supported for the short term,
-where possible.  (The major backwards incompatible changes come from the renaming
-of some function and method arguments and keyword arguments.)  Using the 2.x APIs
-in the 3.x series, however, will issue warnings.  The following is the release
-plan for the warning types:
+The old APIs and variable names will continue to be supported for the short
+term, where possible.  (The major backwards incompatible changes come from
+the renaming of some function and method arguments and keyword arguments.)
+Using the 2.x APIs in the 3.x series, however, will issue warnings.
+The following is the release plan for the warning types:
 
 * 3.0 - PendingDeprecationWarning
 * 3.1 - DeprecationWarning
@@ -130,15 +133,17 @@ Consistent ``create_xxx()`` Signatures
 ***************************************
 
 Also by popular demand, it is now possible to create all data sets (``Array``,
-``CArray``, ``EArray``, ``VLArray``, and ``Table``) from existing Python objects.
-Constructors for these classes now accept either of the following keyword arguments:
+``CArray``, ``EArray``, ``VLArray``, and ``Table``) from existing Python
+objects.
+Constructors for these classes now accept either of the following keyword
+arguments:
 
 * an ``obj`` to initialize with data
 * or both ``atom`` and ``shape`` to initialize an empty structure, if possible.
 
 These keyword arguments are also now part of the function signature for the
-corresponding ``create_xxx()`` methods on the ``File`` class.  These would be called
-as follows::
+corresponding ``create_xxx()`` methods on the ``File`` class.
+These would be called as follows::
 
     # All create methods will support the following
     create_xxx(where, name, obj=obj)
@@ -146,9 +151,9 @@ as follows::
     # All non-variable length arrays support the following:
     create_xxx(where, name, atom=atom, shape=shape)
 
-Using ``obj`` or ``atom`` and ``shape`` are mutually exclusive. Previously only
-``Array`` could be created with an existing Python object using the ``object``
-keyword argument.
+Using ``obj`` or ``atom`` and ``shape`` are mutually exclusive. Previously
+only ``Array`` could be created with an existing Python object using the
+``object`` keyword argument.
 
 
 .. _api-name-changes:
@@ -575,7 +580,5 @@ willQueryUseIndexing             will_query_use_indexing
 
 
 .. _by popular demand: https://sourceforge.net/mailarchive/message.php?msg_id=29584752
-
 .. _PEP 8: http://www.python.org/dev/peps/pep-0008/
-
 .. _netcdf4-python: http://code.google.com/p/netcdf4-python/

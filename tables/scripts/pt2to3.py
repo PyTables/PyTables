@@ -268,10 +268,10 @@ old2newnames = dict(  # noqa: C406
         ("openNode", "open_node"),
         ("_lineChunkSize", "_line_chunksize"),  # attr (private)
         ("_lineSeparator", "_line_separator"),  # attr (private)
-        # ('getLineSeparator', 'get_line_separator'),        # dropped
-        # ('setLineSeparator', 'set_line_separator'),        # dropped
-        # ('delLineSeparator', 'del_line_separator'),        # dropped
-        # ('lineSeparator', 'line_separator'),                # property -- dropped
+        # ('getLineSeparator', 'get_line_separator'),   # dropped
+        # ('setLineSeparator', 'set_line_separator'),   # dropped
+        # ('delLineSeparator', 'del_line_separator'),   # dropped
+        # ('lineSeparator', 'line_separator'),          # property -- dropped
         ("_notReadableError", "_not_readable_error"),
         ("_appendZeros", "_append_zeros"),
         ("getAttrs", "_get_attrs"),
@@ -454,9 +454,9 @@ old2newnames = dict(  # noqa: C406
         # from unimlemented.py
         ("_openUnImplemented", "_open_unimplemented"),
         # from vlarray.py
-        # ('parentNode', 'parentnode'),                       # kwarg
-        # ('expectedsizeinMB', 'expected_mb'),                # --> expectedrows
-        # ('_v_expectedsizeinMB', '_v_expected_mb'),          # --> expectedrows
+        # ('parentNode', 'parentnode'),                 # kwarg
+        # ('expectedsizeinMB', 'expected_mb'),          # --> expectedrows
+        # ('_v_expectedsizeinMB', '_v_expected_mb'),    # --> expectedrows
     ]
 )
 

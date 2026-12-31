@@ -148,14 +148,12 @@ class Indexes21TestCase(IndexesTestCase):
 
 
 def suite():
-    theSuite = common.unittest.TestSuite()
-    niter = 1
+    the_suite = common.unittest.TestSuite()
 
-    for n in range(niter):
-        theSuite.addTest(common.make_suite(Indexes20TestCase))
-        theSuite.addTest(common.make_suite(Indexes21TestCase))
+    the_suite.addTest(common.make_suite(Indexes20TestCase))
+    the_suite.addTest(common.make_suite(Indexes21TestCase))
 
-    return theSuite
+    return the_suite
 
 
 if __name__ == "__main__":

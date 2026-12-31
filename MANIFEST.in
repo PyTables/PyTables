@@ -23,7 +23,6 @@ recursive-include doc/sphinxext *
 recursive-exclude doc/build *
 
 recursive-include LICENSES *
-recursive-include utils *
 recursive-include examples *.py *.sh
 recursive-include bench *.sh *.py *.txt *.h5 *.gnuplot
 recursive-include contrib README *.py

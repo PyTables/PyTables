@@ -1,5 +1,5 @@
 import sys
-import datetime
+import datetime as dt
 
 import s3fs
 import numpy as np
@@ -43,8 +43,10 @@ def open_zarr(year, month, datestart, dateend, path):
 # Choose the datasets for table
 datasets = [
     "precipitation_amount_1hour_Accumulation",
-    "integral_wrt_time_of_surface_direct_downwelling_shortwave_flux_"
-    + "in_air_1hour_Accumulation",
+    (
+        "integral_wrt_time_of_surface_direct_downwelling_shortwave_flux_"
+        "in_air_1hour_Accumulation"
+    ),
     "air_pressure_at_mean_sea_level",
     "snow_density",
     "eastward_wind_at_10_metres",
@@ -68,10 +70,10 @@ table_blosc = f.create_table(
 )
 
 # Create the structured NumPy buffer
-dt = [(dim, np.int32) for dim in ("lat", "lon", "time")]
-dt += [(urlpath[:5], np.float32) for urlpath in datasets]
-dt = np.dtype(dt)
-day_block = np.empty(nrows, dtype=dt)
+dtype_spec = [(dim, np.int32) for dim in ("lat", "lon", "time")]
+dtype_spec += [(urlpath[:5], np.float32) for urlpath in datasets]
+dtype = np.dtype(dtype_spec)
+day_block = np.empty(nrows, dtype=dtype)
 day_block["time"] = np.repeat(np.arange(dim1), dim2 * dim3)
 day_block["lat"] = np.tile(np.repeat(np.arange(dim2), dim3), dim1)
 day_block["lon"] = np.tile(np.arange(dim3), dim1 * dim2)
@@ -84,8 +86,8 @@ if "-v" in sys.argv:
 if len(sys.argv) != 3:
     raise RuntimeError("You must pass 2 arguments: start date and stop date")
 try:
-    date_start = datetime.date.fromisoformat(sys.argv[1])
-    date_stop = datetime.date.fromisoformat(sys.argv[2])
+    date_start = dt.date.fromisoformat(sys.argv[1])
+    date_stop = dt.date.fromisoformat(sys.argv[2])
 except ValueError as exc:
     raise ValueError("Dates must be in ISO format (e.g. YYYY-MM-DD)") from exc
 if date_stop < date_start:
@@ -93,7 +95,7 @@ if date_stop < date_start:
 
 # Fetch and append
 date_i = date_start
-a_day = datetime.timedelta(days=1)
+a_day = dt.timedelta(days=1)
 while date_i < date_stop:
     for dset_name in datasets:
         if verbose:

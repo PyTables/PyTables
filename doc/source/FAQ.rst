@@ -151,7 +151,7 @@ one single process (or thread) and communicate the results via sockets,
 :class:`Queue.Queue` objects (in case of using threads), or whatever, with the
 client process/thread.
 
-The `examples` directory contains two scripts demonstrating methods of
+The ``examples`` directory contains two scripts demonstrating methods of
 accessing a PyTables file from multiple processes.
 
 The first, *multiprocess_access_queues.py*, uses a
@@ -309,8 +309,8 @@ for enabling complex queries <searchOptim>`, an efficient computational
 kernel, advanced indexing capabilities or an undo/redo feature, to name
 just a few.  This additional layer also allows PyTables to be relatively
 independent of its underlying libraries (and their possible limitations).  For
-example, PyTables can support HDF5_ data types like `enumerated` or `time` that
-are available in the HDF5_ library but not in the NumPy_ package; or even
+example, PyTables can support HDF5_ data types like ``enumerated`` or ``time``
+that are available in the HDF5_ library but not in the NumPy_ package; or even
 perform powerful complex queries that are not implemented directly in neither
 HDF5_ nor NumPy_.
 
@@ -341,7 +341,7 @@ Is it possible to get involved in PyTables development?
 
 Indeed. We are keen for more people to help out contributing code, unit tests,
 documentation, and helping out maintaining this wiki. Drop us a mail on the
-`users mailing list` and tell us in which area do you want to work.
+``users mailing list`` and tell us in which area do you want to work.
 
 
 How can I cite PyTables?
@@ -376,22 +376,22 @@ Sure.  However, you should first check out the
 It should provide hints to the most frequently asked questions on this regard.
 
 
-For combined searches like `table.where('(x<5) & (x>3)')`, why was a `&` operator chosen instead of an `and`?
--------------------------------------------------------------------------------------------------------------
+For combined searches like ``table.where('(x<5) & (x>3)')``, why was a ``&`` operator chosen instead of an ``and``?
+-------------------------------------------------------------------------------------------------------------------
 
 Search expressions are in fact Python expressions written as strings, and they
 are evaluated as such.  This has the advantage of not having to learn a new
-syntax, but it also implies some limitations with logical `and` and `or`
+syntax, but it also implies some limitations with logical ``and`` and ``or``
 operators, namely that they can not be overloaded in Python.  Thus, it is
 impossible right now to get an element-wise operation out of an expression like
-`'array1 and array2'`.  That's why one has to choose some other operator, being
-`&` and `|` the most similar to their C counterparts `&&` and `||`, which
-aren't available in Python either.
+``'array1 and array2'``.  That's why one has to choose some other operator,
+being ``&`` and ``|`` the most similar to their C counterparts ``&&`` and
+``||``, which aren't available in Python either.
 
-You should be careful about expressions like `'x<5 & x>3'` and others like `'3
-< x < 5'` which ''won't work as expected'', because of the different operator
-precedence and the absence of an overloaded logical `and` operator.  More on
-this in the appendix about condition syntax in the `HDF5 manual`_.
+You should be careful about expressions like ``'x<5 & x>3'`` and others like
+``'3 < x < 5'`` which ''won't work as expected'', because of the different
+operator precedence and the absence of an overloaded logical ``and`` operator.
+More on this in the appendix about condition syntax in the `HDF5 manual`_.
 
 There are quite a few packages affected by those limitations including NumPy_
 themselves and SQLObject_, and there have been quite longish discussions about
@@ -410,17 +410,17 @@ integers are always upcasted to the immediate signed integer that can fit the
 information.  The problem here is that there is not a (standard) signed integer
 that can be used to keep the information of a 64-bit unsigned integer.
 
-So, your best bet right now is to avoid `uint64` types if you can.  If you
-absolutely need `uint64`, the only way for doing selections with this is
-through regular Python selections.  For example, if your table has a `colM`
-column which is declared as an `UInt64Col`, then you can still filter its
+So, your best bet right now is to avoid ``uint64`` types if you can.  If you
+absolutely need ``uint64``, the only way for doing selections with this is
+through regular Python selections.  For example, if your table has a ``colM``
+column which is declared as an ``UInt64Col``, then you can still filter its
 values with::
 
     [row['colN'] for row in table if row['colM'] < X]
 
 
 However, this approach will generally lead to slow speed (specially on Win32
-platforms, where the values will be converted to Python `long` values).
+platforms, where the values will be converted to Python ``long`` values).
 
 
 I'm already using PyTables 2.x but I'm still getting numarray objects instead of NumPy ones!
@@ -428,15 +428,15 @@ I'm already using PyTables 2.x but I'm still getting numarray objects instead of
 
 This is most probably due to the fact that you are using a file created with
 PyTables 1.x series.  By default, PyTables 1.x was setting an HDF5 attribute
-`FLAVOR` with the value `'numarray'` to all leaves.  Now, PyTables 2.x sees
+``FLAVOR`` with the value ``'numarray'`` to all leaves.  Now, PyTables 2.x sees
 this attribute and obediently converts the internal object (truly a NumPy
-object) into a `numarray` one.  For PyTables 2.x files the `FLAVOR` attribute
-will only be saved when explicitly set via the `leaf.flavor` property (or when
-passing data to an :class:`Array` or :class:`Table` at creation time), so you
-will be able to distinguish default flavors from user-set ones by checking the
-existence of the `FLAVOR` attribute.
+object) into a ``numarray`` one.  For PyTables 2.x files the ``FLAVOR``
+attribute will only be saved when explicitly set via the ``leaf.flavor``
+property (or when passing data to an :class:`Array` or :class:`Table` at
+creation time), so you will be able to distinguish default flavors from
+user-set ones by checking the existence of the ``FLAVOR`` attribute.
 
-Meanwhile, if you don't want to receive `numarray` objects when reading old
+Meanwhile, if you don't want to receive ``numarray`` objects when reading old
 files, you have several possibilities:
 
 * Remove the flavor for your datasets by hand::
@@ -444,10 +444,10 @@ files, you have several possibilities:
      for leaf in h5file.walkNodes(classname='Leaf'):
          del leaf.flavor
 
-* Use the :program:'ptrepack` utility with the flag `--upgrade-flavors`
+* Use the :program:'ptrepack` utility with the flag ``--upgrade-flavors``
   so as to convert all flavors in old files to the default (effectively by
-  removing the `FLAVOR` attribute).
-* Remove the `numarray` (and/or `Numeric`) package from your system.
+  removing the ``FLAVOR`` attribute).
+* Remove the ``numarray`` (and/or ``Numeric``) package from your system.
   Then PyTables 2.x will return you pure NumPy objects (it can't be
   otherwise!).
 

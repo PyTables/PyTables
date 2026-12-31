@@ -20,24 +20,24 @@ Improvements
   Now the entire codebase is fully PEP8 compliant and regularly checked in
   CI with `black`_, `flake8`_ and `isort`_ (:issue:`867`).
 - The automatic build of the documentation has been re-worked.
-- Use `numpy.typing.DTypeLike` over `np.dtype` for parameters.
+- Use ``numpy.typing.DTypeLike` over `np.dtype`` for parameters.
   Thanks to Joel T. Collins
-- Accept IsDescription, dict, `numpy.dtype` as table descriptions.
+- Accept IsDescription, dict, ``numpy.dtype`` as table descriptions.
   Thanks to Joel T. Collins
-- Allow multi-dimension `chunkshape` when creating arrays.
+- Allow multi-dimension ``chunkshape`` when creating arrays.
   Thanks to Joel T. Collins
-- Improve the way `setup.py` finds runtime libs (see :issue:`1219` and
+- Improve the way ``setup.py`` finds runtime libs (see :issue:`1219` and
   :issue:`1223`). Thanks to Jason Bacon.
 
 Bugfixes
 --------
 
 - Fixed blosc2 search paths.
-- Fixed the copy of tables with `createparents=True` (:issue:`1208`).
-- Fixed links in `README.rst` (:issue:`1218`). Thanks to David Poznik.
+- Fixed the copy of tables with ``createparents=True`` (:issue:`1208`).
+- Fixed links in ``README.rst`` (:issue:`1218`). Thanks to David Poznik.
 - Fixed the function for writing cpu info to cache file (:issue:`1222`).
   Thanks to Adrian Altenhoff.
-- Fixed an incorrect access to the obsolete `sys.maxint` in `pttree`
+- Fixed an incorrect access to the obsolete ``sys.maxint`` in ``pttree``
   (:issue:`1224`).
 
 .. _black: https://github.com/psf/black
@@ -60,10 +60,10 @@ Bugfixes
 Improvements
 ------------
 
-- Enforce `numpy >= 2` as build constraint (see discussion in :issue:`1200`).
+- Enforce ``numpy >= 2`` as build constraint (see discussion in :issue:`1200`).
 - Use tuple of plain ints for chunk info coordinates.
   Thanks to Ivan Vilata-i-Balaguer.
-- Enable `faulthandler` in `tables.tests.test_all`. Thanks to Eric Larson.
+- Enable ``faulthandler`` in ``tables.tests.test_all``. Thanks to Eric Larson.
 
 
 Changes from 3.9.2 to 3.10.0
@@ -87,9 +87,9 @@ Improvements
   now.  Thanks to Antonio Valentino, Maximilian Linhoff and Eric Larson.
 - Fix compatibility with Python 3.13 (:issue:`1166`), Python >= 3.10 required.
   Cython 3.0.10 is required for building.  Thanks to Antonio Valentino.
-- Add type hints to `atom.py` (:PR:`1079`).  This also narrows some types,
-  only allowing bytes to be stored in `VLStringAtom` and only str in
-  `VLUnicodeAtom`.  Thanks to Nils Carlson.
+- Add type hints to ``atom.py`` (:PR:`1079`).  This also narrows some types,
+  only allowing bytes to be stored in ``VLStringAtom`` and only str in
+  ``VLUnicodeAtom``.  Thanks to Nils Carlson.
 - Add type hints to (hopefully) the complete PyTables API (:PR:`1119`,
   :PR:`1120`, :PR:`1121`, :PR:`1123`, :PR:`1124`, :PR:`1125`, :PR:`1125`,
   :PR:`1126`, :PR:`1128`, :PR:`1129`, :PR:`1130`, :PR:`1131`, :PR:`1132`,
@@ -108,27 +108,27 @@ Bugfixes
   (:issue:`1188`).  Thanks to Antonio Valentino and Eric Larson.
 - Fix typos and may other language errors in docstrings (:PR:`1122`).  Thanks
   to Ko Stehner.
-- Fix Blosc2 filter not setting `dparams.schunk` on decompression (:PR:`1110`
+- Fix Blosc2 filter not setting ``dparams.schunk`` on decompression (:PR:`1110`
   and :issue:`1109`).  Thanks to Tom Birch.
 - Fix using B2ND optimizations when Blosc2 is not the only enabled filter;
   move Fletcher32 compression to end of pipeline when enabled (:PR:`1191` and
   :issue:`1162`).  Thanks to Ivan Vilata and Alex Laslavic.
-- Fix broken internal passing of `createparents` argument in `Leaf.copy`
+- Fix broken internal passing of ``createparents`` argument in ``Leaf.copy``
   (:PR:`1127` and :issue:`1125`).  Thanks to Ko Stehner.
-- Re-enable relative paths in `ExternalLink` class (:PR:`1095`).  Thanks to
+- Re-enable relative paths in ``ExternalLink`` class (:PR:`1095`).  Thanks to
   erikdl-zeiss.
-- Fix using prefix in heavy tests methods of `test_queries` (:PR:`1169`).
+- Fix using prefix in heavy tests methods of ``test_queries`` (:PR:`1169`).
   Thanks to Miro Hrončok.
-- Fix `TypeError` when computing Blosc2 search paths with missing library
+- Fix ``TypeError`` when computing Blosc2 search paths with missing library
   (:PR:`1188` and :issue:`1100`).  Thanks to martinowitsch, Padraic Calpin and
   Eric Larson.
-- Avoid overflow `RuntimeWarning` on NumPy `expectedrows` value (:PR:`1010`).
-  Thanks to wony-zheng and Ivan Vilata.
+- Avoid overflow ``RuntimeWarning`` on NumPy ``expectedrows`` value
+  (:PR:`1010`).  Thanks to wony-zheng and Ivan Vilata.
 
 Other changes
 -------------
 
-- Add wheels for macOS ARM64 (Apple Silicon), set `MACOSX_DEPLOYMENT_TARGET`
+- Add wheels for macOS ARM64 (Apple Silicon), set ``MACOSX_DEPLOYMENT_TARGET``
   in Docker (:PR:`1050` and :issue:`1165`).  Thanks to Clemens Brunner,
   Antonio Valentino, Maximilian Linhoff and Eric Larson.
 - Avoid illegal hardware instruction under macOS on M1/M2 with Rosetta and
@@ -149,7 +149,7 @@ Other changes
 - Assorted fixes to b2nd benchmark, with new results.  Thanks to Ivan Vilata.
 - Point users to example code to handle "Selection lists cannot have repeated
   values" exception (:PR:`1161` and :issue:`1149`).  Thanks to Joshua Albert.
-- Remove unused `getLibrary` C code.  Thanks to Antonio Valentino.
+- Remove unused ``getLibrary`` C code.  Thanks to Antonio Valentino.
 - Update included C-Blosc to 1.21.6 (:PR:`1193`).  Thanks to Ivan Vilata.
 - Update included HDF5-Blosc filter to 1.0.1 (:PR:`1194`).  Thanks to Ivan
   Vilata.
