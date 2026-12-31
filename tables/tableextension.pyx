@@ -664,6 +664,10 @@ cdef class Table(Leaf):
     cdef long byteoffset
     cdef npy_intp bytestride, nelements
 
+    # Nothing to convert, and the cell size cannot be computed without rows
+    if len(nparr) == 0:
+      return
+
     byteoffset = 0   # NumPy objects doesn't have an offset
     bytestride = PyArray_STRIDE(nparr, 0)  # supports multi-dim recarray
     # Compute the number of elements in the multidimensional cell

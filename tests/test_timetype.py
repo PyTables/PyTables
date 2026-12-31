@@ -305,6 +305,34 @@ class CompareTestCase(common.TempFileMixin, common.PyTablesTestCase):
             "Stored and retrieved values do not match.",
         )
 
+    def test02c_ModifyNoRows(self):
+        """Modifying an empty range of a table with a Time64 column."""
+
+        class Description(tb.IsDescription):
+            t64 = tb.Time64Col(pos=0)
+            t64m = tb.Time64Col(shape=(2,), pos=1)
+
+        tbl = self.h5file.create_table("/", "tbl", Description)
+        data = np.zeros(3, dtype=tbl.dtype)
+        data["t64"] = [1.5, 2.5, 3.5]
+        data["t64m"] = [[1.25, 2.25], [3.25, 4.25], [5.25, 6.25]]
+        tbl.append(data)
+        tbl.flush()
+
+        empty = data[:0]
+        self.assertEqual(tbl.modify_rows(1, 1, 1, empty), 0)
+        for name in ("t64", "t64m"):
+            with self.subTest(column=name):
+                self.assertEqual(
+                    tbl.modify_column(1, 1, 1, empty[name], name), 0
+                )
+        self.assertEqual(
+            tbl.modify_columns(1, 1, 1, [empty["t64"]], ["t64"]), 0
+        )
+        tbl[1:1] = empty
+
+        np.testing.assert_array_equal(tbl.read(), data)
+
     def test03_Compare64EArray(self):
         """Comparing written 64-bit time data with read data in an EArray."""
 
