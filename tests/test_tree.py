@@ -1248,6 +1248,49 @@ class CreateParentsTestCase(common.TempFileMixin, common.PyTablesTestCase):
         for group in self.h5file.walk_groups("/group"):
             self.assertEqual(self.filters, group._v_filters)
 
+    def test03_group_in_another_file(self):
+        """Passing a parent group which belongs to another file."""
+
+        self.h5file.create_array("/group", "child", [2])
+        h5fname2 = tempfile.mktemp(".h5")
+        try:
+            with tb.open_file(h5fname2, mode="w") as h5file2:
+                group2 = h5file2.create_group("/", "group")
+
+                copy = self.h5file.root.array.copy(group2, createparents=True)
+                self.assertIs(copy._v_file, h5file2)
+                self.h5file.copy_node(
+                    "/array", group2, "a", createparents=True
+                )
+                self.h5file.copy_children("/group", group2, createparents=True)
+                self.h5file.create_array(group2, "b", [3], createparents=True)
+
+                self.assertEqual(
+                    set(group2._v_children), {"array", "a", "child", "b"}
+                )
+                self.assertEqual(
+                    set(self.h5file.root.group._v_children), {"child"}
+                )
+        finally:
+            if Path(h5fname2).is_file():
+                Path(h5fname2).unlink()
+
+    def test04_overwrite_in_another_file(self):
+        """Overwriting a node with the same path in another file."""
+
+        h5fname2 = tempfile.mktemp(".h5")
+        try:
+            with tb.open_file(h5fname2, mode="w") as h5file2:
+                h5file2.create_array("/", "array", [9])
+                self.h5file.root.array.copy(
+                    h5file2.root, overwrite=True, createparents=True
+                )
+                self.assertEqual(h5file2.root.array.read(), [1])
+                self.assertEqual(self.h5file.root.array.read(), [1])
+        finally:
+            if Path(h5fname2).is_file():
+                Path(h5fname2).unlink()
+
 
 def suite():
     the_suite = common.unittest.TestSuite()

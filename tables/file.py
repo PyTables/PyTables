@@ -950,12 +950,11 @@ class File(hdf5extension.File):
     ) -> Group | Node | RootGroup:
         """Get the given `path` or create it if `create` is true.
 
-        If `create` is true, `path` *must* be a string path and not a
-        node, otherwise a `TypeError`will be raised.
+        A node already exists, so it is returned as is, even if it belongs to
+        another file.
 
         """
-        if create:
-            path = path._v_pathname if hasattr(path, "_v_pathname") else path
+        if create and not hasattr(path, "_v_pathname"):
             return self._create_path(path)
         return self.get_node(path)
 
