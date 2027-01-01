@@ -405,8 +405,8 @@ herr_t H5ARRAYread( hid_t dataset_id,
                     void *data )
 {
 
- hid_t    space_id;
- hid_t    mem_space_id;
+ hid_t    space_id = -1;
+ hid_t    mem_space_id = -1;
  hsize_t  *dims = NULL;
  hsize_t  *count = NULL;
  hsize_t  *stride = NULL;
@@ -496,6 +496,8 @@ out:
  if (count) free(count);
  if (stride) free(stride);
  if (offset) free(offset);
+ if (mem_space_id >= 0) H5Sclose(mem_space_id);
+ if (space_id >= 0) H5Sclose(space_id);
  return -1;
 
 }

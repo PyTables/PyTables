@@ -158,9 +158,13 @@ with only the next HDF5 data types *classes*:
 * *H5T_STRING*: The datatype used to describe strings in PyTables is H5T_C_S1
   (i.e. a *string* C type) followed with a call to the HDF5 H5Tset_size()
   function to set their length.
+  Variable-length strings (i.e. with the size H5T_VARIABLE) are only supported
+  for reading existing Array, CArray and EArray objects, see
+  :class:`tables.atom.VariableStringAtom`.
 * *H5T_ARRAY*: This allows the construction of homogeneous, multidimensional
   arrays, so that you can include such objects in compound records. The types
-  supported as elements of H5T_ARRAY data types are the ones described above.
+  supported as elements of H5T_ARRAY data types are the ones described above,
+  except variable-length strings.
   Currently, PyTables does not support nested H5T_ARRAY types.
 * *H5T_COMPOUND*: This allows the support for datatypes that are compounds of
   compounds (this is also known as *nested types* along this manual).
@@ -201,10 +205,10 @@ Datatypes supported
 The elements of Array must have either HDF5 *atomic* data types or a
 *compound* data type representing a complex number. The atomic data types can
 currently be one of the next HDF5 data type *classes*: H5T_BITFIELD,
-H5T_INTEGER, H5T_FLOAT and H5T_STRING. The H5T_TIME class is also supported
-for reading existing Array objects, but not for creating them. See the Table
-format description in :ref:`TableFormatDescr` for more info about these
-types.
+H5T_INTEGER, H5T_FLOAT and H5T_STRING. The H5T_TIME class and variable-length
+strings are also supported for reading existing Array objects, but not for
+creating them. See the Table format description in :ref:`TableFormatDescr` for
+more info about these types.
 
 In addition to the HDF5 atomic data types, the Array format supports complex
 numbers with the H5T_COMPOUND data type class.
@@ -237,10 +241,10 @@ Datatypes supported
 The elements of CArray must have either HDF5 *atomic* data types or a
 *compound* data type representing a complex number. The atomic data types can
 currently be one of the next HDF5 data type *classes*: H5T_BITFIELD,
-H5T_INTEGER, H5T_FLOAT and H5T_STRING. The H5T_TIME class is also supported
-for reading existing CArray objects, but not for creating them. See the Table
-format description in :ref:`TableFormatDescr` for more info about these
-types.
+H5T_INTEGER, H5T_FLOAT and H5T_STRING. The H5T_TIME class and variable-length
+strings are also supported for reading existing CArray objects, but not for
+creating them. See the Table format description in :ref:`TableFormatDescr` for
+more info about these types.
 
 In addition to the HDF5 atomic data types, the CArray format supports complex
 numbers with the H5T_COMPOUND data type class.
@@ -279,6 +283,8 @@ elements in the Array format. They can be one of the HDF5 *atomic* data type
 the Table format description in :ref:`TableFormatDescr` for more info about
 these types. They can also be a H5T_COMPOUND datatype representing a complex
 number, see the Table format description in :ref:`TableFormatDescr`.
+Variable-length strings are supported for reading existing EArray objects, but
+not for creating them.
 
 You should note that H5T_ARRAY class data types are not allowed in EArray
 objects.

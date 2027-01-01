@@ -362,6 +362,7 @@ cdef extern from "hdf5.h" nogil:
   # Functions for dealing with dataspaces
   hid_t H5Screate_simple(int rank, hsize_t dims[], hsize_t maxdims[])
   int H5Sget_simple_extent_ndims(hid_t space_id)
+  hssize_t H5Sget_simple_extent_npoints(hid_t space_id)
   int H5Sget_simple_extent_dims(hid_t space_id, hsize_t dims[],
                                 hsize_t maxdims[])
   herr_t H5Sselect_all(hid_t spaceid)
@@ -389,6 +390,7 @@ cdef extern from "hdf5.h" nogil:
 
   # Operations defined on string data types
   htri_t H5Tis_variable_str(hid_t dtype_id)
+  H5T_cset_t H5Tget_cset(hid_t dtype_id)
 
   # Operations for compound data types
   int    H5Tget_nmembers(hid_t type_id)

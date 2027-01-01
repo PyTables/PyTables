@@ -218,6 +218,9 @@ class Leaf(Node):
     """A description for this node
     (This is an easier-to-write alias of :attr:`Node._v_title`)."""
 
+    _has_vlstrings = False
+    """Whether there are variable-length strings (they are read-only)."""
+
     @property
     def name(self) -> str:
         """Name of the node.
@@ -616,6 +619,30 @@ class Leaf(Node):
         )
         return (start, stop, step)
 
+    def _check_no_vlstrings(self, action: str) -> None:
+        """Refuse an `action` which needs to write variable-length strings."""
+        if self._has_vlstrings:
+            raise NotImplementedError(
+                f"{action} is not supported yet for leaf "
+                f"``{self._v_pathname}``, which has variable-length strings"
+            )
+
+    def _f_copy(
+        self,
+        newparent: Group | str | None = None,
+        newname: str | None = None,
+        overwrite: bool = False,
+        recursive: bool = False,
+        createparents: bool = False,
+        **kwargs,
+    ) -> Leaf | None:
+        if self._has_vlstrings:
+            # Only warn, without removing a node to be overwritten.
+            return self._g_copy(newparent, newname, recursive, **kwargs)
+        return super()._f_copy(
+            newparent, newname, overwrite, recursive, createparents, **kwargs
+        )
+
     def _g_copy(
         self,
         newparent: Group,
@@ -623,7 +650,16 @@ class Leaf(Node):
         recursive: bool,
         _log: bool = True,
         **kwargs,
-    ) -> Leaf:
+    ) -> Leaf | None:
+        if self._has_vlstrings:
+            # Like `UnImplemented`, do not stop the copy of a whole group.
+            warnings.warn(
+                f"leaf ``{self._v_pathname}`` has variable-length strings, "
+                "which can not be written yet; skipping its copy",
+                stacklevel=2,
+            )
+            return None
+
         # Compute default arguments.
         start = kwargs.pop("start", None)
         stop = kwargs.pop("stop", None)
@@ -861,12 +897,13 @@ class Leaf(Node):
         overwrite: bool = False,
         createparents: bool = False,
         **kwargs,
-    ) -> Leaf:
+    ) -> Leaf | None:
         """Copy this node and return the new one.
 
         This method has the behavior described in :meth:`Node._f_copy`. Please
         note that there is no recursive flag since leaves do not have child
-        nodes.
+        nodes.  Leaves with variable-length strings can not be copied yet: they
+        are skipped with a warning, and None is returned.
 
         .. warning::
 
@@ -949,6 +986,7 @@ class Leaf(Node):
         # A non-enlargeable arrays (Array, CArray) cannot be truncated
         if self.extdim < 0:
             raise TypeError("non-enlargeable datasets cannot be truncated")
+        self._check_no_vlstrings("truncating")
         self._g_truncate(size)
 
     def isvisible(self) -> bool:
@@ -1106,6 +1144,7 @@ class Leaf(Node):
         :exc:`NotChunkedError`.
 
         """
+        self._check_no_vlstrings("writing")
         self._check_chunked()
         self._check_chunk_within(coords)
         self._check_chunk_coords(coords)

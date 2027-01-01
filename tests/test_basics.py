@@ -1429,10 +1429,11 @@ class CheckFileTestCase(common.TempFileMixin, common.PyTablesTestCase):
         """Checking opening of HDF5 files containing scalar dataset of
         UnImplemented type."""
 
-        with tb.open_file(common.test_filename("scalar.h5")) as h5file:
+        with tb.open_file(common.test_filename("vlstrings.h5")) as h5file:
             with self.assertWarns(UserWarning):
-                node = h5file.get_node("/variable length string")
+                node = h5file.get_node("/array_type")
             self.assertIsInstance(node, tb.UnImplemented)
+            self.assertEqual(node.shape, ())
 
     def test05_copyUnimplemented(self):
         """Checking that an UnImplemented object cannot be copied."""

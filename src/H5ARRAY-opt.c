@@ -621,6 +621,9 @@ herr_t H5ARRAYOreadSlice(char *filename,
 
     /* Read all the dataset */
     IF_NEG_OUT_RET(H5Dread(dataset_id, type_id, H5S_ALL, H5S_ALL, H5P_DEFAULT, slice_data), -11);
+
+    /* Terminate access to the dataspace */
+    IF_NEG_OUT_RET(H5Sclose(space_id), -12);
   }
 
   out_success:

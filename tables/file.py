@@ -1949,7 +1949,7 @@ class File(hdf5extension.File):
         recursive: bool = False,
         createparents: bool = False,
         **kwargs,
-    ) -> Node:
+    ) -> Node | None:
         """Copy the node specified by where and name to newparent/newname.
 
         Parameters
@@ -1991,7 +1991,8 @@ class File(hdf5extension.File):
         node : Node
             The newly created copy of the source node (i.e. the destination
             node).  See :meth:`.Node._f_copy` for further details on the
-            semantics of copying nodes.
+            semantics of copying nodes.  It is None if the node was skipped
+            because it can not be copied.
 
         """
         obj = self.get_node(where, name=name)
