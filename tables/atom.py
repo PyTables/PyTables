@@ -1499,8 +1499,42 @@ class ObjectAtom(_BufferedAtom):
     type = "object"  # noqa: A003
     base = UInt8Atom()
 
+    def __init__(self, protocol: int | None = None) -> None:
+        """
+        Parameters
+        ----------
+        protocol : int, optional
+            The pickle protocol used to serialize each object.  ``None`` (the
+            default) selects :data:`pickle.HIGHEST_PROTOCOL`, which is what
+            PyTables has always written.  A lower protocol produces data that
+            older Python versions can read.  See issue :issue:`472`.
+        """
+        if protocol is None:
+            protocol = pickle.HIGHEST_PROTOCOL
+        # An HDF5 integer attribute comes back as a NumPy integer, so accept
+        # that as well as a plain int.  bool is an int subclass and is not.
+        if isinstance(protocol, bool) or not isinstance(
+            protocol, (int, np.integer)
+        ):
+            raise TypeError(
+                "pickle protocol must be an integer, not "
+                f"{type(protocol).__name__}"
+            )
+        protocol = int(protocol)
+        if not 0 <= protocol <= pickle.HIGHEST_PROTOCOL:
+            raise ValueError(
+                f"pickle protocol must be in 0..{pickle.HIGHEST_PROTOCOL}, "
+                f"not {protocol}"
+            )
+        self.protocol = protocol
+
+    def __repr__(self) -> str:
+        if self.protocol == pickle.HIGHEST_PROTOCOL:
+            return "ObjectAtom()"
+        return f"ObjectAtom(protocol={self.protocol})"
+
     def _tobuffer(self, object_: object) -> bytes:
-        return pickle.dumps(object_, pickle.HIGHEST_PROTOCOL)
+        return pickle.dumps(object_, self.protocol)
 
     def fromarray(
         self, array: np.ndarray, *, allow_pickle: bool | None = None
