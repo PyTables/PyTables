@@ -12,7 +12,7 @@ Changes from 2.3 to 2.3.1
 - Fixed a bug that prevented to read scalar datasets of UnImplemented types
   (closes :issue:`111`). Thanks to Kamil Kisiel.
 
-- Fixed a bug in `setup.py` that caused installation of PyTables 2.3 to fail
+- Fixed a bug in ``setup.py`` that caused installation of PyTables 2.3 to fail
   on hosts with multiple python versions installed (closes :issue:`113`).
   Thanks to sbinet.
 
@@ -55,11 +55,11 @@ Other changes
   supported now.  Closes #318.
 
 - The number of times a file has been currently reopened is available
-  now in the new `File.open_count` read-only attribute.
+  now in the new ``File.open_count`` read-only attribute.
 
 - The entire documentation set has been converted to sphinx (close
   :issue:`85` and :issue:`86`) that now also has an index
-  (closes :issue`39`).
+  (closes :issue:`39`).
 
 - The entire test suite has been updated to use unittest specific
   assertions (closes :issue:`66`).
@@ -77,8 +77,8 @@ Support for some old packages and related features has been deprecated
 and will be removed in future versions:
 
 - Numeric (closes :issue:`76`)
-- numarray (closes :issue`76` and :issue:`75`)
-- HDF5 1.6.x (closes :issue`96`)
+- numarray (closes :issue:`76` and :issue:`75`)
+- HDF5 1.6.x (closes :issue:`96`)
 
 At the API level the following are now deprecated:
 

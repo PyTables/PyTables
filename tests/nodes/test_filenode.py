@@ -558,7 +558,7 @@ class ReadlineTestCase(TempFileMixin, TestCase):
         linesep = self.line_separator
 
         # Iterate to the end.
-        for line in self.fnode:
+        for _line in self.fnode:
             pass
 
         self.assertRaises(StopIteration, next, self.fnode)
@@ -1188,21 +1188,21 @@ def suite():
 
     """
 
-    theSuite = unittest.TestSuite()
+    the_suite = unittest.TestSuite()
 
-    theSuite.addTest(make_suite(NewFileTestCase))
-    theSuite.addTest(make_suite(ClosedFileTestCase))
-    theSuite.addTest(make_suite(WriteFileTestCase))
-    theSuite.addTest(make_suite(OpenFileTestCase))
-    theSuite.addTest(make_suite(ReadFileTestCase))
-    theSuite.addTest(make_suite(MonoReadlineTestCase))
-    # theSuite.addTest(make_suite(MultiReadlineTestCase))
-    # theSuite.addTest(make_suite(LineSeparatorTestCase))
-    theSuite.addTest(make_suite(AttrsTestCase))
-    theSuite.addTest(make_suite(ClosedH5FileTestCase))
-    theSuite.addTest(make_suite(DirectReadWriteTestCase))
+    the_suite.addTest(make_suite(NewFileTestCase))
+    the_suite.addTest(make_suite(ClosedFileTestCase))
+    the_suite.addTest(make_suite(WriteFileTestCase))
+    the_suite.addTest(make_suite(OpenFileTestCase))
+    the_suite.addTest(make_suite(ReadFileTestCase))
+    the_suite.addTest(make_suite(MonoReadlineTestCase))
+    # the_suite.addTest(make_suite(MultiReadlineTestCase))
+    # the_suite.addTest(make_suite(LineSeparatorTestCase))
+    the_suite.addTest(make_suite(AttrsTestCase))
+    the_suite.addTest(make_suite(ClosedH5FileTestCase))
+    the_suite.addTest(make_suite(DirectReadWriteTestCase))
 
-    return theSuite
+    return the_suite
 
 
 if __name__ == "__main__":

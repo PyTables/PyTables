@@ -258,17 +258,17 @@ class PTTreeEmptyTestCase(common.TempFileMixin, common.PyTablesTestCase):
 
 
 def suite():
-    theSuite = common.unittest.TestSuite()
+    the_suite = common.unittest.TestSuite()
 
-    theSuite.addTest(common.make_suite(PTRepackTestCase))
-    theSuite.addTest(common.make_suite(PTRepackNonRecursiveTestCase))
-    theSuite.addTest(common.make_suite(PTDumpTestCase))
-    theSuite.addTest(common.make_suite(PTDumpRangeTestCase))
-    theSuite.addTest(common.make_suite(PTTreeTestCase))
-    theSuite.addTest(common.make_suite(PTTreeLeafTestCase))
-    theSuite.addTest(common.make_suite(PTTreeEmptyTestCase))
+    the_suite.addTest(common.make_suite(PTRepackTestCase))
+    the_suite.addTest(common.make_suite(PTRepackNonRecursiveTestCase))
+    the_suite.addTest(common.make_suite(PTDumpTestCase))
+    the_suite.addTest(common.make_suite(PTDumpRangeTestCase))
+    the_suite.addTest(common.make_suite(PTTreeTestCase))
+    the_suite.addTest(common.make_suite(PTTreeLeafTestCase))
+    the_suite.addTest(common.make_suite(PTTreeEmptyTestCase))
 
-    return theSuite
+    return the_suite
 
 
 if __name__ == "__main__":

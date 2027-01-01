@@ -101,25 +101,17 @@ def read_file(filename, atom, niter, verbose):
 
     rowselected = 0
     if atom == "string":
-        for i in range(niter):
-            # results = [table.row["var3"] for i in table.where(2+i<=table.cols.var2 < 10+i)]
-            # results = [table.row.nrow() for i in table.where(2<=table.cols.var2 < 10)]
+        for _i in range(niter):
             results = [
-                p["var1"]
-                for p in table.where(table.cols.var1 == "1111")  # p.nrow()
+                p["var1"] for p in table.where(table.cols.var1 == "1111")
             ]
-            #                      for p in table.where("1000"<=table.cols.var1<="1010")]
             rowselected += len(results)
     elif atom == "bool":
-        for i in range(niter):
-            results = [
-                p["var2"] for p in table.where(table.cols.var4 == 0)
-            ]  # p.nrow()
+        for _i in range(niter):
+            results = [p["var2"] for p in table.where(table.cols.var4 == 0)]
             rowselected += len(results)
     elif atom == "int":
-        for i in range(niter):
-            # results = [table.row["var3"] for i in table.where(2+i<=table.cols.var2 < 10+i)]
-            # results = [table.row.nrow() for i in table.where(2<=table.cols.var2 < 10)]
+        for _i in range(niter):
             results = [
                 p["var2"]  # p.nrow()
                 # for p in table.where(110*i<=table.cols.var2<110*(i+1))]
@@ -129,20 +121,12 @@ def read_file(filename, atom, niter, verbose):
             rowselected += len(results)
     elif atom == "float":
         for i in range(niter):
-            #         results = [(table.row.nrow(), table.row["var3"])
-            #                    for i in table.where(3<=table.cols.var3 < 5.)]
-            #             results = [(p.nrow(), p["var3"])
-            # for p in table.where(1000.-i<=table.cols.var3<1000.+i)]
             results = [
                 p["var3"]  # (p.nrow(), p["var3"])
                 for p in table.where(
                     100 * i <= table.cols.var3 < 100 * (i + 1)
                 )
             ]
-            #                        for p in table
-            #                        if 100*i<=p["var3"]<100*(i+1)]
-            #             results = [ (p.nrow(), p["var3"]) for p in table
-            #                         if (1000.-i <= p["var3"] < 1000.+i) ]
             rowselected += len(results)
         raise ValueError("Unsupported atom value")
     if verbose and 1:
@@ -208,24 +192,26 @@ if __name__ == "__main__":
     except Exception:
         psyco_imported = 0
 
-    usage = f"""usage: {sys.argv[0]} [-v] [-p] [-R range] [-r] [-w] [-s recsize ] [-a
-    atom] [-c level] [-l complib] [-S] [-F] [-i item] [-n nrows] [-x]
-    [-k niter] file
-            -v verbose
-            -p use "psyco" if available
-            -R select a range in a field in the form "start,stop,step"
-            -r only read test
-            -w only write test
-            -s record size
-            -a use [float], [int], [bool] or [string] atom
-            -c sets a compression level (do not set it or 0 for no compression)
-            -S activate shuffling filter
-            -F activate fletcher32 filter
-            -l sets the compression library to be used ("zlib", "lzo", "ucl", "bzip2")
-            -i item to search
-            -n set the number of rows in tables
-            -x don't make indexes
-            -k number of iterations for reading\n"""
+    name = sys.argv[0]
+    usage = f"""\
+usage: {name} [-v] [-p] [-R range] [-r] [-w] [-s recsize ] [-a atom] [-c level]
+        [-l complib] [-S] [-F] [-i item] [-n nrows] [-x] [-k niter] file
+    -v verbose
+    -p use "psyco" if available
+    -R select a range in a field in the form "start,stop,step"
+    -r only read test
+    -w only write test
+    -s record size
+    -a use [float], [int], [bool] or [string] atom
+    -c sets a compression level (do not set it or 0 for no compression)
+    -S activate shuffling filter
+    -F activate fletcher32 filter
+    -l sets the compression library to be used ("zlib", "lzo", "ucl", "bzip2")
+    -i item to search
+    -n set the number of rows in tables
+    -x don't make indexes
+    -k number of iterations for reading
+"""
 
     try:
         opts, pargs = getopt.getopt(sys.argv[1:], "vpSFR:rwxk:s:a:c:l:i:n:")
@@ -337,7 +323,7 @@ if __name__ == "__main__":
         if rng or item:
             rowsr, uncompr_b, niter = search_file(file, atom, verbose, item)
         else:
-            for i in range(1):
+            for _i in range(1):
                 rowsr, rowsel, rowsz = read_file(file, atom, niter, verbose)
         t2 = clock()
         cpu2 = cpuclock()

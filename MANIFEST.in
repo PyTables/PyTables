@@ -5,7 +5,7 @@ include ANNOUNCE.txt.in
 exclude ANNOUNCE.txt
 
 recursive-include tables *.py *.pyx *.pxd
-recursive-exclude tables *.c
+recursive-exclude tables *.c *.so
 recursive-include src *.c *.h
 
 recursive-include tests *.py
@@ -23,7 +23,6 @@ recursive-include doc/sphinxext *
 recursive-exclude doc/build *
 
 recursive-include LICENSES *
-recursive-include utils *
 recursive-include examples *.py *.sh
 recursive-include bench *.sh *.py *.txt *.h5 *.gnuplot
 recursive-include contrib README *.py

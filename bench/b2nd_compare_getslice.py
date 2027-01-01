@@ -107,7 +107,9 @@ if persistent:
     blosc2.remove_urlpath(fname_h5py)
 
 # Create datasets in different formats
-# content = np.random.normal(0, 1, int(np.prod(shape)), dtype=dtype).reshape(shape)
+# content = np.random.normal(
+#     0, 1, int(np.prod(shape)), dtype=dtype
+# ).reshape(shape)
 # content = np.linspace(0, 1, int(np.prod(shape)), dtype=dtype).reshape(shape)
 # (random numbers reduce the effect of similar values in deeper dimensions)
 rng = np.random.default_rng()
@@ -132,7 +134,8 @@ t = time() - t0
 speed = dset_size / (t * 2**20)
 cratio = b2.schunk.cratio
 print(
-    f"Time for filling array (blosc2): {t:.3f} s ({speed:.2f} M/s) ; cratio: {cratio:.1f}x"
+    f"Time for filling array (blosc2): {t:.3f} s ({speed:.2f} M/s) ; "
+    f"cratio: {cratio:.1f}x"
 )
 
 # Create and fill an HDF5 array (PyTables)
@@ -150,7 +153,8 @@ t = time() - t0
 speed = dset_size / (t * 2**20)
 cratio = dset_size / h5ca.size_on_disk
 print(
-    f"Time for filling array (hdf5, tables): {t:.3f} s ({speed:.2f} M/s) ; cratio: {cratio:.1f}x"
+    f"Time for filling array (hdf5, tables): {t:.3f} s ({speed:.2f} M/s) ; "
+    "cratio: {cratio:.1f}x"
 )
 
 # Create and fill an HDF5 array (h5py)
@@ -170,11 +174,13 @@ if persistent:
     size_on_disk = num_blocks * 512
     cratio = dset_size / size_on_disk
     print(
-        f"Time for filling array (hdf5, h5py): {t:.3f} s ({speed:.2f} M/s) ; cratio: {cratio:.1f}x"
+        f"Time for filling array (hdf5, h5py): {t:.3f} s ({speed:.2f} M/s) ; "
+        "cratio: {cratio:.1f}x"
     )
 else:
     print(
-        f"Time for filling array (hdf5, h5py): {t:.3f} s ({speed:.2f} M/s) ; cratio: Not avail"
+        f"Time for filling array (hdf5, h5py): {t:.3f} s ({speed:.2f} M/s) ; "
+        "cratio: Not avail"
     )
 
 # Complete reads
@@ -252,28 +258,32 @@ for ndim in range(len(shape)):
     os.environ["BLOSC2_FILTER"] = "0"
     t, speed = time_slices(h5ca, planes_idx)
     print(
-        f"Time for reading with getitem (hdf5, tables opt): {t:.3f} s ({speed:.2f} M/s)"
+        "Time for reading with getitem (hdf5, tables opt): "
+        f"{t:.3f} s ({speed:.2f} M/s)"
     )
 
     # Slicing with hdf5 (PyTables noopt)
     os.environ["BLOSC2_FILTER"] = "1"
     t, speed = time_slices(h5ca, planes_idx)
     print(
-        f"Time for reading with getitem (hdf5, tables noopt): {t:.3f} s ({speed:.2f} M/s)"
+        "Time for reading with getitem (hdf5, tables noopt): "
+        f"{t:.3f} s ({speed:.2f} M/s)"
     )
 
     # Slicing with hdf5 (h5py opt)
     os.environ["BLOSC2_FILTER"] = "0"
     t, speed = time_slices(h5d, planes_idx)
     print(
-        f"Time for reading with getitem (hdf5, h5py opt): {t:.3f} s ({speed:.2f} M/s)"
+        "Time for reading with getitem (hdf5, h5py opt): "
+        f"{t:.3f} s ({speed:.2f} M/s)"
     )
 
     # Slicing with hdf5 (h5py noopt)
     os.environ["BLOSC2_FILTER"] = "1"
     t, speed = time_slices(h5d, planes_idx)
     print(
-        f"Time for reading with getitem (hdf5, h5py noopt): {t:.3f} s ({speed:.2f} M/s)"
+        "Time for reading with getitem (hdf5, h5py noopt): "
+        f"{t:.3f} s ({speed:.2f} M/s)"
     )
 
 h5f.close()

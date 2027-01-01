@@ -569,7 +569,8 @@ class BasicTestCase(common.TempFileMixin, common.PyTablesTestCase):
         if common.verbose:
             print("\n", "-=" * 30)
             print(
-                f"Running {self.__class__.__name__}.test11a_removeTableWithIndex..."
+                "Running "
+                f"{self.__class__.__name__}.test11a_removeTableWithIndex..."
             )
 
         # Open the HDF5 file in read-write mode
@@ -616,7 +617,8 @@ class BasicTestCase(common.TempFileMixin, common.PyTablesTestCase):
         if common.verbose:
             print("\n", "-=" * 30)
             print(
-                f"Running {self.__class__.__name__}.test11b_removeTableWithIndex..."
+                "Running "
+                f"{self.__class__.__name__}.test11b_removeTableWithIndex..."
             )
 
         self.h5file = tb.open_file(self.h5fname, mode="a")
@@ -666,7 +668,8 @@ class BasicTestCase(common.TempFileMixin, common.PyTablesTestCase):
         if common.verbose:
             print("\n", "-=" * 30)
             print(
-                f"Running {self.__class__.__name__}.test11c_removeTableWithIndex..."
+                "Running "
+                f"{self.__class__.__name__}.test11c_removeTableWithIndex..."
             )
 
         class Distance(tb.IsDescription):
@@ -821,7 +824,7 @@ class DeepTableIndexTestCase(common.TempFileMixin, common.PyTablesTestCase):
         table = self.h5file.create_table(
             group, "table", TDescr, title, None, self.nrows
         )
-        for i in range(self.nrows):
+        for _i in range(self.nrows):
             # Fill rows with defaults
             table.row.append()
         table.flush()
@@ -846,7 +849,7 @@ class DeepTableIndexTestCase(common.TempFileMixin, common.PyTablesTestCase):
         table = self.h5file.create_table(
             group, "table", TDescr, title, None, self.nrows
         )
-        for i in range(self.nrows):
+        for _i in range(self.nrows):
             # Fill rows with defaults
             table.row.append()
         table.flush()
@@ -879,7 +882,7 @@ class DeepTableIndexTestCase(common.TempFileMixin, common.PyTablesTestCase):
         table = self.h5file.create_table(
             group, "table", TDescr, title, None, self.nrows
         )
-        for i in range(self.nrows):
+        for _i in range(self.nrows):
             # Fill rows with defaults
             table.row.append()
         table.flush()
@@ -908,7 +911,7 @@ class DeepTableIndexTestCase(common.TempFileMixin, common.PyTablesTestCase):
         table = self.h5file.create_table(
             group, "table", TDescr, title, None, self.nrows
         )
-        for i in range(self.nrows):
+        for _i in range(self.nrows):
             # Fill rows with defaults
             table.row.append()
         table.flush()
@@ -934,7 +937,7 @@ class DeepTableIndexTestCase(common.TempFileMixin, common.PyTablesTestCase):
 
         # Create an instance of an HDF5 Table
         group = self.h5file.root
-        for i in range(100):
+        for _i in range(100):
             group = self.h5file.create_group(group, "agroup")
 
         # Create a table
@@ -942,7 +945,7 @@ class DeepTableIndexTestCase(common.TempFileMixin, common.PyTablesTestCase):
         table = self.h5file.create_table(
             group, "table", TDescr, title, None, self.nrows
         )
-        for i in range(self.nrows):
+        for _i in range(self.nrows):
             # Fill rows with defaults
             table.row.append()
         table.flush()
@@ -1006,7 +1009,7 @@ class AutomaticIndexingTestCase(common.TempFileMixin, common.PyTablesTestCase):
             self.table.colinstances[colname].create_index(
                 _blocksizes=self.SMALL_BLOCKSIZES
             )
-        for i in range(self.nrows):
+        for _i in range(self.nrows):
             # Fill rows with defaults
             self.table.row.append()
         self.table.flush()
@@ -1214,7 +1217,8 @@ class AutomaticIndexingTestCase(common.TempFileMixin, common.PyTablesTestCase):
             for colname in table.colnames:
                 if table.cols._f_col(colname).index:
                     print(
-                        f"dirty flag col {colname}: {table.cols._f_col(colname).index.dirty}"
+                        f"dirty flag col {colname}: "
+                        f"{table.cols._f_col(colname).index.dirty}"
                     )
         # Check the flags
         for colname in table.colnames:
@@ -1272,7 +1276,8 @@ class AutomaticIndexingTestCase(common.TempFileMixin, common.PyTablesTestCase):
             for colname in table.colnames:
                 if table.cols._f_col(colname).index:
                     print(
-                        f"dirty flag col {colname}: {table.cols._f_col(colname).index.dirty}"
+                        f"dirty flag col {colname}: "
+                        f"{table.cols._f_col(colname).index.dirty}"
                     )
         for colname in table.colnames:
             if table.cols._f_col(colname).index:
@@ -1391,7 +1396,8 @@ class AutomaticIndexingTestCase(common.TempFileMixin, common.PyTablesTestCase):
             for colname in table.colnames:
                 if table.cols._f_col(colname).index:
                     print(
-                        f"dirty flag col {colname}: {table.cols._f_col(colname).index.dirty}"
+                        f"dirty flag col {colname}: "
+                        f"{table.cols._f_col(colname).index.dirty}"
                     )
         for colname in table.colnames:
             if table.cols._f_col(colname).index:
@@ -1460,7 +1466,8 @@ class AutomaticIndexingTestCase(common.TempFileMixin, common.PyTablesTestCase):
             for colname in table2.colnames:
                 if table2.cols._f_col(colname).index:
                     print(
-                        f"dirty flag col {colname}: {table2.cols._f_col(colname).index.dirty}"
+                        f"dirty flag col {colname}: "
+                        f"{table2.cols._f_col(colname).index.dirty}"
                     )
         for colname in table2.colnames:
             if table2.cols._f_col(colname).index:
@@ -1586,7 +1593,8 @@ class AutomaticIndexingTestCase(common.TempFileMixin, common.PyTablesTestCase):
             for colname in table2.colnames:
                 if table2.cols._f_col(colname).index:
                     print(
-                        f"dirty flag col {colname}: {table2.cols._f_col(colname).index.dirty}"
+                        f"dirty flag col {colname}: "
+                        f"{table2.cols._f_col(colname).index.dirty}"
                     )
         for colname in table2.colnames:
             if table2.cols._f_col(colname).index and table2.autoindex:
@@ -2646,7 +2654,7 @@ class Issue156TestBase(common.TempFileMixin, common.PyTablesTestCase):
         self.h5file.flush()
 
         # fill table with 10 random numbers
-        for k in range(10):
+        for _k in range(10):
             row = table.row
             row["frame"] = np.random.randint(0, 2**16 - 1)
             row["Bar/code"] = np.random.randint(0, 2**16 - 1)
@@ -2830,7 +2838,7 @@ class TestIndexingNans(common.TempFileMixin, common.PyTablesTestCase):
         )
 
         r = table.row
-        for x in range(100):
+        for _x in range(100):
             for i in range(5):
                 r["index"] = i
                 r["values"] = np.nan if i == 2 or i == 3 else i
@@ -3229,62 +3237,99 @@ class Float16IndexTestCase(common.TempFileMixin, common.PyTablesTestCase):
             self.table.cols.x.remove_index()
 
 
+class UInt64IndexTestCase(common.TempFileMixin, common.PyTablesTestCase):
+    def test_create_index_kinds(self):
+        table = self.h5file.create_table(
+            "/", "table", {"value": tb.UInt64Col()}
+        )
+        values = np.array([2**64 - 1, 0, 2**63], dtype=np.uint64)
+        table.append(values.view([("value", np.uint64)]))
+        for kind in ("ultralight", "light", "medium", "full"):
+            with self.subTest(kind=kind):
+                table.cols.value.create_index(
+                    kind=kind, _blocksizes=SMALL_BLOCKSIZES
+                )
+                self.assertEqual(table.cols.value.index.nelements, len(values))
+                table.cols.value.remove_index()
+
+    def test_sorted_index_preserves_unsigned_order_after_reopen(self):
+        values = np.array(
+            [2**64 - 1, 0, 2**63 + 1, 2**63 - 1, 2**63, 1] * 40,
+            dtype=np.uint64,
+        )
+        table = self.h5file.create_table(
+            "/", "table", {"value": tb.UInt64Col()}
+        )
+        table.append(values.view([("value", np.uint64)]))
+        table.cols.value.create_csindex(_blocksizes=SMALL_BLOCKSIZES)
+
+        expected = np.sort(values)
+        np.testing.assert_array_equal(
+            table.read_sorted("value", field="value", checkCSI=True), expected
+        )
+
+        self._reopen(mode="r")
+        table = self.h5file.root.table
+        np.testing.assert_array_equal(
+            table.read_sorted("value", field="value", checkCSI=True), expected
+        )
+
+
 def suite():
-    theSuite = common.unittest.TestSuite()
+    the_suite = common.unittest.TestSuite()
 
-    niter = 1
-    # heavy = 1  # Uncomment this only for testing purposes!
+    the_suite.addTest(common.make_suite(BasicReadTestCase))
+    the_suite.addTest(common.make_suite(ZlibReadTestCase))
+    the_suite.addTest(common.make_suite(BloscReadTestCase))
+    the_suite.addTest(common.make_suite(LZOReadTestCase))
+    the_suite.addTest(common.make_suite(Bzip2ReadTestCase))
+    the_suite.addTest(common.make_suite(ShuffleReadTestCase))
+    the_suite.addTest(common.make_suite(Fletcher32ReadTestCase))
+    the_suite.addTest(common.make_suite(ShuffleFletcher32ReadTestCase))
+    the_suite.addTest(common.make_suite(OneHalfTestCase))
+    the_suite.addTest(common.make_suite(UpperBoundTestCase))
+    the_suite.addTest(common.make_suite(LowerBoundTestCase))
+    the_suite.addTest(common.make_suite(AI1TestCase))
+    the_suite.addTest(common.make_suite(AI2TestCase))
+    the_suite.addTest(common.make_suite(AI9TestCase))
+    the_suite.addTest(common.make_suite(DeepTableIndexTestCase))
+    the_suite.addTest(common.make_suite(IndexPropsChangeTestCase))
+    the_suite.addTest(common.make_suite(IndexFiltersTestCase))
+    the_suite.addTest(common.make_suite(OldIndexTestCase))
+    the_suite.addTest(common.make_suite(CompletelySortedIndexTestCase))
+    the_suite.addTest(common.make_suite(ManyNodesTestCase))
+    the_suite.addTest(common.make_suite(ReadSortedIndex0))
+    the_suite.addTest(common.make_suite(ReadSortedIndex3))
+    the_suite.addTest(common.make_suite(ReadSortedIndex6))
+    the_suite.addTest(common.make_suite(ReadSortedIndex9))
+    the_suite.addTest(common.make_suite(Issue156TestCase01))
+    the_suite.addTest(common.make_suite(Issue156TestCase02))
+    the_suite.addTest(common.make_suite(Issue119Time32ColTestCase))
+    the_suite.addTest(common.make_suite(Issue119Time64ColTestCase))
+    the_suite.addTest(common.make_suite(TestIndexingNans))
+    the_suite.addTest(common.make_suite(IndexLimitsTestCase))
+    the_suite.addTest(common.make_suite(LightIndexBlocksTestCase))
+    the_suite.addTest(common.make_suite(Issue699TestCase))
+    the_suite.addTest(common.make_suite(MismatchedIndexCacheTestCase))
+    the_suite.addTest(common.make_suite(MismatchedLastRowTestCase))
+    the_suite.addTest(common.make_suite(IndexShorterThanTableTestCase))
+    the_suite.addTest(common.make_suite(IndexTempFileTestCase))
+    the_suite.addTest(common.make_suite(Float16IndexTestCase))
 
-    for n in range(niter):
-        theSuite.addTest(common.make_suite(BasicReadTestCase))
-        theSuite.addTest(common.make_suite(ZlibReadTestCase))
-        theSuite.addTest(common.make_suite(BloscReadTestCase))
-        theSuite.addTest(common.make_suite(LZOReadTestCase))
-        theSuite.addTest(common.make_suite(Bzip2ReadTestCase))
-        theSuite.addTest(common.make_suite(ShuffleReadTestCase))
-        theSuite.addTest(common.make_suite(Fletcher32ReadTestCase))
-        theSuite.addTest(common.make_suite(ShuffleFletcher32ReadTestCase))
-        theSuite.addTest(common.make_suite(OneHalfTestCase))
-        theSuite.addTest(common.make_suite(UpperBoundTestCase))
-        theSuite.addTest(common.make_suite(LowerBoundTestCase))
-        theSuite.addTest(common.make_suite(AI1TestCase))
-        theSuite.addTest(common.make_suite(AI2TestCase))
-        theSuite.addTest(common.make_suite(AI9TestCase))
-        theSuite.addTest(common.make_suite(DeepTableIndexTestCase))
-        theSuite.addTest(common.make_suite(IndexPropsChangeTestCase))
-        theSuite.addTest(common.make_suite(IndexFiltersTestCase))
-        theSuite.addTest(common.make_suite(OldIndexTestCase))
-        theSuite.addTest(common.make_suite(CompletelySortedIndexTestCase))
-        theSuite.addTest(common.make_suite(ManyNodesTestCase))
-        theSuite.addTest(common.make_suite(ReadSortedIndex0))
-        theSuite.addTest(common.make_suite(ReadSortedIndex3))
-        theSuite.addTest(common.make_suite(ReadSortedIndex6))
-        theSuite.addTest(common.make_suite(ReadSortedIndex9))
-        theSuite.addTest(common.make_suite(Issue156TestCase01))
-        theSuite.addTest(common.make_suite(Issue156TestCase02))
-        theSuite.addTest(common.make_suite(Issue119Time32ColTestCase))
-        theSuite.addTest(common.make_suite(Issue119Time64ColTestCase))
-        theSuite.addTest(common.make_suite(TestIndexingNans))
-        theSuite.addTest(common.make_suite(IndexLimitsTestCase))
-        theSuite.addTest(common.make_suite(LightIndexBlocksTestCase))
-        theSuite.addTest(common.make_suite(Issue699TestCase))
-        theSuite.addTest(common.make_suite(MismatchedIndexCacheTestCase))
-        theSuite.addTest(common.make_suite(MismatchedLastRowTestCase))
-        theSuite.addTest(common.make_suite(IndexShorterThanTableTestCase))
-        theSuite.addTest(common.make_suite(IndexTempFileTestCase))
-        theSuite.addTest(common.make_suite(Float16IndexTestCase))
+    the_suite.addTest(common.make_suite(UInt64IndexTestCase))
+
     if common.heavy:
         # These are too heavy for normal testing
-        theSuite.addTest(common.make_suite(AI4bTestCase))
-        theSuite.addTest(common.make_suite(AI5TestCase))
-        theSuite.addTest(common.make_suite(AI6TestCase))
-        theSuite.addTest(common.make_suite(AI7TestCase))
-        theSuite.addTest(common.make_suite(AI8TestCase))
-        theSuite.addTest(common.make_suite(AI10TestCase))
-        theSuite.addTest(common.make_suite(AI11TestCase))
-        theSuite.addTest(common.make_suite(AI12TestCase))
+        the_suite.addTest(common.make_suite(AI4bTestCase))
+        the_suite.addTest(common.make_suite(AI5TestCase))
+        the_suite.addTest(common.make_suite(AI6TestCase))
+        the_suite.addTest(common.make_suite(AI7TestCase))
+        the_suite.addTest(common.make_suite(AI8TestCase))
+        the_suite.addTest(common.make_suite(AI10TestCase))
+        the_suite.addTest(common.make_suite(AI11TestCase))
+        the_suite.addTest(common.make_suite(AI12TestCase))
 
-    return theSuite
+    return the_suite
 
 
 if __name__ == "__main__":
