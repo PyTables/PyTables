@@ -1088,7 +1088,7 @@ if __name__ == "__main__":
                 abi3_ext_kwargs["py_limited_api"] = True
             # No limited API build for Pyhhon v3.13 and v3.14
         else:  # not is_freethreaded():
-            abi3_macros.append(("Py_LIMITED_API", "0x30C0000"))  # 3.12
+            abi3_macros.append(("Py_LIMITED_API", "0x030B0000"))  # 3.11
             abi3_cflags = f"-D{'='.join(abi3_macros[-1])}"
             abi3_ext_kwargs["py_limited_api"] = True
         print("* ABI3 macros:", abi3_macros)
