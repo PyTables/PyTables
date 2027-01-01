@@ -147,45 +147,20 @@ class PyTablesDB(DB):
         # condition = "((inf<=col4) | (col4<sup)) & ((inf<col2) & (col2<sup))"
         # condition = "((inf<=col4) & (col4<sup)) | ((inf<col2) & (col2<sup))"
         # condition = "((inf<=col4) & (col4<sup)) & ((inf<col2) & (col2<sup))"
-        # condition = "((inf2<=col3) & (col3<sup2)) | ((inf1<col1) & (col1<sup1))"
         # print "lims-->", inf1, inf2, sup1, sup2
         condition = "((inf2<=col) & (col<sup2)) | ((inf1<col2) & (col2<sup1))"
         condition += " & ((col1+3.1*col2+col3*col4) > 3)"
-        # condition += " & (col2*(col3+3.1)+col3*col4 > col1)"
-        #        condition = "(inf<=col) & (col<=sup) & (col3 >= 0)"
-        # #        condition = "(inf<=col) & (col<=sup)"
-        #         condition = "(%s<=col) & (col<=%s)" % \
-        #                     (self.rng[0]+base, self.rng[1]+base)
-        # condition = "(%s<=col1*col2) & (col3*col4<=%s)" % \
-        #             (self.rng[0]+base, self.rng[1]+base)
-        # condition = "(col**2.4==%s)" % (self.rng[0]+base)
-        # condition = "(col==%s)" % (self.rng[0]+base)
-        # condvars = {"col": colobj}
-        # c = self.condvars
-        # print "condvars-->", c['inf'], c['sup'], c['inf2'], c['sup2']
         if colobj.is_indexed:
             results = [
                 r[column] for r in table.where(condition, self.condvars)
             ]
-        #             coords = table.get_where_list(condition, self.condvars)
-        #             results = table.read_coordinates(coords, field=column)
-
-        #            results = table.read_where(condition, self.condvars, field=column)
 
         elif inkernel:
             print("Performing in-kernel query")
             results = [
                 r[column] for r in table.where(condition, self.condvars)
             ]
-            # coords = [r.nrow for r in table.where(condition, self.condvars)]
-            # results = table.read_coordinates(coords)
-        #             for r in table.where(condition, self.condvars):
-        #                 var = r[column]
-        #                 ncoords += 1
         else:
-            #             coords = [r.nrow for r in table
-            #                       if (self.rng[0]+base <= r[column] <= self.rng[1]+base)]
-            #             results = table.read_coordinates(coords)
             print("Performing regular query")
             results = [
                 r[column]

@@ -1452,7 +1452,7 @@ class ShapeTestCase(common.TempFileMixin, common.PyTablesTestCase):
         table = self.h5file.create_table(self.h5file.root, "table", RecordT)
         row = table.row
         # Fill the table with some rows with default values
-        for i in range(1):
+        for _i in range(1):
             row.append()
 
         # Flush the buffer for this table
@@ -2478,43 +2478,42 @@ class UpdateRowTestCase4(UpdateRowTestCase):
 
 
 def suite():
-    theSuite = common.unittest.TestSuite()
-    niter = 1
+    the_suite = common.unittest.TestSuite()
     # common.heavy = 1  # Uncomment this only for testing purposes
 
-    for n in range(niter):
-        theSuite.addTest(common.make_suite(BasicWriteTestCase))
-        theSuite.addTest(common.make_suite(DictWriteTestCase))
-        theSuite.addTest(common.make_suite(RecordDTWriteTestCase))
-        theSuite.addTest(common.make_suite(NumPyDTWriteTestCase))
-        theSuite.addTest(common.make_suite(RecArrayOneWriteTestCase))
-        theSuite.addTest(common.make_suite(RecArrayTwoWriteTestCase))
-        theSuite.addTest(common.make_suite(RecArrayThreeWriteTestCase))
-        theSuite.addTest(common.make_suite(RecArrayAlignedWriteTestCase))
-        theSuite.addTest(common.make_suite(CompressZLIBTablesTestCase))
-        theSuite.addTest(common.make_suite(CompressTwoTablesTestCase))
-        theSuite.addTest(common.make_suite(IterRangeTestCase))
-        theSuite.addTest(common.make_suite(RecArrayRangeTestCase))
-        theSuite.addTest(common.make_suite(GetColRangeTestCase))
-        theSuite.addTest(common.make_suite(DefaultValues))
-        theSuite.addTest(common.make_suite(RecArrayIO))
-        theSuite.addTest(common.make_suite(ShapeTestCase1))
-        theSuite.addTest(common.make_suite(ShapeTestCase2))
-        theSuite.addTest(common.make_suite(SetItemTestCase1))
-        theSuite.addTest(common.make_suite(SetItemTestCase2))
-        theSuite.addTest(common.make_suite(SetItemTestCase3))
-        theSuite.addTest(common.make_suite(SetItemTestCase4))
-        theSuite.addTest(common.make_suite(UpdateRowTestCase1))
-        theSuite.addTest(common.make_suite(UpdateRowTestCase2))
-        theSuite.addTest(common.make_suite(UpdateRowTestCase3))
-        theSuite.addTest(common.make_suite(UpdateRowTestCase4))
-        theSuite.addTest(common.make_suite(CompressBloscTablesTestCase))
-        theSuite.addTest(common.make_suite(CompressLZOTablesTestCase))
-    if common.heavy:
-        theSuite.addTest(common.make_suite(CompressBzip2TablesTestCase))
-        theSuite.addTest(common.make_suite(BigTablesTestCase))
+    the_suite.addTest(common.make_suite(BasicWriteTestCase))
+    the_suite.addTest(common.make_suite(DictWriteTestCase))
+    the_suite.addTest(common.make_suite(RecordDTWriteTestCase))
+    the_suite.addTest(common.make_suite(NumPyDTWriteTestCase))
+    the_suite.addTest(common.make_suite(RecArrayOneWriteTestCase))
+    the_suite.addTest(common.make_suite(RecArrayTwoWriteTestCase))
+    the_suite.addTest(common.make_suite(RecArrayThreeWriteTestCase))
+    the_suite.addTest(common.make_suite(RecArrayAlignedWriteTestCase))
+    the_suite.addTest(common.make_suite(CompressZLIBTablesTestCase))
+    the_suite.addTest(common.make_suite(CompressTwoTablesTestCase))
+    the_suite.addTest(common.make_suite(IterRangeTestCase))
+    the_suite.addTest(common.make_suite(RecArrayRangeTestCase))
+    the_suite.addTest(common.make_suite(GetColRangeTestCase))
+    the_suite.addTest(common.make_suite(DefaultValues))
+    the_suite.addTest(common.make_suite(RecArrayIO))
+    the_suite.addTest(common.make_suite(ShapeTestCase1))
+    the_suite.addTest(common.make_suite(ShapeTestCase2))
+    the_suite.addTest(common.make_suite(SetItemTestCase1))
+    the_suite.addTest(common.make_suite(SetItemTestCase2))
+    the_suite.addTest(common.make_suite(SetItemTestCase3))
+    the_suite.addTest(common.make_suite(SetItemTestCase4))
+    the_suite.addTest(common.make_suite(UpdateRowTestCase1))
+    the_suite.addTest(common.make_suite(UpdateRowTestCase2))
+    the_suite.addTest(common.make_suite(UpdateRowTestCase3))
+    the_suite.addTest(common.make_suite(UpdateRowTestCase4))
+    the_suite.addTest(common.make_suite(CompressBloscTablesTestCase))
+    the_suite.addTest(common.make_suite(CompressLZOTablesTestCase))
 
-    return theSuite
+    if common.heavy:
+        the_suite.addTest(common.make_suite(CompressBzip2TablesTestCase))
+        the_suite.addTest(common.make_suite(BigTablesTestCase))
+
+    return the_suite
 
 
 if __name__ == "__main__":

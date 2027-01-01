@@ -41,7 +41,9 @@ def _get_parser():
         "--sort-by",
         type=str,
         dest="sort_by",
-        help='artificially order nodes, can be either "size", "name" or "none"',
+        help=(
+            'artificially order nodes, can be either "size", "name" or "none"'
+        ),
     )
     parser.add_argument(
         "--print-size",
@@ -144,7 +146,7 @@ def get_tree_str(
     sort_by=None,
     use_si_units=False,
 ):
-    """Return a string representing the tree structure, and the summary info."""
+    """Return a string representing the tree structure, and summary info."""
     root = f.get_node(where)
     root._g_check_open()
     start_depth = root._v_depth
@@ -450,14 +452,13 @@ def bytes2human(use_si_units=False):
         prefixes = "TiB", "GiB", "MiB", "KiB", "B"
         values = 2**40, 2**30, 2**20, 2**10, 1
 
-    def b2h(nbytes):
-
+    def b2h(nbytes) -> str:
         for prefix, value in zip(prefixes, values, strict=False):
             scaled = nbytes / value
+            units = prefix
             if scaled >= 1:
                 break
-
-        return f"{scaled:.1f}{prefix}"
+        return f"{scaled:.1f}{units}"
 
     return b2h
 

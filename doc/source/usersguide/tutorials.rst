@@ -145,7 +145,9 @@ Let's now create a Table (see :ref:`TableClassDescr`) object as a branch off
 the newly-created group. We do that by calling the :meth:`File.create_table`
 method of the h5file object::
 
-    >>> table = h5file.create_table(group, 'readout', Particle, "Readout example")
+    >>> table = h5file.create_table(
+    ...     group, 'readout', Particle, "Readout example"
+    ... )
 
 We create the Table instance under group. We assign this table the node name
 "*readout*". The Particle class declared before is the *description*
@@ -243,7 +245,11 @@ Ok. We have our data on disk, and now we need to access it and select from
 specific columns the values we are interested in. See the example below::
 
     >>> table = h5file.root.detector.readout
-    >>> pressure = [x['pressure'] for x in table.iterrows() if x['TDCcount'] > 3 and 20 <= x['pressure'] < 50]
+    >>> pressure = [
+    ...     x['pressure']
+    ...     for x in table.iterrows()
+    ...     if x['TDCcount'] > 3 and 20 <= x['pressure'] < 50
+    ... ]
     >>> pressure
     [25.0, 36.0, 49.0]
 
@@ -272,7 +278,12 @@ use them through :meth:`Table.where` and other related methods.
 Let's use an in-kernel selection to query the name column for the same set of
 cuts::
 
-    >>> names = [ x['name'] for x in table.where("""(TDCcount > 3) & (20 <= pressure) & (pressure < 50)""") ]
+    >>> names = [
+    ...     x['name']
+    ...     for x in table.where(
+    ...         """(TDCcount > 3) & (20 <= pressure) & (pressure < 50)"""
+    ...     )
+    ... ]
     >>> names
     ['Particle:      5', 'Particle:      6', 'Particle:      7']
 
@@ -301,7 +312,9 @@ PyTables, so be sure that you use them a lot. See :ref:`condition_syntax` and
     The code below will work fine in Python 2 but will fail with a
     :exc:`TypeError` in Python 3::
 
-        >>> condition = '(name == "Particle:      5") | (name == "Particle:      7")'
+        >>> condition = (
+        ...     '(name == "Particle:      5") | (name == "Particle:      7")'
+        ... )
         >>> for record in table.where(condition):  # TypeError in Python3
         ...     # do something with "record"
 
@@ -311,7 +324,9 @@ PyTables, so be sure that you use them a lot. See :ref:`condition_syntax` and
 
     The correct way to write the condition is::
 
-        >>> condition = '(name == b"Particle:      5") | (name == b"Particle:      7")'
+        >>> condition = (
+        ...     '(name == b"Particle:      5") | (name == b"Particle:      7")'
+        ... )
 
 That's enough about selections for now. The next section will show you how to
 save these selected results to a file.
@@ -324,14 +339,21 @@ will create a new group columns branching off the root group. Afterwards,
 under this group, we will create two arrays that will contain the selected
 data. First, we create the group::
 
-    >>> gcolumns = h5file.create_group(h5file.root, "columns", "Pressure and Name")
+    >>> gcolumns = h5file.create_group(
+    ...     h5file.root, "columns", "Pressure and Name"
+    ... )
 
 Note that this time we have specified the first parameter using *natural
 naming* (h5file.root) instead of with an absolute path string ("/").
 
 Now, create the first of the two Array objects we've just mentioned::
 
-    >>> h5file.create_array(gcolumns, 'pressure', np.array(pressure), "Pressure column selection")
+    >>> h5file.create_array(
+    ...     gcolumns,
+    ...     'pressure',
+    ...     np.array(pressure),
+    ...     "Pressure column selection"
+    ... )
     /columns/pressure (Array(3,)) 'Pressure column selection'
       atom := Float64Atom(shape=(), dflt=0.0)
       maindim := 0
@@ -392,8 +414,8 @@ object to close the file before exiting Python::
     $
 
 You have now created your first PyTables file with a table and two arrays.
-You can examine it with any generic HDF5 tool, such as h5dump or h5ls. Here is
-what the tutorial1.h5 looks like when read with the h5ls program.
+You can examine it with any generic HDF5 tool, such as ``h5dump`` or ``h5ls``.
+Here is what the tutorial1.h5 looks like when read with the h5ls program.
 
 .. code-block:: bash
 
@@ -432,7 +454,7 @@ utils/ directory).
     /detector (Group) 'Detector information'
     /detector/readout (Table(10,)) 'Readout example'
 
-You can pass the `-v` or `-d` options to ptdump if you want
+You can pass the ``-v`` or ``-d`` options to ptdump if you want
 more verbosity. Try them out!
 
 Also, in :ref:`Figure 1 <tutorial1-1-tableview>`, you can admire how the
@@ -750,7 +772,9 @@ file written to disk.
 Attributes are a useful mechanism to add persistent (meta) information to
 your data.
 
-Starting with PyTables 3.9.0, you can also set, delete, or rename attributes on individual columns. The API is designed to behave the same way as attributes on a table::
+Starting with PyTables 3.9.0, you can also set, delete, or rename attributes
+on individual columns. The API is designed to behave the same way as
+attributes on a table::
 
     >>> table.cols.pressure.attrs['units'] = 'kPa'
     >>> table.cols.energy.attrs['units'] = 'MeV'
@@ -774,7 +798,12 @@ instance variables. Let's take a look at some examples::
     >>> print("Table variable names with their type and shape:")
     Table variable names with their type and shape:
     >>> for name in table.colnames:
-    ...     print(name, ':= %s, %s' % (table.coldtypes[name], table.coldtypes[name].shape))
+    ...     print(
+    ...         name,
+    ...         ':= %s, %s' % (
+    ...             table.coldtypes[name], table.coldtypes[name].shape
+    ...         )
+    ...     )
     ADCcount := uint16, ()
     TDCcount := uint8, ()
     energy := float64, ()
@@ -908,13 +937,14 @@ object to retrieve its data::
     Particle:      7 --> 49.0
 
 You can see that the :meth:`Array.read` method returns an authentic NumPy
-object for the pressureObject instance by looking at the output of the type()
-call. A read() of the nameArray object instance returns a native Python list
-(of strings). The type of the object saved is stored as an HDF5 attribute
-(named FLAVOR) for objects on disk. This attribute is then read as Array
-meta-information (accessible through in the Array.attrs.FLAVOR variable),
-enabling the read array to be converted into the original object. This
-provides a means to save a large variety of objects as arrays with the
+object for the pressureObject instance by looking at the output of the
+``type()`` call. A ``read()`` of the nameArray object instance returns a
+native Python list (of strings). The type of the object saved is stored as
+an HDF5 attribute (named FLAVOR) for objects on disk.
+This attribute is then read as Array meta-information (accessible through
+in the Array.attrs.FLAVOR variable), enabling the read array to be converted
+into the original object.
+This provides a means to save a large variety of objects as arrays with the
 guarantee that you will be able to later recover them in their original form.
 See :meth:`File.create_array` for a complete list of supported objects for the
 Array object class.
@@ -1038,9 +1068,14 @@ Check that the values have been correctly modified!
 PyTables also lets you modify complete sets of rows at the same time. As a
 demonstration of these capability, see the next example::
 
-    >>> table.modify_rows(start=1, step=3,
-    ...                 rows=[(1, 2, 3.0, 4, 5, 6L, 'Particle:   None', 8.0),
-    ...                       (2, 4, 6.0, 8, 10, 12L, 'Particle: None*2', 16.0)])
+    >>> table.modify_rows(
+    ...     start=1,
+    ...     step=3,
+    ...     rows=[
+    ...         (1, 2, 3.0, 4, 5, 6L, 'Particle:   None', 8.0),
+    ...         (2, 4, 6.0, 8, 10, 12L, 'Particle: None*2', 16.0).
+    ...     ]
+    ... )
     2
     >>> print("After modifying the complete third row-->", table[0:5])
     After modifying the complete third row-->
@@ -1057,14 +1092,16 @@ Apart of :meth:`Table.modify_rows`, there exists another method, called
 :meth:`Table.modify_column` to modify specific columns as well.
 
 Finally, there is another way of modifying tables that is generally more
-handy than the one described above. This new way uses the :meth:`Row.update` method of
-the Row instance that is attached to every table, so it
+handy than the one described above. This new way uses the :meth:`Row.update`
+method of the Row instance that is attached to every table, so it
 is meant to be used in table iterators. Take a look at the following example::
 
     >>> for row in table.where('TDCcount <= 2'):
     ...     row['energy'] = row['TDCcount']*2
     ...     row.update()
-    >>> print("After modifying energy column (where TDCcount <=2)-->", table[0:4])
+    >>> print(
+    ...     "After modifying energy column (where TDCcount <=2)-->", table[0:4]
+    ... )
     After modifying energy column (where TDCcount <=2)-->
     [(0, 1, 2.0, 0, 10, 0L, 'Particle:      0', 0.0)
      (1, 2, 4.0, 4, 5, 6L, 'Particle:   None', 8.0)
@@ -1234,7 +1271,9 @@ can be passed to this method::
     # Create 3 new tables
     for tablename in ("TParticle1", "TParticle2", "TParticle3"):
         # Create a table
-        table = fileh.create_table("/Particles", tablename, Particle, "Particles: "+tablename)
+        table = fileh.create_table(
+            "/Particles", tablename, Particle, "Particles: " + tablename
+        )
 
         # Get the record object associated with the table:
         particle = table.row
@@ -1246,10 +1285,10 @@ can be passed to this method::
             particle['lati'] = i
             particle['longi'] = 10 - i
 
-            ########### Detectable errors start here. Play with them!
+            # ########## Detectable errors start here. Play with them!
             particle['pressure'] = i * np.arange(2 * 4).reshape(2, 4)  # Incorrect
-            #particle['pressure'] = i * np.arange(2 * 3).reshape(2, 3) # Correct
-            ########### End of errors
+            # particle['pressure'] = i * np.arange(2 * 3).reshape(2, 3) # Correct
+            # ########## End of errors
 
             particle['temperature'] = i ** 2     # Broadcasting
 
@@ -1262,7 +1301,9 @@ can be passed to this method::
     # Now, go for Events:
     for tablename in ("TEvent1", "TEvent2", "TEvent3"):
         # Create a table in Events group
-        table = fileh.create_table(root.Events, tablename, Event, "Events: "+tablename)
+        table = fileh.create_table(
+            root.Events, tablename, Event, "Events: " + tablename
+        )
 
         # Get the record object associated with the table:
         event = table.row
@@ -1290,7 +1331,11 @@ can be passed to this method::
 
     # Read the records from table "/Events/TEvent3" and select some
     table = root.Events.TEvent3
-    e = [ p['TDCcount'] for p in table if p['ADCcount'] < 20 and 4 <= p['TDCcount'] < 15 ]
+    e = [
+        p['TDCcount']
+        for p in table
+        if p['ADCcount'] < 20 and 4 <= p['TDCcount'] < 15
+    ]
     print(f"Last record ==> {p}")
     print("Selected values ==> {e}")
     print("Total selected records ==> {len(e)}")
@@ -1431,7 +1476,9 @@ First, let's create a file with some group structure::
 Now, we will put some datasets on the /g1 and /g1/g2 groups::
 
     >>> a1 = f1.create_carray(g1, 'a1', tb.Int64Atom(), shape=(10000,))
-    >>> t1 = f1.create_table(g2, 't1', {'f1': tb.IntCol(), 'f2': tb.FloatCol()})
+    >>> t1 = f1.create_table(
+    ...     g2, 't1', {'f1': tb.IntCol(), 'f2': tb.FloatCol()}
+    ... )
 
 We can start the party now.  We are going to create a new group, say /gl,
 where we will put our links and will start creating one hard link too::
@@ -1449,7 +1496,9 @@ different paths to access that table, the original /g1/g2/t1 and the new one
 the new path::
 
     >>> t1.remove()
-    >>> print(f"table continues to be accessible in: ``{f1.get_node('/gl/ht')}``")
+    >>> print(
+    ...     f"table continues to be accessible in: ``{f1.get_node('/gl/ht')}``"
+    ... )
     table continues to be accessible in: ``/gl/ht (Table(0,)) ``
 
 So far so good. Now, let's create a couple of soft links::
@@ -1571,8 +1620,8 @@ management, like creating, deleting, moving or renaming nodes (or complete
 sub-hierarchies) inside a given object tree. You can also undo/redo
 operations (i.e. creation, deletion or modification) of persistent node
 attributes. However, actions which include *internal* modifications of datasets
-(that includes Table.append, Table.modify_rows or Table.remove_rows, among others)
-cannot be currently undone/redone.
+(that includes :meth:`Table.append`, :meth:`Table.modify_rows` or
+:meth:`Table.remove_rows`, among others) cannot be currently undone/redone.
 
 This capability can be useful in many situations, for example when doing
 simulations with multiple branches. When you have to choose a path to follow
@@ -1595,7 +1644,9 @@ explained in the next section.
 First, let's create a file::
 
     >>> import tables
-    >>> fileh = tables.open_file("tutorial3-1.h5", "w", title="Undo/Redo demo 1")
+    >>> fileh = tables.open_file(
+    ...     "tutorial3-1.h5", "w", title="Undo/Redo demo 1"
+    ... )
 
 And now, activate the Undo/Redo feature with the method
 :meth:`File.enable_undo` of File::
@@ -1620,7 +1671,9 @@ also assign a *name* to a mark (see :meth:`File.mark` for more info on
 mark()).
 Now, we are going to create another array::
 
-    >>> another = fileh.create_array('/', 'anotherarray', [4,5], "Another array")
+    >>> another = fileh.create_array(
+    ...     "/", "anotherarray", [4,5], "Another array"
+    ... )
 
 Right. Now, we can start doing funny things. Let's say that we want to pop
 back to the previous mark (that whose value was 1, do you remember?). Let's
@@ -1638,8 +1691,8 @@ tree::
     / (RootGroup) 'Undo/Redo demo 1'
     /anarray (Array(2,)) 'An array'
 
-What happened with the /anotherarray node we've just created? You've guessed it,
-it has disappeared because it was created *after* the mark 1. If you are
+What happened with the /anotherarray node we've just created? You've guessed
+it, it has disappeared because it was created *after* the mark 1. If you are
 curious enough you may ask - where has it gone? Well, it has not been
 deleted completely; it has just been moved into a special, hidden group of
 PyTables that renders it invisible and waiting for a chance to be reborn.
@@ -1654,9 +1707,9 @@ Now, unwind once more, and look at the object tree::
     / (RootGroup) 'Undo/Redo demo 1'
 
 Oops, /anarray has disappeared as well!
-Don't worry, it will visit us again very shortly. So, you might be somewhat lost
-right now; at which mark are we? Let's ask the :meth:`File.get_current_mark`
-method in the file handler::
+Don't worry, it will visit us again very shortly.
+So, you might be somewhat lost right now; at which mark are we?
+Let's ask the :meth:`File.get_current_mark` method in the file handler::
 
     >>> print(fileh.get_current_mark())
     0
@@ -1748,7 +1801,9 @@ Let's introduce the first part of the code::
 
     # Create a 'second' mark
     fileh.mark('second')
-    fileh.create_array('/agroup/agroup2', 'otherarray3', [5,6], 'Another array 3')
+    fileh.create_array(
+        '/agroup/agroup2', 'otherarray3', [5,6], 'Another array 3'
+    )
 
     # Create a 'third' mark
     fileh.mark('third')
@@ -1924,8 +1979,9 @@ a ball out and annotate the time of extraction and the color of the ball::
     >>> class BallExt(tables.IsDescription):
     ...     ballTime = tables.Time32Col()
     ...     ballColor = tables.EnumCol(colors, 'black', base='uint8')
-    >>> tbl = h5f.create_table('/', 'extractions', BallExt, title="Random ball extractions")
-    >>>
+    >>> tbl = h5f.create_table(
+    ...     "/", "extractions", BallExt, title="Random ball extractions"
+    ... )
 
 We declared the ballColor column to be of the enumerated type colors, with a
 default value of black. We also stated that we are going to store concrete
@@ -1939,13 +1995,13 @@ Let us use some random values to fill the table::
     >>> row = tbl.row
     >>> for i in range(10):
     ...     row['ballTime'] = now + i
-    ...     row['ballColor'] = colors[random.choice(colorList)]  # take note of this
+    ...     row['ballColor'] = colors[random.choice(colorList)]  # note this
     ...     row.append()
     >>>
 
 Notice how we used the __getitem__() call of colors to get the concrete value
-to store in ballColor. This way of appending values to a table automatically checks
-for the validity on enumerated values. For instance::
+to store in ballColor. This way of appending values to a table automatically
+checks for the validity on enumerated values. For instance::
 
     >>> row['ballTime'] = now + 42
     >>> row['ballColor'] = 1234
@@ -1964,7 +2020,9 @@ table we can see the result of insertions::
     >>> for r in tbl:
     ...     ballTime = r['ballTime']
     ...     ballColor = colors(r['ballColor'])  # notice this
-    ...     print("Ball extracted on %d is of color %s." % (ballTime, ballColor))
+    ...     print(
+    ...         "Ball extracted on %d is of color %s." % (ballTime, ballColor)
+    ...     )
     Ball extracted on 1173785568 is of color green.
     Ball extracted on 1173785569 is of color black.
     Ball extracted on 1173785570 is of color white.
@@ -1977,8 +2035,9 @@ table we can see the result of insertions::
     Ball extracted on 1173785577 is of color white.
 
 As a final note, you may be wondering how to access an enumeration associated
-with ballColor once the file is closed and reopened. You can call tbl.get_enum('ballColor')
-(see :meth:`Table.get_enum`) to get the enumeration back.
+with ballColor once the file is closed and reopened.
+You can call ``tbl.get_enum('ballColor')`` (see :meth:`Table.get_enum`)
+to get the enumeration back.
 
 
 Enumerated arrays
@@ -1993,7 +2052,9 @@ bidimensional values::
 
     >>> workingDays = {'Mon': 1, 'Tue': 2, 'Wed': 3, 'Thu': 4, 'Fri': 5}
     >>> dayRange = tables.EnumAtom(workingDays, 'Mon', base='uint16')
-    >>> earr = h5f.create_earray('/', 'days', dayRange, (0, 2), title="Working day ranges")
+    >>> earr = h5f.create_earray(
+    ...     "/", "days", dayRange, (0, 2), title="Working day ranges"
+    ... )
     >>> earr.flavor = 'python'
 
 Nothing unusual, except for two details. Firstly, we use
@@ -2039,14 +2100,16 @@ done::
 
 Nested structures in tables
 ----------------------------------------
-PyTables supports handling of nested structures (or, in other words, nested datatypes)
-in table objects, allowing you to define nested columns of arbitrary depth.
+PyTables supports handling of nested structures (or, in other words,
+nested datatypes) in table objects, allowing you to define nested columns
+of arbitrary depth.
 
-Why is that useful? Suppose your data has a certain structure on the column level,
-which you would like to represent in the data model. You can do so by creating
-nested subclasses of IsDescription. The benefit is the ability to group
-and retrieve data more easily. Example below may be a bit silly, but it will serve
-as an illustration of the concept::
+Why is that useful? Suppose your data has a certain structure on the
+column level, which you would like to represent in the data model.
+You can do so by creating nested subclasses of IsDescription.
+The benefit is the ability to group and retrieve data more easily.
+Example below may be a bit silly, but it will serve as an illustration of
+the concept::
 
     import tables as tb
 
@@ -2072,7 +2135,14 @@ as an illustration of the concept::
                 x = tb.Float64Col(dflt=1)
                 y = tb.UInt8Col(dflt=1)
 
-NestedDescr is the root class with two *substructures* in it: info1 and info2. Note info1 is an instance of class Info which is defined prior to NestedDescr. info2 is declared within NestedDescr. Also, there is a third substructure, info3, that is in turn declared within substructure info2. You can define positions of substructures in the containing object by declaring special class attribute _v_pos.
+NestedDescr is the root class with two *substructures* in it:
+``info1`` and ``info2``.
+Note info1 is an instance of class Info which is defined prior to
+``NestedDescr``.
+``info2`` is declared within NestedDescr. Also, there is a third substructure,
+``info3``, that is in turn declared within substructure ``info2``.
+You can define positions of substructures in the containing object by
+declaring special class attribute ``_v_pos``.
 
 
 Creating nested tables
@@ -2083,7 +2153,11 @@ that is a table with columns which contain subcolumns::
     >>> fileh = tb.open_file("nested-tut.h5", "w")
     >>> table = fileh.create_table(fileh.root, 'table', NestedDescr)
 
-Done! Now, to populate the table with values, assign a value to each field. Referencing nested fields can be accomplished by providing a full path. Follow the structure defined earlier - use '/' to access each sublevel of the structure, similar to how you would access a subdirectory on a Unix filesystem::
+Done! Now, to populate the table with values, assign a value to each field.
+Referencing nested fields can be accomplished by providing a full path.
+Follow the structure defined earlier - use ``'/'`` to access each sublevel
+of the structure, similar to how you would access a subdirectory on a
+Unix filesystem::
 
     >>> row = table.row
     >>> for i in range(10):
@@ -2097,7 +2171,8 @@ Done! Now, to populate the table with values, assign a value to each field. Refe
     >>> table.nrows
     10
 
-As demonstrated above, substructure's field can be accessed by specifying its full path as defined in the table hierarchy.
+As demonstrated above, substructure's field can be accessed by specifying
+its full path as defined in the table hierarchy.
 
 
 Reading nested tables
@@ -2115,8 +2190,9 @@ would we get? Let's find out::
                   ('info1', [('name', '\|S10'), ('value', '>f8')]),
                   ('color', '>u4')])
 
-What we've got is a NumPy array with a *compound, nested datatype*, i.e. its dtype is
-a list of name-datatype tuples. For every fourth row in the table (note [::4]), we get one resulting row,
+What we've got is a NumPy array with a *compound, nested datatype*,
+i.e. its dtype is a list of name-datatype tuples.
+For every fourth row in the table (note ``[::4]``), we get one resulting row,
 giving a total of three.
 
 You can make use of the above object in many different ways.
@@ -2185,14 +2261,16 @@ instance::
     /table.cols.info2.info3.y (Column(), uint8, idx=None)
 
 To summarize, cols accessor is a very handy and powerful tool to access data
-in nested tables. Don't hesitate to use it, especially when doing interactive work.
+in nested tables. Don't hesitate to use it, especially when doing interactive
+work.
 
 
 Accessing meta-information of nested tables
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 Tables have a *description* attribute, which returns an instance of
 the Description class (see :ref:`DescriptionClassDescr`) with table meta-data.
-It can be helpful in understanding the table structure, including nested columns::
+It can be helpful in understanding the table structure, including nested
+columns::
 
     >>> table.description
     {
@@ -2211,8 +2289,8 @@ It can be helpful in understanding the table structure, including nested columns
 As you can see, it provides very useful information on both the format and
 the structure of columns in your table.
 
-You can use natural naming approach with the description attribute to gain access to subcolumn's
-meta-data::
+You can use natural naming approach with the description attribute to gain
+access to subcolumn's meta-data::
 
     >>> table.description.info1
     {"name": StringCol(itemsize=10, shape=(), dflt='', pos=0),
@@ -2221,7 +2299,8 @@ meta-data::
     {"x": Float64Col(shape=(), dflt=1.0, pos=0),
      "y": UInt8Col(shape=(), dflt=1, pos=1)}
 
-_v_nested_names attribute provides names of columns as well as structures embedded in them::
+``_v_nested_names`` attribute provides names of columns as well as structures
+embedded in them::
 
     >>> table.description._v_nested_names
     [('info2', [('info3', ['x', 'y']), 'name', 'value']),
@@ -2229,11 +2308,12 @@ _v_nested_names attribute provides names of columns as well as structures embedd
     >>> table.description.info1._v_nested_names
     ['name', 'value']
 
-Regardless of which level of the structure is accessed, the output of _v_nested_names contains
-the same kind of information. This is because even for nested structures, a Description
-object is returned.
+Regardless of which level of the structure is accessed, the output of
+``_v_nested_names`` contains the same kind of information.
+This is because even for nested structures, a Description object is returned.
 
-It is possible to create arrays that imitate nested table-like structure with _v_nested_descr attribute::
+It is possible to create arrays that imitate nested table-like structure with
+``_v_nested_descr`` attribute::
 
     >>> import numpy as np
     >>> table.description._v_nested_descr
@@ -2253,8 +2333,8 @@ It is possible to create arrays that imitate nested table-like structure with _v
           dtype=[('info3', [('x', '>f8'), ('y', '|u1')]), ('name', '|S10'),
                  ('value', '>f8')])
 
-Last but not least, there is a special iterator of the Description class: _f_walk,
-which returns different columns of the table::
+Last but not least, there is a special iterator of the Description class:
+``_f_walk``, which returns different columns of the table::
 
     >>> for coldescr in table.description._f_walk():
     ...     print(f"column--> {coldescr}")
@@ -2313,8 +2393,11 @@ Finally, you may want to have a look at your resulting data file.
 Most of the code in this section is also available in
 :file:`examples/nested-tut.py`.
 
-PyTables provides a comprehensive set of tools to work with nested structures and to address your classification needs.
-Try to avoid nesting your data too deeply as it may lead to very long and convoluted series of lists, tuples, and description objects, which can be hard to read and understand.
+PyTables provides a comprehensive set of tools to work with nested structures
+and to address your classification needs.
+Try to avoid nesting your data too deeply as it may lead to very long and
+convoluted series of lists, tuples, and description objects, which can be
+hard to read and understand.
 
 
 Other examples in PyTables distribution
@@ -2329,11 +2412,8 @@ objects, and how it can be used in the real world.
 .. [1] Appending data to arrays is also supported, but you need to create
        special objects called EArray (see :ref:`EArrayClassDescr` for more
        info).
-
 .. [2] Note that you can append not only scalar values to tables,
        but also fully multidimensional array objects.
-
 .. [3] You can even *hide* nodes temporarily. Can you think of a way to do it?
-
 .. [4] In fact, only integer values are supported right now, but
        this may change in the future.

@@ -47,9 +47,9 @@ class BasicBenchmark:
             # Put a mark
             self.fileh.mark()
         # Unwind all marks sequentially
-        for i in range(self.niter):
+        for _i in range(self.niter):
             t1 = clock()
-            for i in range(self.nobjects):
+            for _j in range(self.nobjects):
                 self.fileh.undo()
                 if verbose:
                     print("u", end=" ")
@@ -58,7 +58,7 @@ class BasicBenchmark:
             undo = clock() - t1
             # Rewind all marks sequentially
             t1 = clock()
-            for i in range(self.nobjects):
+            for _k in range(self.nobjects):
                 self.fileh.redo()
                 if verbose:
                     print("r", end=" ")
@@ -85,9 +85,9 @@ class BasicBenchmark:
             # Put a mark
             self.fileh.mark()
         # Unwind all marks sequentially
-        for i in range(self.niter):
+        for _i in range(self.niter):
             t1 = clock()
-            for i in range(self.nobjects):
+            for _j in range(self.nobjects):
                 self.fileh.undo()
                 if verbose:
                     print("u", end=" ")
@@ -96,7 +96,7 @@ class BasicBenchmark:
             undo = clock() - t1
             # Rewind all marks sequentially
             t1 = clock()
-            for i in range(self.nobjects):
+            for _k in range(self.nobjects):
                 self.fileh.redo()
                 if verbose:
                     print("r", end=" ")
@@ -108,7 +108,7 @@ class BasicBenchmark:
                 (
                     "Time for Undo, Redo (copy_children):",
                     undo,
-                    "s, ",
+                    "s,",
                     redo,
                     "s",
                 )
@@ -124,9 +124,9 @@ class BasicBenchmark:
             # Put a mark
             self.fileh.mark()
         # Unwind all marks sequentially
-        for i in range(self.niter):
+        for _i in range(self.niter):
             t1 = clock()
-            for i in range(self.nobjects):
+            for _j in range(self.nobjects):
                 self.fileh.undo()
                 if verbose:
                     print("u", end=" ")
@@ -135,7 +135,7 @@ class BasicBenchmark:
             undo = clock() - t1
             # Rewind all marks sequentially
             t1 = clock()
-            for i in range(self.nobjects):
+            for _k in range(self.nobjects):
                 self.fileh.redo()
                 if verbose:
                     print("r", end=" ")
@@ -165,13 +165,16 @@ if __name__ == "__main__":
     import sys
     import getopt
 
-    usage = f"""usage: {sys.argv[0]} [-v] [-p] [-t test] [-s vecsize] [-n niter] datafile
-              -v verbose  (total dump of profiling)
-              -p do profiling
-              -t {{createNode|copy_children|set_attr|all}} run the specified test
-              -s the size of vectors that are undone/redone
-              -n number of objects in operations
-              -i number of iterations for reading\n"""
+    name = sys.argv[0]
+    usage = f"""\
+usage: {name} [-v] [-p] [-t test] [-s vecsize] [-n niter] datafile
+    -v verbose  (total dump of profiling)
+    -p do profiling
+    -t {{createNode|copy_children|set_attr|all}} run the specified test
+    -s the size of vectors that are undone/redone
+    -n number of objects in operations
+    -i number of iterations for reading
+"""
 
     try:
         opts, pargs = getopt.getopt(sys.argv[1:], "vpt:s:n:i:")

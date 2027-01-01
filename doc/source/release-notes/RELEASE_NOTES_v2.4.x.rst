@@ -37,7 +37,7 @@ New features
   This allows a more fine grained configuration capability.
   Closes :issue:`142`.
 
-- `ndim` (read-only) attribute added to :class:`Leaf`, :class:`Atom` and
+- ``ndim`` (read-only) attribute added to :class:`Leaf`, :class:`Atom` and
   :class:`Col` objects (closes :issue:`126`).
 
 - Added read support for variable length string attributes (non scalar

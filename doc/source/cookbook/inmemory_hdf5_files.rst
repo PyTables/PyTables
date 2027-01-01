@@ -54,7 +54,7 @@ one needs to specify to use the CORE driver::
 Backing store
 =============
 
-In the previous example contents of the in-memory `h5file` are automatically
+In the previous example contents of the in-memory ``h5file`` are automatically
 saved to disk when the file descriptor is closed, so a new
 :file:`new_sample.h5` file is created and all data are transferred to disk.
 
@@ -64,12 +64,16 @@ data in the HDF5 file and depending on how fast the disk I/O is.
 Saving data to disk is the default behavior for the CORE driver in PyTables.
 
 This feature can be controlled using the *driver_core_backing_store*
-parameter of the :func:`tables.open_file` function.  Setting it to `False`
-disables the backing store feature and all changes in the working `h5file`
+parameter of the :func:`tables.open_file` function.  Setting it to ``False``
+disables the backing store feature and all changes in the working ``h5file``
 are lost after closing::
 
-    >>> h5file = tables.open_file("new_sample.h5", "w", driver="H5FD_CORE",
-    ...                           driver_core_backing_store=0)
+    >>> h5file = tables.open_file(
+    ...     "new_sample.h5",
+    ...     "w",
+    ...     driver="H5FD_CORE",
+    ...     driver_core_backing_store=0,
+    ... )
 
 Please note that the *driver_core_backing_store* disables saving of data, not
 loading.
@@ -88,7 +92,7 @@ memory and contents can be actually modified by the user::
     /array2 (Array(20,)) 'New array'
     >>> h5file.close()
 
-Modifications are lost when the `h5file` descriptor is closed.
+Modifications are lost when the ``h5file`` descriptor is closed.
 
 
 Memory images of HDF5 files
@@ -108,25 +112,29 @@ An example of how to get an image::
     >>> image = h5file.get_file_image()
     >>> h5file.close()
 
-The memory ìmage of the :file:`sample.h5` file is copied into the `ìmage`
+The memory image of the :file:`sample.h5` file is copied into the ``image``
 string (of bytes).
 
 .. note::
 
-    the `ìmage` string contains all data stored in the HDF5 file so, of
+    the ``image`` string contains all data stored in the HDF5 file so, of
     course, it can be quite large.
 
-The `ìmage` string can be passed around and can also be used to initialize a
+The ``image`` string can be passed around and can also be used to initialize a
 new HDF5 file descriptor::
 
     >>> import tables
-    >>> h5file = tables.open_file("in-memory-sample.h5", driver="H5FD_CORE",
-                                  driver_core_image=image,
-                                  driver_core_backing_store=0)
+    >>> h5file = tables.open_file(
+    ...     "in-memory-sample.h5",
+    ...     driver="H5FD_CORE",
+    ...     driver_core_image=image,
+    ...     driver_core_backing_store=0,
+    ... )
     >>> print(h5file.root.array)
     /array (Array(300, 300)) 'Array'
-    >>> h5file.set_node_attr(h5file.root, "description", "In memory file example")
-
+    >>> h5file.set_node_attr(
+    ...     h5file.root, "description", "In memory file example"
+    ... )
 
 
 -----

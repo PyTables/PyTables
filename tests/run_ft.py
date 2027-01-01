@@ -72,7 +72,10 @@ class FTTestResult(unittest.TestResult):
 
         saved = self.collected_duration - self.duration
         if saved > 0 and (saved / self.duration) > 0.10:
-            msg += f" (saved {format_ns(self.collected_duration - self.duration)})"
+            msg += (
+                " (saved "
+                f"{format_ns(self.collected_duration - self.duration)})"
+            )
         msg += "\n\n"
 
         msg += "OK" if self.wasSuccessful() else "FAILED"
@@ -186,7 +189,8 @@ class Output:
         stream.flush()
 
 
-_EXCLUDE_CASES = set("""
+_EXCLUDE_CASES = set(
+    """
     tables.filters.Filters
     tables.misc.enum
     tests.test_array.SI1NACloseTestCase
@@ -200,7 +204,8 @@ _EXCLUDE_CASES = set("""
     tests.test_utils.ptdumpTestCase.test_paths_windows
     tests.test_utils.ptrepackTestCase.test_paths_windows
     tests.test_utils.pttreeTestCase.test_paths_windows
-    """.strip().split())
+    """.strip().split()
+)
 
 
 def _match_case(test_id: str) -> bool:

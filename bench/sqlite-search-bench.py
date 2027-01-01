@@ -361,19 +361,23 @@ if __name__ == "__main__":
     except Exception:
         psyco_imported = 0
 
-    usage = f"""usage: {sys.argv[0]} [-v] [-p] [-R] [-h] [-t] [-r] [-w] [-n nrows] [-b file] [-k riter] [-m indexmode] [-N range] datafile
-            -v verbose
-            -p use "psyco" if available
-            -R use Random values for filling
-            -h heavy mode (exclude strings from timings)
-            -t worsT searching case (to emulate PyTables worst cases)
-            -r only read test
-            -w only write test
-            -n the number of rows (in krows)
-            -b bench filename
-            -N introduce (uniform) noise within range into the values
-            -d the interval for look values (int, float) at. Default is 3.
-            -k number of iterations for reading\n"""
+    name = sys.argv[0]
+    usage = f"""\
+usage: {name} [-v] [-p] [-R] [-h] [-t] [-r] [-w] [-n nrows] [-b file]
+        [-k riter] [-m indexmode] [-N range] datafile
+    -v verbose
+    -p use "psyco" if available
+    -R use Random values for filling
+    -h heavy mode (exclude strings from timings)
+    -t worsT searching case (to emulate PyTables worst cases)
+    -r only read test
+    -w only write test
+    -n the number of rows (in krows)
+    -b bench filename
+    -N introduce (uniform) noise within range into the values
+    -d the interval for look values (int, float) at. Default is 3.
+    -k number of iterations for reading
+"""
 
     try:
         opts, pargs = getopt.getopt(sys.argv[1:], "vpRhtrwn:b:k:m:N:d:")
