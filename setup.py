@@ -1080,6 +1080,7 @@ if __name__ == "__main__":
     abi3_macros = []
     abi3_ext_kwargs = {}
     abi3_cflags = ""
+    wheel_options = {}
     if platform.python_implementation() == "CPython":
         if is_freethreaded():
             if sys.version_info >= (3, 15):
@@ -1091,6 +1092,7 @@ if __name__ == "__main__":
             abi3_macros.append(("Py_LIMITED_API", "0x030B0000"))  # 3.11
             abi3_cflags = f"-D{'='.join(abi3_macros[-1])}"
             abi3_ext_kwargs["py_limited_api"] = True
+            wheel_options["py_limited_api"] = "cp311"
         print("* ABI3 macros:", abi3_macros)
         print("* AMI3 extension args:", abi3_ext_kwargs)
 
@@ -1347,4 +1349,5 @@ if __name__ == "__main__":
     setup(
         ext_modules=extensions,
         cmdclass=cmdclass,
+        options={"bdist_wheel": wheel_options},
     )
