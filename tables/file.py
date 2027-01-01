@@ -127,10 +127,15 @@ class _FileRegistry:
 
     def close_all(self) -> None:
         handlers = list(self._handlers)  # make a copy
-        for fileh in handlers:
-            msg = f"Closing remaining open file: {fileh.filename}"
-            warnings.warn(UnclosedFileWarning(msg), stacklevel=2)
-            fileh.close()
+        try:
+            for fileh in handlers:
+                msg = f"Closing remaining open file: {fileh.filename}"
+                warnings.warn(UnclosedFileWarning(msg), stacklevel=2)
+                fileh.close()
+        except HDF5ExtError:
+            # This file is closed now, so go on with the other ones
+            self.close_all()
+            raise
 
 
 # Dict of opened files (keys are filenames and values filehandlers)
@@ -536,7 +541,9 @@ class NodeManager:
 
     @staticmethod
     def _close_nodes(
-        nodepaths: list[str], get_node: Callable[[str], Group | Node]
+        nodepaths: list[str],
+        get_node: Callable[[str], Group | Node],
+        errors: list[Exception],
     ) -> None:
         for nodepath in nodepaths:
             try:
@@ -558,6 +565,9 @@ class NodeManager:
                     del node
                 except ClosedNodeError:
                     pass
+                except Exception as error:
+                    # Close the remaining nodes too
+                    errors.append(error)
 
     def close_subtree(self, prefix: str = "/") -> None:
         """Close a sub-tree of nodes."""
@@ -566,6 +576,7 @@ class NodeManager:
 
         cache = self.cache
         registry = self.registry
+        errors: list[Exception] = []
 
         # Ensure tables are closed before their indices
         paths = [
@@ -573,11 +584,11 @@ class NodeManager:
             for path in cache
             if path.startswith(prefix) and "/_i_" not in path
         ]
-        self._close_nodes(paths, cache.pop)
+        self._close_nodes(paths, cache.pop, errors)
 
         # Close everything else (i.e. indices)
         paths = [path for path in cache if path.startswith(prefix)]
-        self._close_nodes(paths, cache.pop)
+        self._close_nodes(paths, cache.pop, errors)
 
         # Ensure tables are closed before their indices
         paths = [
@@ -585,11 +596,14 @@ class NodeManager:
             for path in registry
             if path.startswith(prefix) and "/_i_" not in path
         ]
-        self._close_nodes(paths, registry.pop)
+        self._close_nodes(paths, registry.pop, errors)
 
         # Close everything else (i.e. indices)
         paths = [path for path in registry if path.startswith(prefix)]
-        self._close_nodes(paths, registry.pop)
+        self._close_nodes(paths, registry.pop, errors)
+
+        if errors:
+            raise errors[0]
 
     def shutdown(self) -> None:
         """Shutdown the node manager."""
@@ -2922,7 +2936,12 @@ class File(hdf5extension.File):
         return (parent, name)
 
     def flush(self) -> None:
-        """Flush all the alive leaves in the object tree."""
+        """Flush all the alive leaves in the object tree.
+
+        An :exc:`HDF5ExtError` is raised if data cannot be written, for
+        instance because the disk is full.
+
+        """
         self._check_open()
 
         # Flush the cache to disk
@@ -2930,7 +2949,12 @@ class File(hdf5extension.File):
         self._flush_file(0)  # 0 means local scope, 1 global (virtual) scope
 
     def close(self) -> None:
-        """Flush all the alive leaves in object tree and close the file."""
+        """Flush all the alive leaves in object tree and close the file.
+
+        An :exc:`HDF5ExtError` is raised if data cannot be written, for
+        instance because the disk is full.  The file is closed anyway.
+
+        """
         # If the file is already closed, return immediately
         if not self.isopen:
             return
@@ -2943,45 +2967,46 @@ class File(hdf5extension.File):
 
         filename = self.filename
 
-        if self._undoEnabled and self._iswritable():
-            # Save the current mark and current action
-            self._actionlog.attrs._g__setattr("CURMARK", self._curmark)
-            self._actionlog.attrs._g__setattr("CURACTION", self._curaction)
+        try:
+            if self._undoEnabled and self._iswritable():
+                # Save the current mark and current action
+                self._actionlog.attrs._g__setattr("CURMARK", self._curmark)
+                self._actionlog.attrs._g__setattr("CURACTION", self._curaction)
 
-        # Close all loaded nodes.
-        if hasattr(self, "root"):
-            self.root._f_close()
+            # Close all loaded nodes.
+            if hasattr(self, "root"):
+                self.root._f_close()
 
-        self._node_manager.shutdown()
+            self._node_manager.shutdown()
 
-        # Post-conditions
-        assert len(self._node_manager.cache) == 0, (
-            "cached nodes remain after closing: "
-            f"{list(self._node_manager.cache)}"
-        )
+            # Post-conditions
+            assert len(self._node_manager.cache) == 0, (
+                "cached nodes remain after closing: "
+                f"{list(self._node_manager.cache)}"
+            )
 
-        # No other nodes should have been revived.
-        assert len(self._node_manager.registry) == 0, (
-            "alive nodes remain after closing: "
-            f"{list(self._node_manager.registry)}"
-        )
+            # No other nodes should have been revived.
+            assert len(self._node_manager.registry) == 0, (
+                "alive nodes remain after closing: "
+                f"{list(self._node_manager.registry)}"
+            )
+        finally:
+            # After the objects are disconnected, destroy the
+            # object dictionary using the brute force ;-)
+            # This should help to the garbage collector
+            self.__dict__.clear()
 
-        # Close the file
-        self._close_file()
+            # Set the flag to indicate that the file is closed
+            self.isopen = 0
 
-        # After the objects are disconnected, destroy the
-        # object dictionary using the brute force ;-)
-        # This should help to the garbage collector
-        self.__dict__.clear()
+            # Restore the filename attribute that is used by _FileRegistry
+            self.filename = filename
 
-        # Set the flag to indicate that the file is closed
-        self.isopen = 0
+            # Delete the entry from the registry of opened files
+            _open_files.remove(self)
 
-        # Restore the filename attribute that is used by _FileRegistry
-        self.filename = filename
-
-        # Delete the entry from the registry of opened files
-        _open_files.remove(self)
+            # Close the file.  This comes last, as it can raise an error.
+            self._close_file()
 
     def __enter__(self) -> Self:
         """Enter a context and return the same file."""

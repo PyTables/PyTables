@@ -7,6 +7,7 @@ import math
 import operator
 import tempfile
 import warnings
+import contextlib
 from time import perf_counter as clock
 from time import process_time as cpuclock
 from typing import TYPE_CHECKING, Literal
@@ -32,7 +33,7 @@ from .idxutils import (
     calc_chunksize,
     get_reduction_level,
 )
-from .exceptions import PerformanceWarning
+from .exceptions import HDF5ExtError, PerformanceWarning
 from .utilsextension import (
     bisect_left,
     bisect_right,
@@ -1376,7 +1377,10 @@ class Index(NotLoggedMixin, Group, indexesextension.Index):
         if self.verbose:
             print("Deleting temporaries...")
         self.tmp = None
-        self.tmpfile.close()
+        # The temporaries are not needed any more, so it does not matter if
+        # they cannot be written.
+        with contextlib.suppress(HDF5ExtError):
+            self.tmpfile.close()
         Path(self.tmpfilename).unlink()
         Path(self.tmpdirname).rmdir()
         self.tmpfilename = None

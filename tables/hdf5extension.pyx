@@ -809,13 +809,18 @@ cdef class File:
     return descriptor[0]
 
   def _flush_file(self, scope):
-    # Close the file
-    H5Fflush(self.file_id, scope)
+    # Flush the file
+    if H5Fflush(self.file_id, scope) < 0:
+      raise HDF5ExtError(f"Problems flushing the file '{self.name}'")
 
   def _close_file(self):
+    cdef herr_t ret
+
     # Close the file
-    H5Fclose(self.file_id)
+    ret = H5Fclose(self.file_id)
     self.file_id = 0    # Means file closed
+    if ret < 0:
+      raise HDF5ExtError(f"Problems closing the file '{self.name}'")
 
   # This method is moved out of scope, until we provide code to delete
   # the memory booked by this extension types
@@ -1395,8 +1400,9 @@ cdef class Group(Node):
     return retvalue
 
   def _g_flush_group(self):
-    # Close the group
-    H5Fflush(self.group_id, H5F_SCOPE_GLOBAL)
+    # Flush the group (in fact, the entire buffers in file!)
+    if H5Fflush(self.group_id, H5F_SCOPE_GLOBAL) < 0:
+      raise HDF5ExtError(f"Problems flushing the Group {self.name}")
 
   def _g_close_group(self):
     cdef int ret
@@ -1734,7 +1740,8 @@ cdef class Leaf(Node):
   def _g_flush(self):
     # Flush the dataset (in fact, the entire buffers in file!)
     if self.dataset_id >= 0:
-        H5Fflush(self.dataset_id, H5F_SCOPE_GLOBAL)
+      if H5Fflush(self.dataset_id, H5F_SCOPE_GLOBAL) < 0:
+        raise HDF5ExtError(f"Problems flushing the node '{self.name}'")
 
   def _g_close(self):
     # Close dataset in HDF5 space
@@ -1746,7 +1753,8 @@ cdef class Leaf(Node):
     if self.base_type_id >= 0:
       H5Tclose(self.base_type_id)
     if self.dataset_id >= 0:
-      H5Dclose(self.dataset_id)
+      if H5Dclose(self.dataset_id) < 0:
+        raise HDF5ExtError(f"Problems closing the node '{self.name}'")
 
 
 cdef void* _array_data(ndarray arr):

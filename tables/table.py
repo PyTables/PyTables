@@ -3427,7 +3427,12 @@ very small/large chunksize, you may want to increase/decrease it.""",
 
         # Flush right now so the row object does not get in the middle.
         if flush:
-            self.flush()
+            try:
+                self.flush()
+            finally:
+                # Close the table even if it cannot be flushed.
+                self._f_close(flush=False)
+            return
 
         self._discard_mod_rows()
 

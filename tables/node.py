@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import warnings
 import functools
+import contextlib
 from typing import TYPE_CHECKING, Any
 from collections.abc import Callable
 
@@ -13,6 +14,7 @@ from .registry import class_id_dict, class_name_dict
 from .undoredo import move_to_shadow
 from .exceptions import (
     NodeError,
+    HDF5ExtError,
     ClosedNodeError,
     UndoRedoWarning,
     PerformanceWarning,
@@ -525,8 +527,10 @@ class Node(metaclass=MetaNode):
         # Remove the node from the PyTables hierarchy.
         parent = self._v_parent
         parent._g_unrefnode(self._v_name)
-        # Close the node itself.
-        self._f_close()
+        # Close the node itself.  Its data are not needed any more, so it
+        # does not matter if they cannot be written.
+        with contextlib.suppress(HDF5ExtError):
+            self._f_close()
         # hdf5extension operations:
         # Remove the node from the HDF5 hierarchy.
         self._g_delete(parent)
