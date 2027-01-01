@@ -14,6 +14,9 @@ Changes from 3.12.0 to 3.12.1
   conversion could transpose an :class:`EArray` with a non-leading
   enlargeable dimension or lose the shape of scalar and empty arrays
   (:issue:`660`).
+* Raise an :exc:`HDF5ExtError` when a flush or the closing of a file or node
+  fails, for instance because the disk is full.  These errors were ignored, so
+  data could be lost silently.
 
 
 Changes from 3.11.1 to 3.12.0

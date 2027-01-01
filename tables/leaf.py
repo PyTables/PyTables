@@ -1132,11 +1132,12 @@ class Leaf(Node):
         if flush and hasattr(self, "_v_iobuf"):
             self.flush()
 
-        # Close the dataset and release resources
-        self._g_close()
-
-        # Close myself as a node.
-        super()._f_close()
+        try:
+            # Close the dataset and release resources
+            self._g_close()
+        finally:
+            # Close myself as a node.
+            super()._f_close()
 
     def close(self, flush: bool = True) -> None:
         """Close this node in the tree.

@@ -2478,6 +2478,167 @@ except tb.HDF5ExtError as e:
         self.assertIsNone(cm.exception.h5backtrace)
 
 
+@common.unittest.skipIf(
+    os.name == "nt", "a file size limit is not available on Windows"
+)
+class WriteErrorTestCase(common.PyTablesTestCase):
+    """Data that cannot be written must raise an error."""
+
+    # A file size limit stands in for a full disk.  It holds for the whole
+    # process, so this needs a process of its own.
+    header = """
+import resource
+import sys
+from pathlib import Path
+
+import numpy as np
+import tables as tb
+
+
+def disk_full(size):
+    resource.setrlimit(resource.RLIMIT_FSIZE, (size, resource.RLIM_INFINITY))
+
+
+def check_raises(func):
+    try:
+        func()
+    except tb.HDF5ExtError:
+        return
+    raise AssertionError(f"{func} did not raise an error")
+
+
+filename = sys.argv[1]
+data = np.arange(10_000)
+h5file = tb.open_file(filename, "w")
+group = h5file.create_group("/", "group")
+array = h5file.create_earray(group, "array", obj=data)
+table = h5file.create_table(group, "table", obj=data.view([("x", data.dtype)]))
+"""
+
+    def run_python(self, code):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            p = subprocess.run(
+                [
+                    sys.executable,
+                    "-c",
+                    f"{self.header}{code}\nprint('done', flush=True)",
+                    str(Path(tmpdir, "test.h5")),
+                ],
+                check=False,
+                capture_output=True,
+                text=True,
+            )
+        self.assertEqual(p.stdout, "done\n", p.stderr)
+
+    def test_flush(self):
+        for name in ("h5file.flush", "group._f_flush", "array.flush"):
+            with self.subTest(name=name):
+                self.run_python(f"""
+disk_full(1000)
+check_raises({name})
+assert h5file.isopen
+""")
+
+    def test_close_node(self):
+        for name in ("array", "table", "group"):
+            with self.subTest(name=name):
+                self.run_python(f"""
+disk_full(1000)
+check_raises({name}._f_close)
+assert not {name}._v_isopen
+assert h5file.isopen
+""")
+
+    def test_close_file(self):
+        self.run_python("""
+disk_full(1000)
+check_raises(h5file.close)
+assert not h5file.isopen
+assert not array._v_isopen
+assert not table._v_isopen
+assert not group._v_isopen
+assert filename not in tb.file._open_files
+
+# The file can be written again when there is space.
+disk_full(resource.RLIM_INFINITY)
+with tb.open_file(filename, "w") as h5file:
+    h5file.create_array("/", "array", data)
+with tb.open_file(filename) as h5file:
+    np.testing.assert_array_equal(h5file.root.array[:], data)
+""")
+
+    def test_context_manager(self):
+        self.run_python("""
+def write():
+    with h5file:
+        disk_full(1000)
+
+check_raises(write)
+assert not h5file.isopen
+""")
+
+    def test_unsaved_rows(self):
+        self.run_python("""
+row = table.row
+for i in range(10):
+    row["x"] = i
+    row.append()
+disk_full(1000)
+check_raises(h5file.close)
+assert not h5file.isopen
+""")
+
+    def test_close_all_files(self):
+        self.run_python("""
+filenames = [f"{filename}.{i}" for i in range(4)]
+for name in filenames:
+    table = tb.open_file(name, "w").create_table(
+        "/", "table", {"x": tb.Int64Col()}, expectedrows=10
+    )
+    table.row["x"] = 1
+    table.row.append()
+
+# There is enough space for these files, but not for the first one.
+disk_full(100_000)
+check_raises(tb.file._open_files.close_all)
+assert not tb.file._open_files.handlers
+for name in filenames:
+    with tb.open_file(name) as h5file:
+        assert h5file.root.table.nrows == 1
+""")
+
+    def test_remove_node(self):
+        # The data of a removed node do not have to be written.
+        self.run_python("""
+group2 = h5file.create_group("/", "group2")
+h5file.create_earray(group2, "array", obj=data)
+disk_full(1000)
+h5file.remove_node(array)
+h5file.remove_node(group2, recursive=True)
+disk_full(resource.RLIM_INFINITY)
+h5file.close()
+with tb.open_file(filename) as h5file:
+    names = [node._v_pathname for node in h5file.walk_nodes("/")]
+assert names == ["/", "/group", "/group/table"]
+""")
+
+    def test_index(self):
+        # The temporary file of an index is not needed when it is closed.
+        self.run_python("""
+tmp_dir = Path(filename).parent
+with tb.open_file(
+    "memory.h5", "w", driver="H5FD_CORE", driver_core_backing_store=0
+) as h5file:
+    table = h5file.create_table("/", "table", obj=table[:])
+    disk_full(1000)
+    table.cols.x.create_csindex(
+        tmp_dir=tmp_dir, _blocksizes=(16384, 8192, 4096, 1024)
+    )
+    np.testing.assert_array_equal(table.read_where("x == 1234")["x"], [1234])
+assert list(tmp_dir.iterdir()) == [Path(filename)]
+""")
+
+
 class ImportFromSourceTree(common.PyTablesTestCase):
     def test_import_from_source_tree(self):
         # Mimic the root of a source checkout where the extensions
@@ -2777,6 +2938,7 @@ def suite():
     the_suite.addTest(common.make_suite(BloscBigEndian))
     the_suite.addTest(common.make_suite(BloscSubprocess))
     the_suite.addTest(common.make_suite(HDF5ErrorHandling))
+    the_suite.addTest(common.make_suite(WriteErrorTestCase))
     the_suite.addTest(common.make_suite(ImportFromSourceTree))
     the_suite.addTest(common.make_suite(Blosc2LookupFailure))
     the_suite.addTest(common.make_suite(TestDescription))

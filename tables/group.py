@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import weakref
 import warnings
+import contextlib
 from typing import TYPE_CHECKING, Any, Literal, NoReturn
 from collections.abc import Iterator
 
@@ -954,14 +955,15 @@ class Group(hdf5extension.Group, Node):
         # group is being deleted (evicted from LRU cache) or b) the node
         # is being closed during an aborted creation, in which cases
         # this is not an explicit close issued by the user.
-        if not (self._v__deleting or self._v_objectid is None):
-            self._g_close_descendents()
-
-        # When all the descendents have been closed, close this group.
-        # This is done at the end because some nodes may still need to
-        # be loaded during the closing process; thus this node must be
-        # open until the very end.
-        self._g_close()
+        try:
+            if not (self._v__deleting or self._v_objectid is None):
+                self._g_close_descendents()
+        finally:
+            # When all the descendents have been closed, close this group.
+            # This is done at the end because some nodes may still need to
+            # be loaded during the closing process; thus this node must be
+            # open until the very end.
+            self._g_close()
 
     def _g_remove(self, recursive: bool = False, force: bool = False) -> None:
         """Remove (recursively if needed) the Group.
@@ -978,7 +980,9 @@ class Group(hdf5extension.Group, Node):
 
             # First close all the descendents hanging from this group,
             # so that it is not possible to use a node that no longer exists.
-            self._g_close_descendents()
+            # It does not matter if their data cannot be written.
+            with contextlib.suppress(HDF5ExtError):
+                self._g_close_descendents()
 
         # Remove the node itself from the hierarchy.
         super()._g_remove(recursive, force)
