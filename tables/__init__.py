@@ -11,7 +11,8 @@ to efficiently cope with extremely large amounts of data.
 # Load the blosc2 library:
 # 1. In tables.libs/ sibling (delvewheel, Windows-only)
 # 2. In tables
-# 3. In site-packages/blosc2/lib/ (venv, conda env, or system Python; same one where this tables is running)
+# 3. In site-packages/blosc2/lib/ (venv, conda env, or system Python;
+#    same one where this tables is running)
 # 4. Without a path (default, only the filename)
 def _load_blosc2():
     import ctypes

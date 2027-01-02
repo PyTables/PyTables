@@ -56,7 +56,7 @@ def read_file_arr(filename, ngroups, recsize, verbose):
         group = fileh.root
         if verbose:
             print("Group ==>", group)
-        for narrai, arrai in enumerate(fileh.list_nodes(group, "Array")):
+        for _narrai, arrai in enumerate(fileh.list_nodes(group, "Array")):
             if verbose > 1:
                 print("Array ==>", arrai)
                 print("Rows in", arrai._v_pathname, ":", arrai.shape)
@@ -229,12 +229,12 @@ def dump_refs(preheat=10, iter1=10, iter2=10, *testargs):
 
     rc1 = rc2 = None
     # testMethod()
-    for i in range(preheat):
+    for _i in range(preheat):
         test_method(*testargs)
     gc.collect()
     rc1 = sys.gettotalrefcount()
     track = TrackRefs()
-    for i in range(iter1):
+    for _i in range(iter1):
         test_method(*testargs)
     print("First output of TrackRefs:")
     gc.collect()
@@ -243,7 +243,7 @@ def dump_refs(preheat=10, iter1=10, iter2=10, *testargs):
     print(
         f"Inc refs in function testMethod --> {rc2 - rc1:5d}", file=sys.stderr
     )
-    for i in range(iter2):
+    for _i in range(iter2):
         test_method(*testargs)
         track.update(verbose=1)
     print("Second output of TrackRefs:")
@@ -339,7 +339,10 @@ if __name__ == "__main__":
     except Exception:
         psyco_imported = 0
 
-    usage = """usage: %s [-d debug] [-v level] [-p] [-r] [-w] [-l complib] [-c complevel] [-g ngroups] [-t ntables] [-i nrows] file
+    name = sys.argv[0]
+    usage = f"""\
+usage: {name} [-d debug] [-v level] [-p] [-r] [-w] [-l complib] [-c complevel]
+        [-g ngroups] [-t ntables] [-i nrows] file
     -d debugging level
     -v verbosity level
     -p use "psyco" if available
@@ -432,8 +435,6 @@ if __name__ == "__main__":
             nrows,
         )
     else:
-        #         testMethod(file, usearray, testwrite, testread, complib, complevel,
-        #                    ngroups, ntables, nrows)
         profile.run(
             "testMethod(file, usearray, testwrite, testread, "
             "complib, complevel, ngroups, ntables, nrows)"

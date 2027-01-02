@@ -469,11 +469,12 @@ API variables were identified and updated for PyTables 3.x.
 To ease migration, PyTables ships with a new ``pt2to3`` command line tool.
 This tool will run over a file and replace any instances of the old variable
 names with the 3.x version of the name.  This tool covers the overwhelming
-majority of cases was used to transition the PyTables code base itself!  However,
-it may also accidentally also pick up variable names in 3rd party codes that
-have *exactly* the same name as a PyTables' variable.  This is because ``pt2to3``
-was implemented using regular expressions rather than a fancier AST-based
-method. By using regexes, ``pt2to3`` works on Python and Cython code.
+majority of cases was used to transition the PyTables code base itself!
+However, it may also accidentally also pick up variable names in 3rd party
+codes that have *exactly* the same name as a PyTables' variable.
+This is because ``pt2to3`` was implemented using regular expressions rather
+than a fancier AST-based method. By using regexes, ``pt2to3`` works on
+Python and Cython code.
 
 
 ``pt2to3`` **help:**

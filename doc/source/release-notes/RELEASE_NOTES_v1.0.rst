@@ -49,8 +49,8 @@ Backward-incompatible changes
   the potential damage it may cause when used inadvertently.  If a recursive
   behavior is needed, use the ``_f_remove()`` method of the child node.
 
-- The `recursive` flag of ``Group._f_walkNodes()`` is ``True`` by default now.
-  Before it was ``False``.
+- The ``recursive`` flag of ``Group._f_walkNodes()`` is ``True`` by default
+  now. Before it was ``False``.
 
 - Now, deleting and getting a non-existing attribute raises an
   ``AttributeError`` instead of a ``RuntimeError``.

@@ -23,7 +23,7 @@ def standard_read(array_size):
     with tb.open_file("test.h5", "r") as fobj:
         array = fobj.get_node("/", "test")
         start = clock()
-        for i in range(n):
+        for _i in range(n):
             output = array.read(0, array_size, 1)
         end = clock()
         assert np.all(output == 1)
@@ -36,7 +36,7 @@ def pre_allocated_read(array_size):
         array = fobj.get_node("/", "test")
         start = clock()
         output = np.empty(array_size, "i8")
-        for i in range(n):
+        for _i in range(n):
             array.read(0, array_size, 1, out=output)
         end = clock()
         assert np.all(output == 1)

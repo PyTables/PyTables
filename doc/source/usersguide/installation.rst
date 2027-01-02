@@ -52,11 +52,12 @@ If you don't, fetch and install them before proceeding.
 
 .. Keep Python in sync with ``project.classifiers`` in ``pyproject.toml``.
 .. Keep versions from HDF5 on in sync with
-.. those mentioned in ``tables/req_versions.py``,
-.. those mentioned in ``ci/github/get_hdf5.sh``.
+.. those mentioned in ``tables/req_versions.py```,
+.. those mentioned in ``ci/github/get_hdf5.sh```.
 .. Keep Cython in sync with ``build-system.requires`` in ``pyproject.toml``.
-.. Keep entries from NumPy on in sync with ``project.dependencies`` in ``pyproject.toml``.
-.. Keep system packages in sync with build jobs in `.github/workflows/*.yml`.
+.. Keep entries from NumPy on in sync with ``project.dependencies`` in
+.. ``pyproject.toml``.
+.. Keep system packages in sync with build jobs in ``.github/workflows/*.yml``.
 
 * Python_ >= 3.11
 * HDF5_ >= 1.10.5 (although 2.1 or later is strongly recommended)
@@ -67,14 +68,14 @@ If you don't, fetch and install them before proceeding.
 * py-cpuinfo_
 * c-blosc_ >= 1.17 (sources are bundled with PyTables sources but the user can
   use an external version of sources using the :envvar:`BLOSC_DIR` environment
-  variable or the `--blosc` flag of the :file:`setup.py`)
+  variable or the ``--blosc`` flag of the :file:`setup.py`)
 * Either
    * python-blosc2_ >= 3.2.0, this is the Python wheel containing *both* the
      C-Blosc2 libs and headers (>= 2.11.0), as well as the Python wrapper for
      Blosc2 (not currently used, but it might be in the future), or
    * A standalone installation of the c-blosc2_ library (>= 2.11.0) including
      the headers.  The latter are usually provided by Linux distributions in a
-     package named `blosc2-devel`, `libblosc2-dev`, or similar.
+     package named ``blosc2-devel``, ``libblosc2-dev``, or similar.
 
 .. _Python: http://www.python.org
 .. _HDF5: http://www.hdfgroup.org/HDF5
@@ -107,10 +108,10 @@ in PyTables, so this will be used in case it is not found in the
 system.  So, in case the installer warns about not finding it, do not
 worry too much ;)
 
-Libraries are searched in system standard paths, and `pkg-config` is used,
+Libraries are searched in system standard paths, and ```pkg-config``` is used,
 when available, to improve the automatic detection.
 
-If `setup.py`` can not find any of the needed libraries or if several
+If ``setup.py`` can not find any of the needed libraries or if several
 versions of a library are installed, then it is possible to set the path
 to the particular resource using the environment.  The following environment
 variables can be used for the purpose:
@@ -122,26 +123,26 @@ variables can be used for the purpose:
 * :envvar:`BLOSC2_DIR`
 
 One may also specify the locations of the resource root directories on the
-`setup.py`` command line.  The following options are available:
+``setup.py`` command line.  The following options are available:
 
-* `--hdf5`,
-* `--blosc`,
-* `--lzo`,
-* `--bzip2`, or
-* `--blosc2`
+* ``--hdf5``,
+* ``--blosc``,
+* ``--lzo``,
+* ``--bzip2``, or
+* ``--blosc2``
 
- 1. the command line arguments to `setup.py` (e.g. `--blosc2`) has the
+ 1. the command line arguments to ``setup.py`` (e.g. ``--blosc2``) has the
     highest precedence
  2. If the command line argument for a specific library is not specified and
-    the corresponding environment variables exists (e.g. `BLOSC2_DIR`),
+    the corresponding environment variables exists (e.g. ``BLOSC2_DIR``),
     then its value is used.
- 3. If the target library (`blosc2` in the example) can't still be found,
-    then `pkg-config` is used for further detection, if it is available.
+ 3. If the target library (``blosc2`` in the example) can't still be found,
+    then ``pkg-config`` is used for further detection, if it is available.
  4. If the library is still not found, then a selection of hardcoded paths
     is used
 
 Please note that, for the specific case of Blosc2, the list of search paths
-also includes the ones used by the `python-blosc2` wheel package to install
+also includes the ones used by the ``python-blosc2`` wheel package to install
 the relevant header files and libraries.
 
 **Unix**
@@ -239,7 +240,7 @@ the relevant header files and libraries.
         conda install pytables
 
     The HDF5 libraries and other helper packages are automatically found in
-    a conda environment. During installation setup.py uses the `CONDA_PREFIX`
+    a conda environment. During installation setup.py uses the ``CONDA_PREFIX``
     environment variable to detect a conda environment. If detected it will
     try to find all packages within this environment. PyTables needs at least
     the hdf5 package::
@@ -252,11 +253,12 @@ the relevant header files and libraries.
     :envvar:`BLOSC_DIR` environment variables.
 
     When inside a conda environment *pkg-config* will not work. To disable
-    using the conda environment and fall back to *pkg-config* use `--no-conda`::
+    using the conda environment and fall back to *pkg-config* use
+    ``--no-conda``::
 
           python3 setup.py install --no-conda
 
-    When the `--use-pkgconfig` flag is used, `--no-conda` is assumed.
+    When the ``--use-pkgconfig`` flag is used, ``--no-conda`` is assumed.
 
 **Development version (Unix)**
 
@@ -342,7 +344,7 @@ you can proceed with the PyTables package itself.
    However, before installation, the former is recommended because it is
    more flexible, as you can see below.
    If you would like to see verbose output from the tests simply add the
-   `-v` flag and/or the word verbose to the first of the command lines
+   ``-v`` flag and/or the word verbose to the first of the command lines
    above. You can also run only the tests in a particular test module.
    For example, to execute just the test_types test suite, you only have to
    specify it::
@@ -376,7 +378,7 @@ you can proceed with the PyTables package itself.
       $ python3 tests/test_<module>.py -v verbose
 
    and, very important, obtain your PyTables version information by using the
-   `--print-versions` flag (see above) and send back both outputs to
+   ``--print-versions`` flag (see above) and send back both outputs to
    developers so that we may continue improving PyTables.
    If you run into problems because Python can not load the HDF5 library or
    other shared libraries.
@@ -412,11 +414,11 @@ you can proceed with the PyTables package itself.
 
    Of course, you will need super-user privileges if you want to install
    PyTables on a system-protected area. You can select, though, a different
-   place to install the package using the `--prefix` flag::
+   place to install the package using the ``--prefix`` flag::
 
       $ python3 setup.py install --prefix="/home/myuser/mystuff"
 
-   Have in mind, however, that if you use the `--prefix` flag to
+   Have in mind, however, that if you use the ``--prefix`` flag to
    install in a non-standard place, you should properly setup your
    :envvar:`PYTHONPATH` environment variable, so that the Python interpreter
    would be able to find your new PyTables installation.
@@ -449,13 +451,13 @@ installed at system level::
 
   $ python3 -m pip install --user --upgrade tables
 
-The `--user` option tells to the :program:`pip` tool to install the package in
-the user folder (``$HOME/.local`` on GNU/Linux and Unix systems), while the
-`--upgrade` option forces the installation of the latest version even if an
+The ``--user`` option tells to the :program:`pip` tool to install the package
+in the user folder (``$HOME/.local`` on GNU/Linux and Unix systems), while the
+``--upgrade`` option forces the installation of the latest version even if an
 older version of the package is already installed.
 
 Additional options for the setup.py script can be specified using them
-`--install-option`::
+``--install-option``::
 
   $ python3 -m pip install --install-option='--hdf5=/custom/path/to/hdf5' tables
 
@@ -478,7 +480,7 @@ A similar command can be used to install a specific tagged version::
 
   $ python3 -m pip install git+https://github.com/PyTables/PyTables.git@v.2.4.0#egg=tables
 
-Of course the `pip` can be used to install only python packages.
+Of course the ``pip`` can be used to install only python packages.
 Other dependencies like the HDF5 library of compression libraries have to
 be installed by the user.
 
@@ -515,10 +517,11 @@ This section is intended for installing precompiled binaries.
 Binaries are distribution in wheel format, which can be downloaded and
 installed using pip as described above.
 
-PyTables wheels and source distributions from version-tag, release, scheduled, and
-manual runs of the project’s GitHub Actions workflow include build provenance
-attestations. After downloading a distribution, you can verify its provenance
-with the GitHub CLI::
+PyTables wheels and source distributions from version-tag, release, scheduled,
+and manual runs of the project’s GitHub Actions workflow include build
+provenance attestations.
+After downloading a distribution, you can verify its provenance with the
+GitHub CLI::
 
     gh attestation verify "$distribution_file" -R PyTables/PyTables
 
@@ -526,13 +529,13 @@ with the GitHub CLI::
 PyTables package installation
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-On PyPI wheels for 32 and 64-bit versions of Windows and are usually provided. They
-are automatically found and installed using pip::
+On PyPI wheels for 32 and 64-bit versions of Windows and are usually provided.
+They are automatically found and installed using pip::
 
     $ python3 -m pip install tables
 
-If a matching wheel cannot be found for your installation, third party built wheels
-can be found e.g. at the
+If a matching wheel cannot be found for your installation, third party built
+wheels can be found e.g. at the
 `Unofficial Windows Binaries for Python Extension Packages <https://www.cgohlke.com/>`_
 page. Download the wheel matching the version of python and either the 32 or
 64-bit version and install using pip::

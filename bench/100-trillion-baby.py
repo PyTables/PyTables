@@ -43,12 +43,13 @@ if len(sys.argv) > 1 and sys.argv[1] == "w":
     particles = np.zeros(NBUNCH, dtype=table.dtype)
 
     # Fill the table with N chunks of particles
-    for i in range(N):
+    for _i in range(N):
         table.append(particles)
     table.flush()
     t = time() - t0
     print(
-        f"\t{t:.3f}s ({table.nrows * table.dtype.itemsize / t / 2**30:.1f} GB/s)"
+        f"\t{t:.3f}s ({table.nrows * table.dtype.itemsize / t / 2**30:.1f} "
+        "GB/s)"
     )
     fileh.close()
 
@@ -73,7 +74,9 @@ print(f"\t{t:.3f}s ({t / NREADS * 1e6:.1f} us/read)")
 # for i in range(nchunks):
 #    chunk = table.read(i * nrows_chunk, (i + 1) * nrows_chunk)
 # t = time() - t0
-# print(f"\t{t:.3f}s ({table.nrows * table.dtype.itemsize / t / 2**30:.1f} GB/s)")
+# print(
+#     f"\t{t:.3f}s ({table.nrows * table.dtype.itemsize / t / 2**30:.1f} GB/s)"
+# )
 
 print(f"Query of {table.nrows // 1000_000_000} Grows...", end="")
 t0 = time()

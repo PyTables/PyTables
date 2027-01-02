@@ -9,7 +9,7 @@
 Changes from 2.2.1rc1 to 2.2.1
 ==============================
 
-- The `Row` accessor implements a new `__contains__` special method that
+- The ``Row`` accessor implements a new ``__contains__`` special method that
   allows doing things like::
 
     for row in table:
@@ -26,7 +26,7 @@ Changes from 2.2.1rc1 to 2.2.1
 Changes from 2.2 to 2.2.1rc1
 ============================
 
-- When using `ObjectAtom` objects in `VLArrays` the ``HIGHEST_PROTOCOL``
+- When using ``ObjectAtom`` objects in ``VLArrays`` the ``HIGHEST_PROTOCOL``
   is used for pickling objects.  For NumPy arrays, this simple change
   leads to space savings up to 3x and time improvements up to 30x.
   Closes #301.
@@ -50,7 +50,7 @@ Changes from 2.2 to 2.2.1rc1
   an scalar.  This has been done for compatibility with NumPy.  Closes
   #303.
 
-- Optimization for `Table.copy()` so that ``FIELD_*`` attrs are not
+- Optimization for ``Table.copy()`` so that ``FIELD_*`` attrs are not
   overwritten during the copy.  This can lead to speed-ups up to 100x
   for short tables that have hundreds of columns.  Closes #304.
 
@@ -77,7 +77,7 @@ Changes from 2.2rc2 to 2.2 (final)
 
 - Filter ID of Blosc changed from wrong 32010 to reserved 32001.  This
   will prevent PyTables 2.2 (final) to read files created with Blosc and
-  PyTables 2.2 pre-final.  `ptrepack` can be used to retrieve those
+  PyTables 2.2 pre-final.  ``ptrepack`` can be used to retrieve those
   files, if necessary.  More info in ticket #281.
 
 - Recent benchmarks suggest a new parametrization is better in most
@@ -102,14 +102,14 @@ Changes from 2.2rc1 to 2.2rc2
   considered to be stable and apt for production.  Thanks for all
   PyTables users that have contributed to find and report bugs.
 
-- Added a new `IO_BUFFER_SIZE` parameter to ``tables/parameters.py``
+- Added a new ``IO_BUFFER_SIZE`` parameter to ``tables/parameters.py``
   that allows to set the internal PyTables' buffer for doing I/O.  This
-  replaces `CHUNKTIMES` but it is more general because it affects to all
-  `Leaf` objects and also the `tables.Expr` module (and not only tables
+  replaces ``CHUNKTIMES`` but it is more general because it affects to all
+  ``Leaf`` objects and also the ``tables.Expr`` module (and not only tables
   as before).
 
-- `BUFFERTIMES` parameter in ``tables/parameters.py`` has been
-  renamed to `BUFFER_TIMES` which is more consistent with other
+- ``BUFFERTIMES`` parameter in ``tables/parameters.py`` has been
+  renamed to ``BUFFER_TIMES`` which is more consistent with other
   parameter names.
 
 - On Windows platforms, the path to the tables module is now appended to
@@ -135,17 +135,17 @@ Changes from 2.2b3 to 2.2rc1
   users to fulfill this dependency.
 
 - When using a Numexpr package that is turbo-loaded with Intel's
-  VML/MKL, the parameter `MAX_THREADS` will control the number of
+  VML/MKL, the parameter ``MAX_THREADS`` will control the number of
   threads that VML can use during computations.  For a finer control,
-  the `numexpr.set_vml_num_threads()` can always be used.
+  the ``numexpr.set_vml_num_threads()`` can always be used.
 
 - Cython is used now instead of Pyrex for Pyrex extensions.
 
 - Updated to 0.9 version of Blosc compressor.  This version can make use
   of threads so as to accelerate the compression/decompression process.
   In order to change the maximum number of threads that Blosc can use (2
-  by default), you can modify the `MAX_THREADS` variable in
-  ``tables/parameters.py`` or make use of the new `setBloscMaxThreads()`
+  by default), you can modify the ``MAX_THREADS`` variable in
+  ``tables/parameters.py`` or make use of the new ``setBloscMaxThreads()``
   global function.
 
 - Reopening already opened files is supported now, provided that there is
@@ -154,10 +154,10 @@ Changes from 2.2b3 to 2.2rc1
 
 - Option ``--print-versions`` for ``test_all.py`` script is now
   preferred over the deprecated ``--show-versions``.  This is more
-  consistent with the existing `print_versions()` function.
+  consistent with the existing ``print_versions()`` function.
 
 - Fixed a bug that, under some circumstances, prevented the use of table
-  iterators in `itertool.groupby()`.  Now, you can safely do things
+  iterators in ``itertool.groupby()``.  Now, you can safely do things
   like::
 
     sel_rows = table.where('(row_id >= 3)')
@@ -166,14 +166,14 @@ Changes from 2.2b3 to 2.2rc1
 
   Fixes #264.
 
-- Copies of `Array` objects with multidimensional atoms (coming from
+- Copies of ``Array`` objects with multidimensional atoms (coming from
   native HDF5 files) work correctly now (i.e. the copy holds the atom
   dimensionality).  Fixes #275.
 
-- The `tables.openFile()` function does not try anymore to open/close
+- The ``tables.openFile()`` function does not try anymore to open/close
   the file in order to guess whether it is a HDF5 or PyTables one before
-  opening it definitely.  This allows the `fcntl.flock()` and
-  `fcntl.lockf()` Python functions to work correctly now (that's useful
+  opening it definitely.  This allows the ``fcntl.flock()`` and
+  ``fcntl.lockf()`` Python functions to work correctly now (that's useful
   for arbitrating access to the file by different processes).  Thanks to
   Dag Sverre Seljebotn and Ivan Vilata for their suggestions on hunting
   this one!  Fixes #185.
@@ -195,9 +195,9 @@ Changes from 2.2b3 to 2.2rc1
 API changes
 -----------
 
-- Now, `Table.Cols.__len__()` returns the number of top level columns
+- Now, ``Table.Cols.__len__()`` returns the number of top level columns
   instead of the number of rows in table.  This is more consistent in
-  that `Table.Cols` is an accessor for *columns*.  Fixes #276.
+  that ``Table.Cols`` is an accessor for *columns*.  Fixes #276.
 
 
 Changes from 2.2b2 to 2.2b3
@@ -207,18 +207,18 @@ Changes from 2.2b2 to 2.2b3
   to the existing Zlib, LZO and bzip2.  This new compressor is meant for
   fast compression and extremely fast decompression.  Fixes #265.
 
-- In `File.copyFile()` method, `copyuserattrs` was set to false as
+- In ``File.copyFile()`` method, ``copyuserattrs`` was set to false as
   default.  This was inconsistent with other methods where the default
-  value for `copyuserattrs` is true.  The default for this is true now.
+  value for ``copyuserattrs`` is true.  The default for this is true now.
   Closes #261.
 
-- `tables.copyFile` and `File.copyFile` recognize now the parameters
+- ``tables.copyFile`` and ``File.copyFile`` recognize now the parameters
   present in ``tables/parameters.py``.  Fixes #262.
 
 - Backported fix for issue #25 in Numexpr (OP_NEG_LL treats the argument
   as an int, not a long long).  Thanks to David Cooke for this.
 
-- CHUNK_CACHE_NELMTS in `tables/parameters.py` set to a prime number as
+- CHUNK_CACHE_NELMTS in ``tables/parameters.py`` set to a prime number as
   Neil Fortner suggested.
 
 - Workaround for a problem in Python 2.6.4 (and probably other versions
@@ -242,30 +242,30 @@ Enhancements
   parameter files" appendix in User's Manual for more info.  Closes
   #221.
 
-- New `Unknown` class added so that objects that HDF5 identifies as
+- New ``Unknown`` class added so that objects that HDF5 identifies as
   ``H5G_UNKNOWN`` can be mapped to it and continue operations
   gracefully.
 
-- Added flag `--dont-create-sysattrs` to ``ptrepack`` so as to not
+- Added flag ``--dont-create-sysattrs`` to ``ptrepack`` so as to not
   create sys attrs (default is to do it).
 
 - Support for native compound types in attributes.  This allows for
   better compatibility with HDF5 files.  Closes #208.
 
 - Support for native NumPy dtype in the description parameter of
-  `File.createTable()`.  Closes #238.
+  ``File.createTable()``.  Closes #238.
 
 
 Bugs fixed
 ----------
 
-- Added missing `_c_classId` attribute to the `UnImplemented` class.
-  ``ptrepack`` no longer chokes while copying `Unimplemented` classes.
+- Added missing ``_c_classId`` attribute to the ``UnImplemented`` class.
+  ``ptrepack`` no longer chokes while copying ``Unimplemented`` classes.
 
 - The ``FIELD_*`` sys attrs are no longer copied when the
   ``PYTABLES_SYS_ATTRS`` parameter is set to false.
 
-- `File.createTable()` no longer segfaults if description=None.  Closes
+- ``File.createTable()`` no longer segfaults if description=None.  Closes
   #248.
 
 - Workaround for avoiding a Python issue causing a segfault when saving
@@ -276,12 +276,12 @@ Bugs fixed
 API changes
 -----------
 
-- `Row.__contains__()` disabled because it has little sense to query for
+- ``Row.__contains__()`` disabled because it has little sense to query for
   a key in Row, and the correct way should be to query for it in
-  `Table.colnames` or `Table.colpathnames` better.  Closes #241.
+  ``Table.colnames`` or ``Table.colpathnames`` better.  Closes #241.
 
 - [Semantic change] To avoid a common pitfall when asking for the string
-  representation of a `Row` class, `Row.__str__()` has been redefined.
+  representation of a ``Row`` class, ``Row.__str__()`` has been redefined.
   Now, it prints something like::
 
       >>> for row in table:
@@ -300,7 +300,7 @@ API changes
       ('Particle:      1', 1, 9, 1.0, 1.0)
       ('Particle:      2', 2, 8, 4.0, 4.0)
 
-  Use `print row[:]` idiom if you want to reproduce the old behaviour.
+  Use ``print(row[:])`` idiom if you want to reproduce the old behaviour.
   Closes #252.
 
 
@@ -308,7 +308,7 @@ Other changes
 -------------
 
 - After some improvements in both HDF5 and PyTables, the limit before
-  emitting a `PerformanceWarning` on the number of children in a group
+  emitting a ``PerformanceWarning`` on the number of children in a group
   has been raised from 4096 to 16384.
 
 
@@ -318,15 +318,15 @@ Changes from 2.1.1 to 2.2b1
 Enhancements
 ------------
 
-- Added `Expr`, a class for evaluating expressions containing
+- Added ```Expr``, a class for evaluating expressions containing
   array-like objects.  It can evaluate expressions (like '3*a+4*b')
   that operate on arbitrary large arrays while optimizing the
   resources (basically main memory and CPU cache memory) required to
   perform them.  It is similar to the Numexpr package, but in addition
   to NumPy objects, it also accepts disk-based homogeneous arrays,
-  like the `Array`, `CArray`, `EArray` and `Column` PyTables objects.
+  like the ``Array``, ``CArray``, ``EArray`` and ``Column`` PyTables objects.
 
-- Added support for NumPy's extended slicing in all `Leaf` objects.
+- Added support for NumPy's extended slicing in all ``Leaf`` objects.
   With that, you can do the next sort of selections::
 
       array1 = array[4]                       # simple selection
@@ -355,7 +355,7 @@ Bugs fixed
 - Row attribute is no longer stalled after a table move or rename.
   Fixes #224.
 
-- Array.__getitem__(scalar) returns a NumPy scalar now, instead of a
+- ``Array.__getitem__(scalar)`` returns a NumPy scalar now, instead of a
   0-dim NumPy array.  This should not be noticed by normal users,
   unless they check for the type of returned value.  Fixes #222.
 
@@ -363,27 +363,27 @@ Bugs fixed
 API changes
 -----------
 
-- Added a `dtype` attribute for all leaves.  This is the NumPy
+- Added a ``dtype`` attribute for all leaves.  This is the NumPy
   ``dtype`` that most closely matches the leaf type.  This allows for
   a quick-and-dirty check of leaf types.  Closes #230.
 
-- Added a `shape` attribute for `Column` objects.  This is formed by
+- Added a ``shape`` attribute for ``Column`` objects.  This is formed by
   concatenating the length of the column and the shape of its type.
   Also, the representation of columns has changed an now includes the
   length of the column as the leading dimension.  Closes #231.
 
-- Added a new `maindim` attribute for `Column` which has the 0 value
+- Added a new ``maindim`` attribute for ``Column`` which has the 0 value
   (the leading dimension).  This allows for a better similarity with
   other \*Array objects.
 
 - In order to be consistent and allow the extended slicing to happen
-  in `VLArray` objects too, `VLArray.__setitem__()` is not able to
+  in ``VLArray`` objects too, ``VLArray.__setitem__()`` is not able to
   partially modify rows based on the second dimension passed as key.
-  If this is tried, an `IndexError` is raised now.  Closes #210.
+  If this is tried, an ``IndexError`` is raised now.  Closes #210.
 
-- The `forceCSI` flag has been replaced by `checkCSI` in the next
-  `Table` methods: `copy()`, `readSorted()` and `itersorted()`.  The
-  change reflects the fact that a re-index operation cannot be
+- The ``forceCSI`` flag has been replaced by ``checkCSI`` in the next
+  ``Table`` methods: ``copy()``, ``readSorted()`` and ``itersorted()``.
+  The change reflects the fact that a re-index operation cannot be
   triggered from these methods anymore.  The rational for the change
   is that an indexing operation is a potentially very expensive
   operation that should be carried out explicitly instead of being
@@ -394,9 +394,9 @@ API changes
 Backward incompatible changes
 -----------------------------
 
-- After the introduction of the `shape` attribute for `Column`
+- After the introduction of the ``shape`` attribute for ``Column``
   objects, the shape information for multidimensional columns has been
-  removed from the `dtype` attribute (it is set to the base type of
+  removed from the ``dtype`` attribute (it is set to the base type of
   the column now).  Closes #232.
 
 
