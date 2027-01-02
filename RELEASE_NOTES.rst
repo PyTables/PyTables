@@ -14,6 +14,12 @@ Changes from 3.12.0 to 3.12.1
   conversion could transpose an :class:`EArray` with a non-leading
   enlargeable dimension or lose the shape of scalar and empty arrays
   (:issue:`660`).
+* Fix the modification of multidimensional table columns that have dimensions
+  of length one.  Previously, :meth:`Table.modify_column`,
+  :meth:`Table.modify_columns` and assignments like ``table.cols.a[:] = data``
+  could raise :exc:`ValueError`, and :meth:`Table.modify_column` without
+  ``stop`` could overwrite several rows when given a single one
+  (:issue:`338`).
 * :meth:`Table.itersequence` no longer stops early when the sequence is longer
   than the table, nor returns wrong rows for coordinates past the end of the
   table, which now raise :exc:`IndexError`.  It also accepts negative

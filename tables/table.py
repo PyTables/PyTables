@@ -433,6 +433,24 @@ def _column__create_index(
     return indexedrows
 
 
+def _drop_extra_dims(column: np.ndarray, item_shape: tuple) -> np.ndarray:
+    """Remove the single-dimensional dimensions that a column does not have.
+
+    The result has one dimension for the rows, followed by those in
+    `item_shape`.  If this is not possible, all the single-dimensional
+    dimensions are removed, so that the data can be broadcast.
+
+    """
+    while column.ndim > len(item_shape) + 1 and column.shape[0] == 1:
+        column = column[0]
+    if column.shape[1:] != item_shape:
+        column = column.squeeze()
+    if column.shape == ():
+        # Oops, stripped off too much dimensions
+        column = np.reshape(column, (1,), copy=False)
+    return column
+
+
 class _ColIndexes(dict):
     """Provide a nice representation of column indexes."""
 
@@ -2754,11 +2772,7 @@ very small/large chunksize, you may want to increase/decrease it.""",
                 f"'{column}'."
             ) from exc
 
-        # Get rid of single-dimensional dimensions
-        column = column.squeeze()
-        if column.shape == ():
-            # Oops, stripped off too much dimensions
-            column = np.reshape(column, (1,), copy=False)
+        column = _drop_extra_dims(column, np.dtype(descr)[0].shape)
 
         if stop is None:
             # compute the stop value. start + len(rows)*step does not work
@@ -2872,7 +2886,9 @@ very small/large chunksize, you may want to increase/decrease it.""",
         # Modify the appropriate columns in the original recarray
         for i, name in enumerate(recarray.dtype.names):
             mod_col = get_nested_field(mod_recarr, names[i])
-            mod_col[:] = recarray[name].squeeze()
+            mod_col[:] = _drop_extra_dims(
+                recarray[name], recarray.dtype[name].shape
+            )
         # save this modified rows in table
         self._update_records(start, stop, step, mod_recarr)
         # Redo the index if needed
