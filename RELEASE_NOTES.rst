@@ -14,6 +14,12 @@ Changes from 3.12.0 to 3.12.1
   conversion could transpose an :class:`EArray` with a non-leading
   enlargeable dimension or lose the shape of scalar and empty arrays
   (:issue:`660`).
+* Pack a negative ``least_significant_digit`` in :class:`Filters` as a
+  single signed byte instead of sign-extending it into the higher bytes
+  of the packed value, and unpack that byte as signed so that a packed
+  value passed as a plain Python integer no longer raises
+  :exc:`OverflowError`.  Values written by older versions are still
+  read correctly.
 
 
 Changes from 3.11.1 to 3.12.0
