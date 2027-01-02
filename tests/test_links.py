@@ -3,14 +3,18 @@
 import os
 import re
 import sys
+import shutil
 import tempfile
+import warnings
 import subprocess
 from pathlib import Path
+from unittest import mock
 from itertools import islice
 
 import tables as tb
 from tests import common
 from tables.utils import print_versions
+from tables.scripts import ptrepack
 
 
 # Test for hard links
@@ -247,6 +251,129 @@ class HardLinkTraversalTestCase(common.TempFileMixin, common.PyTablesTestCase):
                     self.assertEqual(
                         paths, ["/", "/group", "/group/data", "/group/self"]
                     )
+
+
+class SkippedHardLinkTestCase(common.TempFileMixin, common.PyTablesTestCase):
+    """Test the copy of hard links to a node that can not be copied."""
+
+    def setUp(self):
+        super().setUp()
+        self.h5file.close()
+        self.source = self._getTempFileName()
+        self.addCleanup(os.remove, self.source)
+        shutil.copy(common.test_filename("smpl_unsupptype.h5"), self.source)
+
+    def create_links(self, *links):
+        """Add hard `links` to the unsupported node of the source file."""
+        with (
+            tb.open_file(self.source, "a") as h5file,
+            warnings.catch_warnings(),
+        ):
+            # Every link opens as an `UnImplemented` node.
+            warnings.filterwarnings("ignore", "problems loading leaf")
+            for link in links:
+                where, name = link.rsplit("/", 1)
+                h5file.create_hard_link(
+                    where or "/", name, "/CompoundChunked", createparents=True
+                )
+
+    def create_pair(self, where, data):
+        """Add an array with two hard links, which can be copied."""
+        with tb.open_file(self.source, "a") as h5file:
+            array = h5file.create_array(where, "pair1", data)
+            h5file.create_hard_link(where, "pair2", array)
+
+    def check_pair(self, where, data):
+        """Check that the pair was copied, and as one object."""
+        pair1, pair2 = where.pair1, where.pair2
+        self.assertEqual(pair1[:], data)
+        self.assertEqual(pair2[:], data)
+        self.assertEqual(pair1._get_obj_info(), pair2._get_obj_info())
+        self.assertEqual(pair1._get_obj_info().rc, 2)
+
+    def copy_children(self):
+        with (
+            tb.open_file(self.source) as source,
+            tb.open_file(self.h5fname, "a") as target,
+        ):
+            source.root._f_copy_children(
+                target.root, overwrite=True, recursive=True, use_hardlinks=True
+            )
+
+    def ptrepack(self):
+        source, target = f"{self.source}:/", f"{self.h5fname}:/"
+        argv = ["ptrepack", "--overwrite-nodes", source, target]
+        with mock.patch.object(sys, "argv", argv):
+            ptrepack.main()
+
+    def get_skipped(self, copy):
+        """Get the paths of the nodes that `copy` skips with a warning."""
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("error")
+            warnings.filterwarnings("ignore", "problems loading leaf")
+            warnings.filterwarnings("always", "UnImplemented node")
+            copy()
+        messages = "\n".join(str(warning.message) for warning in caught)
+        return sorted(re.findall("node '(.*)' does not know how", messages))
+
+    def test_fresh_target(self):
+        # The pairs come after the skipped nodes.
+        self.create_links("/group/link1", "/group/link2", "/link")
+        self.create_pair("/", [1, 2])
+        self.create_pair("/group", [3, 4])
+        links = ["/CompoundChunked", "/group/link1", "/group/link2", "/link"]
+        for copy in (self.copy_children, self.ptrepack):
+            with self.subTest(copy=copy.__name__):
+                tb.open_file(self.h5fname, "w").close()
+                skipped = self.get_skipped(copy)
+                with tb.open_file(self.h5fname) as h5file:
+                    self.assertEqual(len(list(h5file)), 6)
+                    self.check_pair(h5file.root, [1, 2])
+                    self.check_pair(h5file.root.group, [3, 4])
+                self.assertEqual(skipped, links)
+
+    def test_occupied_target(self):
+        # A node which has the name of a skipped one is not its copy.
+        self.create_links("/link")
+        for copy in (self.copy_children, self.ptrepack):
+            with self.subTest(copy=copy.__name__):
+                with tb.open_file(self.h5fname, "w") as h5file:
+                    h5file.create_array("/", "CompoundChunked", [1, 2])
+                skipped = self.get_skipped(copy)
+                with tb.open_file(self.h5fname) as h5file:
+                    paths = [node._v_pathname for node in h5file]
+                    self.assertEqual(paths, ["/", "/CompoundChunked"])
+                    self.assertEqual(h5file.root.CompoundChunked[:], [1, 2])
+                self.assertEqual(skipped, ["/CompoundChunked", "/link"])
+
+    def test_soft_links(self):
+        # A soft link is not a copy of its target.  Its group is copied first
+        # and has other nodes with the names of the targets.
+        names = ["CompoundChunked", "pair1"]
+        self.create_links("/link")
+        self.create_pair("/", [1, 2])
+        with tb.open_file(self.source, "a") as h5file:
+            group = h5file.create_group("/", "group")
+            for name in names:
+                h5file.create_array(group, name, [0])
+                h5file.create_soft_link(group, f"soft_{name}", f"/{name}")
+            h5file.create_soft_link(group, "dangling", "/nowhere")
+        for copy in (self.copy_children, self.ptrepack):
+            with self.subTest(copy=copy.__name__):
+                tb.open_file(self.h5fname, "w").close()
+                skipped = self.get_skipped(copy)
+                with tb.open_file(self.h5fname) as h5file:
+                    root = h5file.root
+                    self.assertEqual(
+                        sorted(root._v_children), ["group", "pair1", "pair2"]
+                    )
+                    self.check_pair(root, [1, 2])
+                    for name in names:
+                        self.assertEqual(root.group._v_children[name][:], [0])
+                        link = root.group._v_links[f"soft_{name}"]
+                        self.assertEqual(link.target, f"/{name}")
+                    self.assertIn("dangling", root.group._v_links)
+                self.assertEqual(skipped, ["/CompoundChunked", "/link"])
 
 
 # Test for soft links
@@ -907,6 +1034,7 @@ def suite():
 
     the_suite.addTest(common.make_suite(HardLinkTestCase))
     the_suite.addTest(common.make_suite(HardLinkTraversalTestCase))
+    the_suite.addTest(common.make_suite(SkippedHardLinkTestCase))
     the_suite.addTest(common.make_suite(SoftLinkTestCase))
     the_suite.addTest(common.make_suite(ExternalLinkTestCase))
 

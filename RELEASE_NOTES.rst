@@ -10,6 +10,13 @@
 Changes from 3.12.0 to 3.12.1
 =============================
 
+* Do not link to the missing copy of a node that was skipped because it can not
+  be copied.  When the node had several hard links, copying with
+  ``use_hardlinks`` and :program:`ptrepack` stopped at the second one, or
+  linked it to another node with the same name in the destination.
+* Do not take a soft link for a copy of its target.  When the target had several
+  hard links, copying with ``use_hardlinks`` and :program:`ptrepack` could link
+  them to a missing or to an unrelated node.
 * Preserve shape and dtype when converting arrays to NumPy.  Previously,
   conversion could transpose an :class:`EArray` with a non-leading
   enlargeable dimension or lose the shape of scalar and empty arrays
