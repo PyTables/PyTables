@@ -14,6 +14,10 @@ Changes from 3.12.0 to 3.12.1
   conversion could transpose an :class:`EArray` with a non-leading
   enlargeable dimension or lose the shape of scalar and empty arrays
   (:issue:`660`).
+* Fix ``filenode.read_from_filenode`` when looking for a node by its original
+  file name.  It failed with an :exc:`AttributeError` if there was an
+  :class:`EArray` that is not a file node, and it closed the :class:`File`
+  object passed by the caller if there was no such node.
 * :meth:`Table.itersequence` no longer stops early when the sequence is longer
   than the table, nor returns wrong rows for coordinates past the end of the
   table, which now raise :exc:`IndexError`.  It also accepts negative

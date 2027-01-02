@@ -7,7 +7,7 @@ import tempfile
 import warnings
 from pathlib import Path
 
-from tables import NoSuchNodeError, file, open_file
+from tables import UInt8Atom, NoSuchNodeError, file, open_file
 from tables.nodes import filenode
 from tables.utils import print_versions
 from tests.common import (
@@ -1151,6 +1151,30 @@ class DirectReadWriteTestCase(TempFileMixin, TestCase):
             self.testdir,
             "/",
             name="THISNODEDOESNOTEXIST",
+        )
+
+    def test05b_ReadFromNonexistingNodeKeepsFileOpen(self):
+        filenode.save_to_filenode(self.h5file, self.datafname, "/")
+        self.assertRaises(
+            NoSuchNodeError,
+            filenode.read_from_filenode,
+            self.h5file,
+            self.testdir,
+            "/",
+            name="THISNODEDOESNOTEXIST",
+        )
+        self.assertTrue(self.h5file.isopen)
+
+    def test05c_ReadByStoredFilenameWithOtherEArrays(self):
+        # an EArray that is not a file node has no *_filename* attribute
+        self.h5file.create_earray("/", "earray", UInt8Atom(), (0,))
+        filenode.save_to_filenode(self.h5file, self.datafname, "/")
+        datafname = Path(self.datafname).name
+        filenode.read_from_filenode(
+            self.h5file, self.testdir, "/", name=datafname
+        )
+        self.assertEqual(
+            (Path(self.testdir) / datafname).read_bytes(), self.data
         )
 
     def test06_StoredFilenameOutsideTargetRaises(self):
