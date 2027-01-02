@@ -262,6 +262,9 @@ bitshuffle=False, fletcher32=True, least_significant_digit=None)
         Traceback (most recent call last):
           ...
         ValueError: invalid compression library id: 0
+        >>> Filters._unpack(0xFE050101)
+        Filters(complevel=1, complib='zlib', shuffle=True, \
+bitshuffle=False, fletcher32=False, least_significant_digit=-2)
 
         """
         kwargs = {"_new": False}
@@ -289,7 +292,16 @@ bitshuffle=False, fletcher32=True, least_significant_digit=None)
 
         # Byte 3: least significant digit.
         if has_rounding:
-            kwargs["least_significant_digit"] = np.int8(packed & 0xFF)
+            # The digit is stored as a signed byte.  Interpret the
+            # extracted byte as signed instead of passing values
+            # above 127 to np.int8(), which raises OverflowError
+            # for plain Python integers.  This also keeps reading
+            # values packed by older versions, where a negative
+            # digit was sign-extended into the higher bytes.
+            lsd_byte = int(packed & 0xFF)
+            kwargs["least_significant_digit"] = np.int8(
+                lsd_byte - 256 if lsd_byte >= 128 else lsd_byte
+            )
         else:
             kwargs["least_significant_digit"] = None
 
@@ -301,8 +313,9 @@ bitshuffle=False, fletcher32=True, least_significant_digit=None)
 
         # Byte 3: least significant digit.
         if self.least_significant_digit is not None:
-            # assert isinstance(self.least_significant_digit, np.int8)
-            packed |= self.least_significant_digit
+            # Mask the digit to a single byte so that a negative
+            # digit is not sign-extended into the higher bytes.
+            packed |= int(self.least_significant_digit) & 0xFF
         packed <<= 8
 
         # Byte 2: parameterless filters.

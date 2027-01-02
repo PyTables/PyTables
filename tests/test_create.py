@@ -1786,13 +1786,31 @@ class FilterTestCase(common.PyTablesTestCase):
         self.assertEqual(self._hexl(filter_._pack()), "0x5040101")
 
     def test_filter_pack_unpack_least_significant_digit(self):
-        # a zero digit must survive a pack/unpack round trip
-        for lsd in (0, 5):
+        # zero and negative digits must survive a pack/unpack round trip
+        for lsd in (-2, -1, 0, 5):
             with self.subTest(lsd=lsd):
                 filter_ = tb.Filters(1, least_significant_digit=lsd)
-                unpacked = tb.Filters._unpack(filter_._pack())
-                self.assertEqual(unpacked.least_significant_digit, lsd)
-                self.assertEqual(unpacked, filter_)
+                packed = filter_._pack()
+                # The digit occupies a single byte; a negative digit
+                # must not be sign-extended into the higher bytes.
+                self.assertGreaterEqual(packed, 0)
+                self.assertLess(packed, 2**32)
+                for value in (packed, int(packed)):
+                    unpacked = tb.Filters._unpack(value)
+                    self.assertEqual(unpacked.least_significant_digit, lsd)
+                    self.assertEqual(unpacked, filter_)
+
+    def test_filter_unpack_negative_least_significant_digit(self):
+        # A correctly packed negative digit (0xFE in the digit byte)
+        # and the sign-extended form written by older versions must
+        # both unpack to the same filters.
+        for packed in (0xFE050101, -33226495):
+            with self.subTest(packed=packed):
+                filter_ = tb.Filters._unpack(packed)
+                self.assertEqual(filter_.least_significant_digit, -2)
+                self.assertEqual(filter_.complevel, 1)
+                self.assertEqual(filter_.complib, "zlib")
+                self.assertTrue(filter_.shuffle)
 
     def test_filter_unpack_01(self):
         filter_ = tb.Filters._unpack(np.int64(0x0))
