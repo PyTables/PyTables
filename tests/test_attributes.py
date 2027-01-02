@@ -1996,6 +1996,54 @@ class EmbeddedNullsTestCase(common.TempFileMixin, common.PyTablesTestCase):
         self.assertEqual(self.h5file.root._v_attrs.name, value)
 
 
+class WriteVlenStrAttrTestCase(common.TempFileMixin, common.PyTablesTestCase):
+    def test_string_arrays(self):
+        """Write h5py-style string dtypes without serializing an object."""
+        # These are the dtypes returned by h5py.string_dtype for variable
+        # length UTF-8 and ASCII strings, without a test dependency on h5py.
+        utf8 = np.dtype("O", metadata={"vlen": str})
+        ascii_ = np.dtype("O", metadata={"vlen": bytes})
+        names = np.array([["a", "ñ"], ["", "東京"]], dtype=utf8)[:, ::-1]
+        codes = np.array([b"abc", b"", b"a much longer code"], dtype=ascii_)
+        attrs = self.h5file.root._v_attrs
+        attrs.names = names
+        attrs.codes = codes
+        attrs.empty = np.empty((2, 0), dtype=utf8)
+
+        self._reopen(allow_pickle=False)
+        attrs = self.h5file.root._v_attrs
+        np.testing.assert_array_equal(attrs.names, names)
+        np.testing.assert_array_equal(attrs.codes, codes)
+        self.assertEqual(attrs.empty.shape, (2, 0))
+
+    def test_invalid_element_keeps_old_value(self):
+        """Check all elements before replacing an existing attribute."""
+        attrs = self.h5file.root._v_attrs
+        attrs.names = "original"
+        dtype = np.dtype("O", metadata={"vlen": str})
+        for item, error in (
+            ("bad\x00name", ValueError),
+            (b"\xff", UnicodeDecodeError),
+            (42, TypeError),
+        ):
+            with self.subTest(item=item), self.assertRaises(error):
+                attrs.names = np.array(["ok", item], dtype=dtype)
+
+        self._reopen(allow_pickle=False)
+        self.assertEqual(self.h5file.root._v_attrs.names, "original")
+
+    def test_other_object_arrays(self):
+        """Leave untagged and non-string object arrays on the old path."""
+        for metadata in ({}, {"vlen": np.dtype("i4")}):
+            dtype = np.dtype("O", metadata=metadata)
+            values = np.array(["a", "b"], dtype=dtype)
+            with (
+                self.subTest(metadata=metadata),
+                self.assertWarns(PickleSecurityWarning),
+            ):
+                self.h5file.root._v_attrs.values = values
+
+
 class VlenStrAttrTestCase(common.PyTablesTestCase):
     def setUp(self):
         super().setUp()
@@ -2181,6 +2229,7 @@ def suite():
     the_suite.addTest(common.make_suite(SegFaultPythonTestCase))
     the_suite.addTest(common.make_suite(EmbeddedNullsTestCase))
     the_suite.addTest(common.make_suite(VlenStrAttrTestCase))
+    the_suite.addTest(common.make_suite(WriteVlenStrAttrTestCase))
     the_suite.addTest(common.make_suite(UnsupportedAttrTypeTestCase))
     the_suite.addTest(common.make_suite(SpecificAttrsTestCase))
     the_suite.addTest(common.make_suite(ReservedAttrNameTestCase))

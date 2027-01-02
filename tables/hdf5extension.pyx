@@ -152,6 +152,11 @@ from .definitions cimport (
     H5Dread_chunk,
     H5Dwrite_chunk,
     H5Tclose,
+    H5Tcopy,
+    H5T_C_S1,
+    H5T_VARIABLE,
+    H5Tset_size,
+    H5Tset_cset,
     H5Tis_variable_str,
     H5Tget_sign,
     H5Tget_precision,
@@ -839,6 +844,48 @@ cdef class File:
         raise HDF5ExtError(f"Problems closing the file '{self.name}'")
 
 
+cdef void set_vlen_string_attr(hid_t obj_id, char *name, ndarray value,
+                               H5T_cset_t cset) except *:
+  """Write a variable-length string array as an HDF5 array of char *."""
+  cdef hid_t tid
+  cdef hsize_t *dims = NULL
+  cdef Py_ssize_t i
+  cdef bytes data
+  cdef list encoded = []
+  cdef ndarray pointers = np.empty(value.size, dtype=np.uintp)
+  cdef char **strings = <char **>PyArray_DATA(pointers)
+  encoding = "utf-8" if cset == H5T_CSET_UTF8 else "ascii"
+
+  # H5ATTRset_attribute replaces the old attribute.  Validate every
+  # element first and keep the bytes alive until H5Awrite has copied them.
+  for i, item in enumerate(value.flat):
+    if isinstance(item, str):
+      data = str.encode(item, encoding)
+    elif isinstance(item, bytes):
+      data = bytes(item)
+      data.decode(encoding)
+    else:
+      raise TypeError("variable-length strings require str or bytes")
+    if b"\x00" in data:
+      raise ValueError("variable-length strings cannot contain NUL bytes")
+    encoded.append(data)
+    strings[i] = PyBytes_AsString(data)
+
+  tid = H5Tcopy(H5T_C_S1)
+  if tid < 0:
+    raise HDF5ExtError("Can't create variable-length string type")
+  try:
+    if H5Tset_size(tid, H5T_VARIABLE) < 0 or H5Tset_cset(tid, cset) < 0:
+      raise HDF5ExtError("Can't configure variable-length string type")
+    dims = npy_malloc_dims(PyArray_NDIM(value), PyArray_DIMS(value))
+    if H5ATTRset_attribute(obj_id, name, tid, PyArray_NDIM(value),
+                           dims, <char *>strings) < 0:
+      raise HDF5ExtError(f"Can't set attribute {name!r}")
+  finally:
+    free(dims)
+    H5Tclose(tid)
+
+
 cdef class AttributeSet:
   cdef object name
 
@@ -876,6 +923,21 @@ cdef class AttributeSet:
     # Convert a NumPy scalar into a NumPy 0-dim ndarray
     if isinstance(value, np.generic):
       value = np.array(value)
+
+    # Only explicit h5py.string_dtype() metadata opts an object array in.
+    if (
+      isinstance(value, np.ndarray)
+      and value.dtype.kind == "O"
+      and value.ndim
+      and value.dtype.metadata
+    ):
+      vlen = value.dtype.metadata.get("vlen")
+      if vlen is str or vlen is bytes:
+        set_vlen_string_attr(
+          dset_id, cname, np.asarray(value),
+          H5T_CSET_UTF8 if vlen is str else H5T_CSET_ASCII,
+        )
+        return
 
     # Check if value is a NumPy ndarray and of a supported type
     if (

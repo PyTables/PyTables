@@ -169,6 +169,7 @@ cdef extern from "hdf5.h" nogil:
 
   # Native types
   hid_t H5T_C_S1
+  size_t H5T_VARIABLE
   hid_t H5T_NATIVE_B8
   hid_t H5T_NATIVE_CHAR
   hid_t H5T_NATIVE_SCHAR
@@ -389,6 +390,7 @@ cdef extern from "hdf5.h" nogil:
 
   # Operations defined on string data types
   htri_t H5Tis_variable_str(hid_t dtype_id)
+  herr_t H5Tset_cset(hid_t type_id, H5T_cset_t cset)
 
   # Operations for compound data types
   int    H5Tget_nmembers(hid_t type_id)
