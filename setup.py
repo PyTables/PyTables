@@ -13,6 +13,7 @@ import tempfile
 import textwrap
 import sysconfig
 import subprocess
+import collections
 import ctypes.util
 from typing import NamedTuple
 from pathlib import Path
@@ -25,6 +26,8 @@ from setuptools.command.build_ext import build_ext
 # The name for the pkg-config utility
 PKG_CONFIG = "pkg-config"
 COPY_DLLS = bool(os.environ.get("COPY_DLLS", "FALSE") == "TRUE")
+PY_LIMITED_API_HEX = "0x30B0000"  # 3.11
+PY_LIMITED_API_TAG = "cp311"
 
 
 # Some functions for showing errors and warnings.
@@ -1080,17 +1083,25 @@ if __name__ == "__main__":
     abi3_macros = []
     abi3_ext_kwargs = {}
     abi3_cflags = ""
+    options = collections.defaultdict(dict)
+
     if platform.python_implementation() == "CPython":
         if is_freethreaded():
-            if sys.version_info >= (3, 15):
-                abi3_macros.append(("Py_LIMITED_API3T", "0x30F0000"))  # 3.15
-                abi3_cflags = f"-D{'='.join(abi3_macros[-1])}"
-                abi3_ext_kwargs["py_limited_api"] = True
+            # This branch is temporarily disabled because Cython 3.3.x
+            # still does not fully support "abi3t".
+            # if sys.version_info >= (3, 15):
+            #     abi3_macros.append(("Py_LIMITED_API", "0x30F0000"))  # 3.15
+            #     abi3_macros.append(("Py_TARGET_API3T", "0x30F0000"))  # 3.15
+            #     abi3_cflags = f"-D{'='.join(abi3_macros[-1])}"
+            #     abi3_ext_kwargs["py_limited_api"] = True
+            #     options["bdist_wheel"]["py_limited_api"] = "cp315"
+            pass
             # No limited API build for Pyhhon v3.13 and v3.14
         else:  # not is_freethreaded():
-            abi3_macros.append(("Py_LIMITED_API", "0x30C0000"))  # 3.12
+            abi3_macros.append(("Py_LIMITED_API", PY_LIMITED_API_HEX))
             abi3_cflags = f"-D{'='.join(abi3_macros[-1])}"
             abi3_ext_kwargs["py_limited_api"] = True
+            options["bdist_wheel"]["py_limited_api"] = PY_LIMITED_API_TAG
         print("* ABI3 macros:", abi3_macros)
         print("* AMI3 extension args:", abi3_ext_kwargs)
 
@@ -1347,4 +1358,5 @@ if __name__ == "__main__":
     setup(
         ext_modules=extensions,
         cmdclass=cmdclass,
+        options=dict(options),
     )

@@ -1738,6 +1738,30 @@ class SetBloscMaxThreadsTestCase(
 
 
 class FilterTestCase(common.PyTablesTestCase):
+    def test_bitshuffle_with_no_compression(self):
+        filters = tb.Filters(complevel=0, bitshuffle=True)
+        self.assertEqual(filters, tb.Filters())
+        self.assertEqual(filters.shuffle_bitshuffle, 0)
+        self.assertEqual(
+            filters.copy(complevel=1, complib="zlib"),
+            tb.Filters(complevel=1, complib="zlib", shuffle=False),
+        )
+
+    def test_uncompressed_leaf_filters_round_trip(self):
+        filters = tb.Filters(complevel=0, bitshuffle=True, fletcher32=True)
+        values = np.arange(4)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "filters.h5"
+            with tb.open_file(path, mode="w") as h5file:
+                h5file.create_carray(
+                    "/", "values", obj=values, filters=filters
+                )
+
+            with tb.open_file(path) as h5file:
+                self.assertEqual(h5file.root.values.filters, filters)
+                self.assertTrue(h5file.root.values.filters.fletcher32)
+                np.testing.assert_array_equal(h5file.root.values[:], values)
+
     def test_filter_pack_type(self):
         self.assertEqual(type(tb.Filters()._pack()), np.int64)
 
