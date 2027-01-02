@@ -96,6 +96,8 @@ Table methods - querying
 
 .. automethod:: Table.read_where
 
+.. automethod:: Table.read_where_sorted
+
 .. automethod:: Table.where
 
 .. automethod:: Table.append_where

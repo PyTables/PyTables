@@ -14,6 +14,8 @@ Changes from 3.12.0 to 3.12.1
   conversion could transpose an :class:`EArray` with a non-leading
   enlargeable dimension or lose the shape of scalar and empty arrays
   (:issue:`660`).
+* Add :meth:`Table.read_where_sorted`, which reads the rows fulfilling a
+  condition in the order of the values of a column (:issue:`225`).
 * :meth:`Table.itersequence` no longer stops early when the sequence is longer
   than the table, nor returns wrong rows for coordinates past the end of the
   table, which now raise :exc:`IndexError`.  It also accepts negative

@@ -1773,6 +1773,65 @@ very small/large chunksize, you may want to increase/decrease it.""",
                     return self.read(cstart, cstop, field=field)
         return self.read_coordinates(coords, field)
 
+    def read_where_sorted(
+        self,
+        condition: str,
+        sortby: Column | str,
+        condvars: dict[str, Column | np.ndarray] | None = None,
+        field: str | None = None,
+        start: int | None = None,
+        stop: int | None = None,
+        step: int | None = None,
+    ) -> np.ndarray:
+        """Read table data fulfilling *condition*, sorted by a column.
+
+        This method is similar to :meth:`Table.read_where`, but the rows are
+        returned in ascending order of the values in the *sortby* column.  Rows
+        with the same value keep the order they have in the table.
+
+        *sortby* is a scalar column of this table, or its name.  The name of a
+        column inside a nested column is a path like ``"info/value"``.  Unlike
+        in :meth:`Table.read_sorted`, the column does not need an index,
+        because only the values in the selected rows are sorted.
+
+        If *field* is supplied, only that column is returned.  It can also be
+        the path of a column inside a nested column, or a whole nested column.
+        The result has the current flavor of the table.
+
+        The meaning of the other arguments is the same as in the
+        :meth:`Table.where` method.
+
+        .. versionadded:: 3.12.1
+
+        """
+        self._g_check_open()
+        if isinstance(sortby, str):
+            sortcol = self.cols._f_col(sortby)
+        else:
+            sortcol = sortby
+        if not isinstance(sortcol, Column):
+            raise TypeError(
+                "`sortby` can only be a non-nested `Column` or its name, "
+                f"but you passed: {sortby!r}"
+            )
+        if sortcol.table is not self:
+            raise ValueError("the `sortby` column belongs to another table")
+        if len(sortcol.shape) != 1:
+            raise TypeError("the `sortby` column must be scalar")
+
+        rows = self._where(condition, condvars, start, stop, step)
+        coords = np.fromiter(
+            map(operator.attrgetter("nrow"), rows), dtype=SizeType
+        )
+        self._where_condition = None  # reset the conditions
+        result = self._read_coordinates(coords)
+        order = np.argsort(
+            get_nested_field(result, sortcol.pathname), kind="stable"
+        )
+        if field:
+            result = get_nested_field(result, field)
+        return internal_to_flavor(result[order], self.flavor)
+
     def append_where(
         self,
         dstTable: Table,  # noqa: N803
