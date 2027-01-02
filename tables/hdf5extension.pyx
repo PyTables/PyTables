@@ -34,7 +34,7 @@ import warnings
 from collections import namedtuple
 
 ObjInfo = namedtuple("ObjInfo", ["addr", "rc"])
-ObjInfo.__doc__ = """ObjInfo(addr, rx)
+ObjInfo.__doc__ = """ObjInfo(addr, rc)
 
 Parameters
 ----------
