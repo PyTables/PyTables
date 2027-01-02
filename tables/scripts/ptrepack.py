@@ -194,8 +194,8 @@ def copy_leaf(
             "the --overwrite-nodes flag if desired."
         ) from exc
 
-    # Upgrade flavors in dstnode, if required
-    if upgradeflavors:
+    # Upgrade flavors in dstnode, if required (it is None if it was skipped)
+    if upgradeflavors and dstnode is not None:
         if srcfileh.format_version.startswith("1"):
             # Remove original flavor in case the source file has 1.x format
             dstnode.del_attr("FLAVOR")

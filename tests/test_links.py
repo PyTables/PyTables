@@ -300,19 +300,19 @@ class SkippedHardLinkTestCase(common.TempFileMixin, common.PyTablesTestCase):
                 target.root, overwrite=True, recursive=True, use_hardlinks=True
             )
 
-    def ptrepack(self):
-        source, target = f"{self.source}:/", f"{self.h5fname}:/"
-        argv = ["ptrepack", "--overwrite-nodes", source, target]
+    def ptrepack(self, option="--overwrite-nodes", node="/"):
+        source, target = f"{self.source}:{node}", f"{self.h5fname}:{node}"
+        argv = ["ptrepack", option, source, target]
         with mock.patch.object(sys, "argv", argv):
             ptrepack.main()
 
-    def get_skipped(self, copy):
+    def get_skipped(self, copy, **kwargs):
         """Get the paths of the nodes that `copy` skips with a warning."""
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter("error")
             warnings.filterwarnings("ignore", "problems loading leaf")
             warnings.filterwarnings("always", "UnImplemented node")
-            copy()
+            copy(**kwargs)
         messages = "\n".join(str(warning.message) for warning in caught)
         return sorted(re.findall("node '(.*)' does not know how", messages))
 
@@ -374,6 +374,29 @@ class SkippedHardLinkTestCase(common.TempFileMixin, common.PyTablesTestCase):
                         self.assertEqual(link.target, f"/{name}")
                     self.assertIn("dangling", root.group._v_links)
                 self.assertEqual(skipped, ["/CompoundChunked", "/link"])
+
+    def test_upgrade_flavors(self):
+        # Flavors are only upgraded if the source has an old format version.
+        node = "/CompoundChunked"
+        for version in ("1.6", "2.0"):
+            with self.subTest(version=version):
+                with tb.open_file(self.source, "a") as h5file:
+                    h5file.root._v_attrs._g__setattr(
+                        "PYTABLES_FORMAT_VERSION", version
+                    )
+                with tb.open_file(self.source) as h5file:
+                    self.assertEqual(h5file.format_version, version)
+                try:
+                    skipped = self.get_skipped(
+                        self.ptrepack, option="--upgrade-flavors", node=node
+                    )
+                finally:
+                    # ptrepack leaves its files open if it fails.
+                    for h5file in list(tb.file._open_files.handlers):
+                        h5file.close()
+                self.assertEqual(skipped, [node])
+                with tb.open_file(self.h5fname) as h5file:
+                    self.assertNotIn(node, h5file)
 
 
 # Test for soft links
