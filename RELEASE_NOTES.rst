@@ -14,6 +14,8 @@ Changes from 3.12.0 to 3.12.1
   conversion could transpose an :class:`EArray` with a non-leading
   enlargeable dimension or lose the shape of scalar and empty arrays
   (:issue:`660`).
+* Fix :exc:`ZeroDivisionError` when modifying an empty range of rows in a
+  table with :class:`Time64Col` columns (:issue:`504`).
 * :meth:`Table.itersequence` no longer stops early when the sequence is longer
   than the table, nor returns wrong rows for coordinates past the end of the
   table, which now raise :exc:`IndexError`.  It also accepts negative
