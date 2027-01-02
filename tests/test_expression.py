@@ -1707,6 +1707,68 @@ class SetOutputRange9(SetOutputRangeTestCase):
     range_ = (1, 5, 3)
 
 
+class OutputBuffersTestCase(common.TempFileMixin, common.PyTablesTestCase):
+    """Checking the output when the evaluation takes several buffers."""
+
+    nrows = 20
+
+    def setUp(self):
+        super().setUp()
+        # Four rows of 4 bytes per buffer, see `Expr._calc_nrowsinbuf()`
+        patcher = mock.patch.object(tb.expression, "IO_BUFFER_SIZE", 4)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def check(self, out_nrows, input_range=(), output_range=()):
+        """Compare the outcome with NumPy for each kind of container."""
+        a = np.arange(self.nrows, dtype="i4")
+        inputs = slice(*(input_range or (None,)))
+        outputs = slice(*(output_range or (None,)))
+        initial = np.full(out_nrows, -1, dtype="i4")
+        expected = initial.copy()
+        rows = np.arange(out_nrows)[outputs]
+        values = a[inputs] * 2
+        n = min(len(rows), len(values))
+        expected[rows[:n]] = values[:n]
+
+        root = self.h5file.root
+        a1 = self.h5file.create_array(root, "a1", a)
+        table = self.h5file.create_table(
+            root, "table", obj=np.rec.fromarrays([initial], names="c")
+        )
+        containers = {
+            "numpy": initial.copy(),
+            "array": self.h5file.create_array(root, "array", initial),
+            "earray": self.h5file.create_earray(root, "earray", obj=initial),
+            "column": table.cols.c,
+        }
+        for name, out in containers.items():
+            with self.subTest(container=name):
+                expr = tb.Expr("a1 * 2", {"a1": a1})
+                expr.set_inputs_range(*input_range)
+                expr.set_output(out)
+                expr.set_output_range(*output_range)
+                expr.eval()
+                np.testing.assert_array_equal(out[:], expected)
+
+    def test00_output_step(self):
+        """Checking an output range with a step"""
+        self.check(2 * self.nrows, output_range=(1, None, 2))
+
+    def test01_smaller_output_input_step(self):
+        """Checking a small output with a step in the inputs"""
+        self.check(6, input_range=(1, None, 2))
+
+    def test02_larger_output(self):
+        """Checking that the excess elements of the output are unaffected"""
+        # The last buffer is not full
+        self.check(self.nrows + 5, input_range=(0, 18))
+
+    def test03_both_steps(self):
+        """Checking a step in both the inputs and the output"""
+        self.check(12, input_range=(0, None, 2), output_range=(0, None, 3))
+
+
 # Test for very large inputs
 class VeryLargeInputsTestCase(common.TempFileMixin, common.PyTablesTestCase):
     def test00_simple(self):
@@ -1894,6 +1956,7 @@ def suite():
     the_suite.addTest(common.make_suite(SetOutputRange7))
     the_suite.addTest(common.make_suite(SetOutputRange8))
     the_suite.addTest(common.make_suite(SetOutputRange9))
+    the_suite.addTest(common.make_suite(OutputBuffersTestCase))
     the_suite.addTest(common.make_suite(VeryLargeInputs1))
 
     if common.heavy:

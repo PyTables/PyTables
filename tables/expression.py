@@ -594,7 +594,7 @@ value of dimensions that are orthogonal (and preferably close) to the
                 # Force the input length to fit in `out`
                 if not self.append_mode and olen_ < len_:
                     shape[o_maindim] = olen_
-                    stop = start + olen_
+                    stop = start + olen_ * step
 
         # Get the positions of inputs that should be sliced (the others
         # will be broadcasted)
@@ -725,8 +725,8 @@ value of dimensions that are orthogonal (and preferably close) to the
                 out.append(rout)
             else:
                 # Compute the slice to be filled in output
-                start3 = o_start + (start2 - start) // step
-                stop3 = start3 + nrowsinbuf * o_step
+                start3 = o_start + (start2 - start) // step * o_step
+                stop3 = start3 + len(range(start2, stop2, step)) * o_step
                 stop3 = min(stop3, o_stop)
                 o_slices[o_maindim] = slice(start3, stop3, o_step)
 
