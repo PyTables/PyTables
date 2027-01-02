@@ -740,6 +740,10 @@ class Leaf(Node):
 
         # Protection against empty keys
         if len(key) == 0:
+            if key.ndim == 1 and len(self.shape) > 1:
+                # An empty list of indices selects along the first axis, like
+                # in NumPy.  Leave it to the fancy selection.
+                raise TypeError(f"Invalid coordinates: {input_key!r}")
             return np.array([], dtype="i8")
 
         if key.dtype.kind == "b":

@@ -2481,6 +2481,17 @@ class FancySelectionTestCase(common.TempFileMixin, common.PyTablesTestCase):
             (np.ones(m, dtype=bool), slice(None)),
             np.arange(m) > 1,  # first axis only
             [True] + [False] * (m - 1),
+            # selections without elements
+            ([], 2, 1),
+            (slice(None), [], 1),
+            [],
+            np.array([], "i8"),
+            ([1, 2], slice(2, 1), 1),
+            ([1, 2], slice(-1, 1), 1),
+            ([2, 1], slice(100, 200), 1),
+            (np.zeros(m, dtype=bool), 2, 1),
+            (slice(None), np.zeros(n, dtype=bool), slice(None)),
+            np.zeros(m, dtype=bool),
         ]
 
         # Using booleans instead of ints is deprecated since numpy 1.8
@@ -2495,15 +2506,10 @@ class FancySelectionTestCase(common.TempFileMixin, common.PyTablesTestCase):
             np.array([False, True], dtype="b1"),  # boolean arrays
             ([True, False, True], 2, 1),  # repeated booleans
             ([1, 2], 2, [1, 2]),  # several lists
-            ([], 2, 1),  # empty selections
-            ([1, 2], slice(2, 1), 1),  # empty slices
-            ([1, 2], slice(-1, 1), 1),
-            ([1, 2], slice(100, 200), 1),
             (Ellipsis, [1, 2], Ellipsis),  # several ellipsis
             # Using booleans instead of ints is deprecated since numpy 1.8
             ([False, True]),  # boolean values with incompatible shape
             (slice(None), [True] * (n + 1), 1),
-            (np.zeros(m, dtype=bool), 2, 1),  # empty mask
         ]
 
         # The next should raise an IndexError in both NumPy and PyTables
@@ -2575,6 +2581,11 @@ class FancySelectionTestCase(common.TempFileMixin, common.PyTablesTestCase):
                 with self.assertRaisesRegex(IndexError, "repeated values"):
                     self.tbarr[key] = expected
         np.testing.assert_array_equal(self.tbarr[:], self.nparr)
+
+    def test_repeated_indices_of_empty_selection(self):
+        """Repeated indices count in the shape of an empty selection."""
+        key = ([1, 2, 1], slice(2, 1), 1)
+        self.assertEqual(self.tbarr[key].shape, self.nparr[key].shape)
 
     def test01b_read(self):
         """Test for fancy-selections (not working selections, read)."""
