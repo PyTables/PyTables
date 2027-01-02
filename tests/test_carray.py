@@ -945,6 +945,40 @@ class Blosc2Ndim4ChunkOptTestCase(BasicTestCase):
     slices = (slice(0, 8), slice(7, 13), slice(3, 12), slice(1, 3))
 
 
+# A rank beyond the dimensions a Blosc2 n-dimensional array can hold.  The
+# HDF5 filter stores the chunks of such a dataset as plain Blosc2
+# super-chunks, so the optimized read must not treat them as b2nd arrays.
+@common.unittest.skipIf(
+    not common.blosc2_avail, "BLOSC2 compression library not available"
+)
+class Blosc2NdimOverMaxDimTestCase(
+    common.TempFileMixin, common.PyTablesTestCase
+):
+    rank = 17  # above B2ND_MAX_DIM in every Blosc2 release so far
+
+    def setUp(self):
+        super().setUp()
+        shape = (2,) * self.rank
+        self.adata = np.arange(2**self.rank, dtype="int32").reshape(shape)
+        self.h5file.create_carray(
+            self.h5file.root,
+            "carray1",
+            obj=self.adata,
+            filters=tb.Filters(complevel=1, complib="blosc2"),
+        )
+        self._reopen()
+
+    def test00_read_opt(self):
+        """Checking read() of a chunked array wider than B2ND_MAX_DIM."""
+        array = self.h5file.get_node("/carray1")
+        self.assertTrue(common.are_arrays_equal(array[:], self.adata[:]))
+
+    def test01_read_filter(self):
+        """Checking strided read of an array wider than B2ND_MAX_DIM."""
+        array = self.h5file.get_node("/carray1")
+        self.assertTrue(common.are_arrays_equal(array[::2], self.adata[::2]))
+
+
 # The file used in the test below is created with this script,
 # producing a chunked array that lacks chunk rank/shape in filter args.
 # It is a reduced version of ``examples/direct-chunk-shape.py``,
@@ -3397,6 +3431,7 @@ def suite():
     the_suite.addTest(common.make_suite(Blosc2Ndim3MinChunkOptTestCase))
     the_suite.addTest(common.make_suite(Blosc2Ndim3ChunkOptTestCase))
     the_suite.addTest(common.make_suite(Blosc2Ndim4ChunkOptTestCase))
+    the_suite.addTest(common.make_suite(Blosc2NdimOverMaxDimTestCase))
     the_suite.addTest(common.make_suite(Blosc2NDNoChunkshape))
     the_suite.addTest(common.make_suite(LZOComprTestCase))
     the_suite.addTest(common.make_suite(LZOShuffleTestCase))

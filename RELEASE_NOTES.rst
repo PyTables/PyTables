@@ -131,6 +131,14 @@ Security fixes
 --------------
 
 * Avoid a crash when opening files with invalid UTF-8 HDF5 attribute names.
+* Fix a stack buffer overflow reading a slice of a Blosc2 compressed
+  :class:`Array`, :class:`CArray` or :class:`EArray` with more dimensions than
+  a Blosc2 n-dimensional array can hold (16 in current Blosc2 releases, 8 in
+  older ones).  The optimized read passed the dataset rank to Blosc2 index
+  helpers that size their own arrays with that bound, so reading such a
+  dataset overflowed a stack buffer.  The HDF5 filter already stores the
+  chunks of a wider dataset as plain Blosc2 super-chunks; the optimized read
+  now falls back to the plain HDF5 read for them too.
 * Fix writes into a read-only ``out`` buffer in :meth:`Array.read`,
   :meth:`Table.read` and :meth:`Leaf.read_chunk`.  The buffer was checked for
   size and contiguity but not for writeability, and HDF5 fills it through the

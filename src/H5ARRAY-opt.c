@@ -93,6 +93,13 @@ herr_t get_blosc2_slice(char *filename,
      remember to free it in the "out" block at the end. */
   uint8_t *chunk_slice_data = NULL;
 
+  /* Blosc2 n-dimensional arrays hold at most B2ND_MAX_DIM dimensions, and the
+     index helpers used below size their own arrays with that bound, as does
+     "zero_coords" here.  The HDF5 filter stores the chunks of a wider dataset
+     as plain Blosc2 super-chunks for the same reason, so fall back to the
+     plain HDF5 read for them as well. */
+  IF_TRUE_OUT_RET(rank > B2ND_MAX_DIM, -1);
+
   /* Get the file data space */
   IF_NEG_OUT_RET(space_id = H5Dget_space(dataset_id), -1);
 
