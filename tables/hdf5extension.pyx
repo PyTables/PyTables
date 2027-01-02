@@ -2336,13 +2336,7 @@ cdef class Array(Leaf):
       with nogil:
           ret = H5Dread(self.dataset_id, self.type_id, mem_space_id, space_id,
                         H5P_DEFAULT, rbuf)
-    finally:
-      # Terminate access to the memory dataspace
-      H5Sclose(mem_space_id)
-      # Terminate access to the dataspace
-      H5Sclose(space_id)
 
-    try:
       if ret < 0:
         raise HDF5ExtError("Problems reading the array data.")
 
@@ -2355,6 +2349,10 @@ cdef class Array(Leaf):
       if refbuf:
         _free_items(self.type_id, ref_space_id, refbuf)
         refbuf = NULL
+      # Terminate access to the memory dataspace
+      H5Sclose(mem_space_id)
+      # Terminate access to the dataspace
+      H5Sclose(space_id)
 
     if self.atom.kind == "time":
       # Swap the byteorder by hand (this is not currently supported by HDF5)
@@ -2447,13 +2445,7 @@ cdef class Array(Leaf):
       with nogil:
           ret = H5Dread(self.dataset_id, self.type_id, mem_space_id, space_id,
                         H5P_DEFAULT, rbuf)
-    finally:
-      # Terminate access to the memory dataspace
-      H5Sclose(mem_space_id)
-      # Terminate access to the dataspace
-      H5Sclose(space_id)
 
-    try:
       if ret < 0:
         raise HDF5ExtError("Problems reading the array data.")
 
@@ -2466,6 +2458,10 @@ cdef class Array(Leaf):
       if refbuf:
         _free_items(self.type_id, ref_space_id, refbuf)
         refbuf = NULL
+      # Terminate access to the memory dataspace
+      H5Sclose(mem_space_id)
+      # Terminate access to the dataspace
+      H5Sclose(space_id)
 
     if self.atom.kind == "time":
       # Swap the byteorder by hand (this is not currently supported by HDF5)

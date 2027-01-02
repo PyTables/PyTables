@@ -2,7 +2,6 @@
 
 import os
 import sys
-import ctypes
 import shutil
 import tempfile
 import warnings
@@ -1758,7 +1757,7 @@ class VariableStringArrayTestCase(
 
 
 class VariableStringArrayWriteTestCase(
-    common.TempFileMixin, common.PyTablesTestCase
+    common.DataspacesMixin, common.TempFileMixin, common.PyTablesTestCase
 ):
     """Test that variable-length strings are never written (gh-48)."""
 
@@ -1767,33 +1766,6 @@ class VariableStringArrayWriteTestCase(
         self.h5file.close()
         shutil.copy(common.test_filename("vlstrings.h5"), self.h5fname)
         self.h5file = tb.open_file(self.h5fname, "a")
-
-    def check_dataspaces(self, func, *args, error=None):
-        """Check that `func` closes all the HDF5 dataspaces that it opens."""
-        library = ctypes.CDLL(utilsextension.__file__)
-        try:
-            create, close = library.H5Screate, library.H5Sclose
-            is_valid = library.H5Iis_valid
-        except AttributeError:
-            self.skipTest("the HDF5 library can not be called")
-        create.restype = ctypes.c_int64
-        close.argtypes = is_valid.argtypes = [ctypes.c_int64]
-
-        def new_id():
-            id_ = create(0)  # H5S_SCALAR
-            self.assertGreater(id_, 0)
-            close(id_)
-            return id_
-
-        # The identifiers are consecutive numbers.
-        first = new_id()
-        if error is None:
-            func(*args)
-        else:
-            self.assertRaises(error, func, *args)
-        ids = range(first + 1, new_id())
-        self.assertGreater(len(ids), 0)
-        self.assertEqual([id_ for id_ in ids if is_valid(id_) > 0], [])
 
     def test_dataspaces(self):
         mask = np.array([False, True, True])

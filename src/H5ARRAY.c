@@ -407,6 +407,7 @@ herr_t H5ARRAYread( hid_t dataset_id,
 
  hid_t    space_id = -1;
  hid_t    mem_space_id = -1;
+ hid_t    error_stack;
  hsize_t  *dims = NULL;
  hsize_t  *count = NULL;
  hsize_t  *stride = NULL;
@@ -496,8 +497,11 @@ out:
  if (count) free(count);
  if (stride) free(stride);
  if (offset) free(offset);
+ /* H5Sclose clears the error stack, so keep the cause for the caller */
+ error_stack = H5Eget_current_stack();
  if (mem_space_id >= 0) H5Sclose(mem_space_id);
  if (space_id >= 0) H5Sclose(space_id);
+ if (error_stack >= 0) H5Eset_current_stack(error_stack);
  return -1;
 
 }
