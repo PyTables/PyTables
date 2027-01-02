@@ -1094,8 +1094,9 @@ class File(hdf5extension.File):
         byteorder : str
             The byteorder of data *on disk*, specified as 'little' or 'big'.
             If this is not specified, the byteorder is that of the platform,
-            unless you passed an array as the description, in which case
-            its byteorder will be used.
+            unless you passed a NumPy dtype or structured array as the
+            description (or as *obj*), in which case its byteorder will be
+            used.
         createparents : bool
             Whether to create the needed groups for the parent path to exist
             (not done by default).
@@ -1129,7 +1130,7 @@ class File(hdf5extension.File):
             if not isinstance(obj, np.ndarray):
                 raise TypeError(f"invalid obj parameter {obj!r}")
 
-            descr, _ = descr_from_dtype(obj.dtype, ptparams=self.params)
+            descr_from_dtype(obj.dtype, ptparams=self.params)
             if (
                 description is not None
                 and dtype_from_descr(description, ptparams=self.params)
@@ -1140,7 +1141,7 @@ class File(hdf5extension.File):
                     "with the data type of the obj parameter"
                 )
             if description is None:
-                description = descr
+                description = obj.dtype
 
         parentnode = self._get_or_create_path(where, createparents)
         if description is None:

@@ -3462,6 +3462,147 @@ class TableReadByteorderTestCase(
             self.assertIn("array must be in system's byteorder", str(exc))
 
 
+class TableDtypeByteorderTestCase(
+    common.TempFileMixin, common.PyTablesTestCase
+):
+    """Test on-disk byteorder inference from NumPy dtypes and arrays."""
+
+    def setUp(self):
+        super().setUp()
+        self.other_byteorder = {"little": "big", "big": "little"}[
+            sys.byteorder
+        ]
+        self.other_code = ">" if self.other_byteorder == "big" else "<"
+        self.native_code = "<" if sys.byteorder == "little" else ">"
+
+    def test_create_table_preserves_dtype_byteorder(self):
+        # Regression test for gh-658
+        reading_dtype = np.dtype(
+            [
+                ("header", f"{self.other_code}u4"),
+                ("temperature", f"{self.other_code}i2"),
+            ]
+        )
+        table = self.h5file.create_table("/", "readings", reading_dtype)
+        self.assertEqual(table.byteorder, self.other_byteorder)
+
+        rows = np.array(
+            [(0xDEADBEEF, 16), (0xDEADBEEF, 33), (0xDEADBEEF, 307)],
+            dtype=reading_dtype,
+        )
+        table.append(rows)
+        table.flush()
+
+        self._reopen()
+        reopened = self.h5file.root.readings
+        self.assertEqual(reopened.byteorder, self.other_byteorder)
+        expected = rows.astype(reading_dtype.newbyteorder("="))
+        np.testing.assert_array_equal(reopened[:], expected)
+
+    def test_create_table_explicit_byteorder_overrides_dtype(self):
+        reading_dtype = np.dtype(
+            [
+                ("header", f"{self.other_code}u4"),
+                ("temperature", f"{self.other_code}i2"),
+            ]
+        )
+        table = self.h5file.create_table(
+            "/", "readings", reading_dtype, byteorder=sys.byteorder
+        )
+        self.assertEqual(table.byteorder, sys.byteorder)
+
+        self._reopen()
+        self.assertEqual(self.h5file.root.readings.byteorder, sys.byteorder)
+
+    def test_create_table_preserves_empty_array_byteorder(self):
+        empty = np.empty(
+            0,
+            dtype=[
+                ("header", f"{self.other_code}u4"),
+                ("temperature", f"{self.other_code}i2"),
+            ],
+        )
+        table = self.h5file.create_table("/", "empty", empty)
+        self.assertEqual(table.byteorder, self.other_byteorder)
+
+        self._reopen()
+        self.assertEqual(
+            self.h5file.root.empty.byteorder, self.other_byteorder
+        )
+
+    def test_create_table_preserves_obj_byteorder(self):
+        rows = np.array(
+            [(0xDEADBEEF, 16), (0x12345678, -5)],
+            dtype=[
+                ("header", f"{self.other_code}u4"),
+                ("temperature", f"{self.other_code}i2"),
+            ],
+        )
+        table = self.h5file.create_table("/", "from_obj", obj=rows)
+        self.assertEqual(table.byteorder, self.other_byteorder)
+
+        self._reopen()
+        reopened = self.h5file.root.from_obj
+        self.assertEqual(reopened.byteorder, self.other_byteorder)
+        expected = rows.astype(rows.dtype.newbyteorder("="))
+        np.testing.assert_array_equal(reopened[:], expected)
+
+    def test_create_table_obj_explicit_byteorder_override(self):
+        rows = np.array(
+            [(0xDEADBEEF, 16)],
+            dtype=[
+                ("header", f"{self.other_code}u4"),
+                ("temperature", f"{self.other_code}i2"),
+            ],
+        )
+        table = self.h5file.create_table(
+            "/", "from_obj_override", obj=rows, byteorder=sys.byteorder
+        )
+        self.assertEqual(table.byteorder, sys.byteorder)
+
+        self._reopen()
+        reopened = self.h5file.root.from_obj_override
+        self.assertEqual(reopened.byteorder, sys.byteorder)
+        expected = rows.astype(rows.dtype.newbyteorder("="))
+        np.testing.assert_array_equal(reopened[:], expected)
+
+    def test_create_table_preserves_nested_dtype_byteorder(self):
+        nested_dtype = np.dtype(
+            [
+                ("label", "S4"),
+                (
+                    "reading",
+                    [
+                        ("header", f"{self.other_code}u4"),
+                        ("t", f"{self.other_code}i2"),
+                    ],
+                ),
+            ]
+        )
+        table = self.h5file.create_table("/", "nested", nested_dtype)
+        self.assertEqual(table.byteorder, self.other_byteorder)
+
+        self._reopen()
+        self.assertEqual(
+            self.h5file.root.nested.byteorder, self.other_byteorder
+        )
+
+    def test_create_table_irrelevant_dtype_byteorder(self):
+        dtype = np.dtype([("label", "S4"), ("flag", "?")])
+        table = self.h5file.create_table("/", "irrelevant", dtype)
+        self.assertEqual(table.byteorder, "irrelevant")
+
+        self._reopen()
+        self.assertEqual(self.h5file.root.irrelevant.byteorder, "irrelevant")
+
+    def test_create_table_dict_description_defaults_to_sys_byteorder(self):
+        table = self.h5file.create_table("/", "dict_tbl", {"x": tb.Int32Col()})
+        self.assertEqual(table.byteorder, sys.byteorder)
+
+        self._reopen()
+        self.assertEqual(self.h5file.root.dict_tbl.byteorder, sys.byteorder)
+
+
 class BasicRangeTestCase(common.TempFileMixin, common.PyTablesTestCase):
     # file  = "test.h5"
     open_mode = "w"
@@ -9398,6 +9539,7 @@ def suite():
     the_suite.addTest(common.make_suite(TableReadByteorderTestCase))
     the_suite.addTest(common.make_suite(TableAppendStructuredArrayTestCase))
     the_suite.addTest(common.make_suite(TableModifyStructuredArrayTestCase))
+    the_suite.addTest(common.make_suite(TableDtypeByteorderTestCase))
     the_suite.addTest(common.make_suite(IterRangeTestCase))
     the_suite.addTest(common.make_suite(RecArrayRangeTestCase))
     the_suite.addTest(common.make_suite(GetColRangeTestCase))

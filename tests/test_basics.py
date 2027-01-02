@@ -2618,6 +2618,32 @@ class TestDescription(common.PyTablesTestCase):
         )
         self.assertEqual(descr._v_colobjects["time"].dtype, np.float64)
 
+    def test_descr_from_dtype_nested_byteorder(self):
+        other_code = ">" if sys.byteorder == "little" else "<"
+        native_code = "<" if sys.byteorder == "little" else ">"
+
+        nested_other = np.dtype(
+            [
+                ("label", "S4"),
+                ("sub", [("x", f"{other_code}i4"), ("y", f"{other_code}i2")]),
+            ]
+        )
+        _, bo = tb.description.descr_from_dtype(nested_other)
+        self.assertEqual(bo, other_code)
+
+        nested_mixed = np.dtype(
+            [
+                ("a", f"{native_code}i4"),
+                ("sub", [("x", f"{other_code}i4")]),
+            ]
+        )
+        with self.assertRaises(NotImplementedError):
+            tb.description.descr_from_dtype(nested_mixed)
+
+        nested_irrelevant = np.dtype([("sub", [("label", "S4")])])
+        _, bo_irr = tb.description.descr_from_dtype(nested_irrelevant)
+        self.assertEqual(bo_irr, "|")
+
     def test_dtype_from_descr_is_description(self):
         # See gh-152
         class TestDescParent(tb.IsDescription):

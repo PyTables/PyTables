@@ -30,7 +30,7 @@ from .index import (
     default_auto_index,
     default_index_filters,
 )
-from .utils import SizeType, is_idx, lazyattr
+from .utils import SizeType, is_idx, lazyattr, byteorders
 from .utils import NailedDict as CacheDict
 from .flavor import flavor_of, array_as_internal, internal_to_flavor
 from .conditions import compile_condition
@@ -519,8 +519,8 @@ class Table(tableextension.Table, Leaf):
     byteorder
         The byteorder of the data *on-disk*, specified as 'little' or 'big'. If
         this is not specified, the byteorder is that of the platform, unless
-        you passed a recarray as the `description`, in which case the recarray
-        byteorder will be chosen.
+        you passed a NumPy dtype or structured array as the `description`, in
+        which case its byteorder will be chosen.
     track_times
         Whether time data associated with the leaf are recorded (object
         access time, raw data modification time, metadata change time, object
@@ -1135,7 +1135,10 @@ very small/large chunksize, you may want to increase/decrease it.""",
 
         # Correct the byteorder, if still needed
         if self.byteorder is None:
-            self.byteorder = sys.byteorder
+            if self._rabyteorder is not None:
+                self.byteorder = byteorders[self._rabyteorder]
+            else:
+                self.byteorder = sys.byteorder
 
         # Cache some data which is already in the description.
         # This is necessary to happen before creation time in order
