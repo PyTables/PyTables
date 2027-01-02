@@ -14,6 +14,11 @@ Changes from 3.12.0 to 3.12.1
   conversion could transpose an :class:`EArray` with a non-leading
   enlargeable dimension or lose the shape of scalar and empty arrays
   (:issue:`660`).
+* Queries that combine conditions on indexed columns with ``|`` no longer miss
+  rows when the last condition matches nothing in an index without reduction
+  (e.g. of kind ``full``) and another index is reduced (e.g. ``light``).
+* Queries on indexed columns no longer miss rows, or fail with a ``ValueError``,
+  if rows were appended to the table and it was not flushed yet.
 * :meth:`Table.itersequence` no longer stops early when the sequence is longer
   than the table, nor returns wrong rows for coordinates past the end of the
   table, which now raise :exc:`IndexError`.  It also accepts negative
