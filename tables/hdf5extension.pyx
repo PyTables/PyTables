@@ -914,8 +914,12 @@ cdef class AttributeSet:
       value = np.array(value)
 
     # Only explicit h5py.string_dtype() metadata opts an object array in.
-    if (isinstance(value, np.ndarray) and value.dtype.kind == "O"
-        and value.ndim and value.dtype.metadata):
+    if (
+      isinstance(value, np.ndarray)
+      and value.dtype.kind == "O"
+      and value.ndim
+      and value.dtype.metadata
+    ):
       vlen = value.dtype.metadata.get("vlen")
       if vlen is str or vlen is bytes:
         set_vlen_string_attr(
