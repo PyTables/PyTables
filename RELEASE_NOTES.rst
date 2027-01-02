@@ -19,6 +19,10 @@ Changes from 3.12.0 to 3.12.1
   (e.g. of kind ``full``) and another index is reduced (e.g. ``light``).
 * Queries on indexed columns no longer miss rows, or fail with a ``ValueError``,
   if rows were appended to the table and it was not flushed yet.
+* :meth:`Table.itersequence` no longer stops early when the sequence is longer
+  than the table, nor returns wrong rows for coordinates past the end of the
+  table, which now raise :exc:`IndexError`.  It also accepts negative
+  coordinates.
 
 
 Changes from 3.11.1 to 3.12.0
