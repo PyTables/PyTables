@@ -15,7 +15,7 @@ Improvements
 - It is now possible to read reference types by dereferencing them as
   numpy array of objects (closes :issue:`518` and :issue:`519`).
   Thanks to Ehsan Azar.
-- Get rid of the `-native` compile flag (closes :issue:`503`).
+- Get rid of the ``-native`` compile flag (closes :issue:`503`).
 - The default number of threads to run numexpr (MAX_NUMEXPR_THREADS)
   internally has been raised from 2 to 4.  This is because we are in
   2016 and 4 core configurations are becoming common.

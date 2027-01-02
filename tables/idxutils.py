@@ -438,7 +438,7 @@ def int_type_next_after(
 def bool_type_next_after(
     x: bool, direction: Literal[-1, 1], itemsize: int
 ) -> bool:
-    """Return the next representable neighbor of x in the specified direction."""
+    """Return the next representable neighbor of ``x``."""
     assert direction in [-1, +1]
 
     # x is guaranteed to be either a boolean
@@ -451,7 +451,7 @@ def nextafter(
     dtype: np.dtype,
     itemsize: int,
 ) -> bool | bytes | int | float:
-    """Return the next representable neighbor of x in the specified direction."""
+    """Return the next representable neighbor of ``x``."""
     assert direction in [-1, 0, +1]
     assert dtype.kind == "S" or type(x) in (bool, float, int)
 

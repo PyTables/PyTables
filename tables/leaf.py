@@ -877,6 +877,19 @@ class Leaf(Node):
 
         Parameters
         ----------
+        newparent: Group, optional
+            The destibnation group.
+        newname: str, optional
+            The name of the copied onject.
+        overwrite: bool
+            Specify if a possibly existing object in the target grouo can
+            be overwritted (default: ``False``).
+        recursive: bool
+            Specify if athe copy shall be recursive or not
+            (default: ``False``).
+        createparents: bool
+            Specify if the ``newparent`` group have to be (recursively)
+            creates whenever it does not already exist (default: ``False``).
         title
             The new title for the destination. If omitted or None, the original
             title is used.
@@ -910,6 +923,8 @@ class Leaf(Node):
             the best performance when accessing the dataset through the main
             dimension.  Any other value should be an integer or a tuple
             matching the dimensions of the leaf.
+        kwargs: dict
+            Additional keyword arguments.
 
         """
         return self._f_copy(
@@ -1068,7 +1083,7 @@ class Leaf(Node):
     def write_chunk(
         self, coords: tuple[int, ...], data: BufferLike, filter_mask: int = 0
     ) -> None:
-        """Write `data` to storage for the chunk starting at the given `coords`.
+        """Write `data` for the chunk starting at the given `coords`.
 
         The coordinates `coords` are a tuple of integers with the same rank as
         the dataset.  If they are not multiples of its chunkshape,

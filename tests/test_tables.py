@@ -447,7 +447,8 @@ class BasicTestCase(common.TempFileMixin, common.PyTablesTestCase):
         if common.verbose:
             print("\n", "-=" * 30)
             print(
-                f"Running {self.__class__.__name__}.test01a_fetch_all_fields..."
+                f"Running {self.__class__.__name__}."
+                "test01a_fetch_all_fields..."
             )
 
         # Create an instance of an HDF5 Table
@@ -1095,8 +1096,9 @@ class BasicTestCase(common.TempFileMixin, common.PyTablesTestCase):
                     row["var15"] = 1 + float(i) * 1j
 
             row.append()
-            # We are closing and reopening in 'r'ead-only instead of flushing for
-            # making Windows use the Blosc2 optimized path for reading chunks
+            # We are closing and reopening in 'r'ead-only instead of flushing
+            # for making Windows use the Blosc2 optimized path for reading
+            # chunks
             # table.flush()
             self.h5file.close()
             self.h5file = tb.open_file(self.h5fname, mode="r")
@@ -1358,7 +1360,7 @@ class BasicTestCase(common.TempFileMixin, common.PyTablesTestCase):
         )
 
     def test02f_AppendRows(self):
-        """Checking whether blosc2 optimized appending *and* reading rows works or not"""
+        """Checking blosc2 optimized appending *and* reading rows."""
 
         class Particle(tb.IsDescription):
             name = tb.StringCol(16, pos=1)  # 16-character String
@@ -1533,7 +1535,7 @@ class BasicTestCase(common.TempFileMixin, common.PyTablesTestCase):
         )
 
     def test02g_AppendRows(self):
-        """Checking whether blosc2 optimized appending *and* reading rows works or not"""
+        """Checking blosc2 optimized appending *and* reading rows."""
 
         class Particle(tb.IsDescription):
             name = tb.StringCol(16, pos=1)  # 16-character String
@@ -3350,13 +3352,16 @@ class TableModifyStructuredArrayTestCase(
         swapped = dtype["n"].newbyteorder("S")
         for column_dtype in (swapped, np.dtype([("n", swapped)])):
             column = expected["n"].astype(swapped).view(column_dtype)
+
+            def modify_column_func(t, column=column):
+                return t.modify_column(column=column, colname="n")
+
+            def modify_columns_func(t, column=column):
+                return t.modify_columns(columns=column, names=["n"])
+
             modifiers = {
-                "modify_column": lambda t: t.modify_column(
-                    column=column, colname="n"
-                ),
-                "modify_columns": lambda t: t.modify_columns(
-                    columns=column, names=["n"]
-                ),
+                "modify_column": modify_column_func,
+                "modify_columns": modify_columns_func,
             }
             for name, modify in modifiers.items():
                 with self.subTest(dtype=column_dtype, modifier=name):
@@ -5798,7 +5803,7 @@ class InterruptedRowUpdateTestCase(
             table, "_update_elements", wraps=table._update_elements
         ) as write:
             iterator = table.iterrows()
-            for i in range(3):
+            for _i in range(3):
                 row = next(iterator)
                 row["col1"] = 99
                 row.update()
@@ -5813,7 +5818,7 @@ class InterruptedRowUpdateTestCase(
     def test_full_buffer(self):
         table = self._make_table(buffersize=2)
         iterator = table.iterrows()
-        for i in range(2):
+        for _i in range(2):
             row = next(iterator)
             row["col1"] = 99
             row.update()
@@ -7808,7 +7813,7 @@ class LengthTestCase(common.TempFileMixin, common.PyTablesTestCase):
         row = table.row
 
         # Fill the table
-        for i in range(self.nrows):
+        for _i in range(self.nrows):
             row.append()
 
         # Flush the buffer for this table
@@ -8800,6 +8805,56 @@ class PointSelectionTestCase(common.TempFileMixin, common.PyTablesTestCase):
         np.testing.assert_array_equal(before, table[:])
 
 
+class IterSequenceTestCase(common.TempFileMixin, common.PyTablesTestCase):
+    def setUp(self):
+        super().setUp()
+        self.data = np.array(
+            [(i, i / 2) for i in range(10, 20)], dtype="i4,f8"
+        )
+        self.table = self.h5file.create_table("/", "table", self.data)
+
+    def check(self, sequence, coords=None):
+        coords = np.array(sequence if coords is None else coords, dtype="i8")
+        for nrowsinbuf in (3, 100):
+            with self.subTest(sequence=sequence, nrowsinbuf=nrowsinbuf):
+                self.table.nrowsinbuf = nrowsinbuf
+                rows = [
+                    (row.nrow, row["f0"], row["f1"])
+                    for row in self.table.itersequence(sequence)
+                ]
+                expected = [(i, *self.data[i].tolist()) for i in coords]
+                self.assertEqual(rows, expected)
+
+    def test_longer_than_table(self):
+        """Repeated coordinates can outnumber the rows of the table."""
+        self.check([3, 1, 1] * 10)
+
+    def test_negative(self):
+        self.check([-1, 0, -10], [9, 0, 0])
+        self.check(np.array([-2, 3], dtype="i2"), [8, 3])
+
+    def test_out_of_range(self):
+        for coord in (10, 11, 1000, -11):
+            for sequence in ([coord], [0, coord], np.array([coord])):
+                with (
+                    self.subTest(sequence=sequence),
+                    self.assertRaises(IndexError),
+                ):
+                    self.table.itersequence(sequence)
+
+    def test_sequence_types(self):
+        coords = [4, 2, 7]
+        array = self.h5file.create_array("/", "coords", coords)
+        for sequence in (coords, tuple(coords), np.array(coords, "u8"), array):
+            self.check(sequence, coords)
+        self.check(range(8, 2, -2))
+        self.check(self.data["f0"] > 17, [8, 9])
+
+    def test_empty(self):
+        for sequence in ([], (), np.array([], dtype="i8"), np.zeros(10, "?")):
+            self.check(sequence, [])
+
+
 # Test for building very large MD columns without defaults
 class MDLargeColTestCase(common.TempFileMixin, common.PyTablesTestCase):
     def test01_create(self):
@@ -8863,7 +8918,7 @@ class ExhaustedIter(common.TempFileMixin, common.PyTablesTestCase):
         """Checking iterating an exhausted iterator (ticket #264)"""
         rows = self.h5file.root.observations.where("(market_id == 3)")
         scenario_means = []
-        for scenario_id, rows_grouped in itertools.groupby(
+        for _scenario_id, rows_grouped in itertools.groupby(
             rows, self.f_scenario
         ):
             vals = [row["value"] for row in rows_grouped]
@@ -8879,7 +8934,7 @@ class ExhaustedIter(common.TempFileMixin, common.PyTablesTestCase):
 
         rows = self.h5file.root.observations.where("(market_id == 3)")
         scenario_means = []
-        for scenario_id, rows_grouped in itertools.groupby(
+        for _scenario_id, rows_grouped in itertools.groupby(
             rows, self.f_scenario
         ):
             vals = [row["value"] for row in rows_grouped]
@@ -9329,10 +9384,10 @@ class TestCreateTableColumnAttrs(
         self._reopen()
 
         table = self.h5file.get_node(self.where, self.name)
-        for k, v in self.freq_attrs.items():
+        for k in self.freq_attrs:
             self.assertTrue(table.cols.freq.attrs.contains(k))
             self.assertTrue(table.cols.freq.attrs[k] == self.freq_attrs[k])
-        for k, v in self.labels_attrs.items():
+        for k in self.labels_attrs:
             self.assertTrue(table.cols.labels.attrs.contains(k))
             self.assertTrue(table.cols.labels.attrs[k] == self.labels_attrs[k])
 
@@ -9356,126 +9411,120 @@ class TestCreateTableColumnAttrs(
 
 
 def suite():
-    theSuite = common.unittest.TestSuite()
-    niter = 1
-    # common.heavy = 1  # uncomment this only for testing purposes
+    the_suite = common.unittest.TestSuite()
 
-    for n in range(niter):
-        theSuite.addTest(common.make_suite(BasicWriteTestCase))
-        theSuite.addTest(common.make_suite(OldRecordBasicWriteTestCase))
-        theSuite.addTest(common.make_suite(DictWriteTestCase))
-        theSuite.addTest(common.make_suite(NumPyDTWriteTestCase))
-        theSuite.addTest(common.make_suite(RecArrayOneWriteTestCase))
-        theSuite.addTest(common.make_suite(RecArrayTwoWriteTestCase))
-        theSuite.addTest(common.make_suite(RecArrayThreeWriteTestCase))
-        theSuite.addTest(common.make_suite(RecArrayAlignedWriteTestCase))
-        theSuite.addTest(common.make_suite(CompressBloscTablesTestCase))
-        theSuite.addTest(common.make_suite(CompressBlosc2TablesTestCase))
-        theSuite.addTest(common.make_suite(CompressBloscShuffleTablesTestCase))
-        theSuite.addTest(
-            common.make_suite(CompressBlosc2ShuffleTablesTestCase)
-        )
-        theSuite.addTest(
-            common.make_suite(CompressBloscBitShuffleTablesTestCase)
-        )
-        theSuite.addTest(
-            common.make_suite(CompressBlosc2BitShuffleTablesTestCase)
-        )
-        theSuite.addTest(common.make_suite(CompressBloscBloscLZTablesTestCase))
-        theSuite.addTest(
-            common.make_suite(CompressBlosc2BloscLZTablesTestCase)
-        )
-        theSuite.addTest(common.make_suite(CompressBloscLZ4TablesTestCase))
-        theSuite.addTest(common.make_suite(CompressBlosc2LZ4TablesTestCase))
-        theSuite.addTest(common.make_suite(CompressBloscLZ4HCTablesTestCase))
-        theSuite.addTest(common.make_suite(CompressBlosc2LZ4HCTablesTestCase))
-        theSuite.addTest(common.make_suite(CompressBloscSnappyTablesTestCase))
-        theSuite.addTest(common.make_suite(CompressBloscZlibTablesTestCase))
-        theSuite.addTest(common.make_suite(CompressBlosc2ZlibTablesTestCase))
-        theSuite.addTest(common.make_suite(CompressBloscZstdTablesTestCase))
-        theSuite.addTest(common.make_suite(CompressBlosc2ZstdTablesTestCase))
-        theSuite.addTest(common.make_suite(CompressLZOTablesTestCase))
-        theSuite.addTest(common.make_suite(CompressLZOShuffleTablesTestCase))
-        theSuite.addTest(common.make_suite(CompressZLIBTablesTestCase))
-        theSuite.addTest(common.make_suite(CompressZLIBShuffleTablesTestCase))
-        theSuite.addTest(common.make_suite(Fletcher32TablesTestCase))
-        theSuite.addTest(common.make_suite(AllFiltersTablesTestCase))
-        theSuite.addTest(common.make_suite(CompressTwoTablesTestCase))
-        theSuite.addTest(common.make_suite(SizeOnDiskInMemoryPropertyTestCase))
-        theSuite.addTest(common.make_suite(NonNestedTableReadTestCase))
-        theSuite.addTest(common.make_suite(TableReadByteorderTestCase))
-        theSuite.addTest(common.make_suite(TableAppendStructuredArrayTestCase))
-        theSuite.addTest(common.make_suite(TableModifyStructuredArrayTestCase))
-        theSuite.addTest(common.make_suite(IterRangeTestCase))
-        theSuite.addTest(common.make_suite(RecArrayRangeTestCase))
-        theSuite.addTest(common.make_suite(GetColRangeTestCase))
-        theSuite.addTest(common.make_suite(GetItemTestCase))
-        theSuite.addTest(common.make_suite(SetItemTestCase1))
-        theSuite.addTest(common.make_suite(SetItemTestCase2))
-        theSuite.addTest(common.make_suite(SetItemTestCase3))
-        theSuite.addTest(common.make_suite(SetItemTestCase4))
-        theSuite.addTest(common.make_suite(SingleRowTestCase))
-        theSuite.addTest(common.make_suite(InterruptedRowUpdateTestCase))
-        theSuite.addTest(common.make_suite(UpdateRowTestCase1))
-        theSuite.addTest(common.make_suite(UpdateRowTestCase2))
-        theSuite.addTest(common.make_suite(UpdateRowTestCase3))
-        theSuite.addTest(common.make_suite(UpdateRowTestCase4))
-        theSuite.addTest(common.make_suite(RecArrayIO1))
-        theSuite.addTest(common.make_suite(RecArrayIO2))
-        theSuite.addTest(common.make_suite(OpenCopyTestCase))
-        theSuite.addTest(common.make_suite(CloseCopyTestCase))
-        theSuite.addTest(common.make_suite(AlignedOpenCopyTestCase))
-        theSuite.addTest(common.make_suite(AlignedCloseCopyTestCase))
-        theSuite.addTest(common.make_suite(AlignedNoPaddingOpenCopyTestCase))
-        theSuite.addTest(common.make_suite(NoPaddingReopenTestCase))
-        theSuite.addTest(common.make_suite(CopyIndex1TestCase))
-        theSuite.addTest(common.make_suite(CopyIndex2TestCase))
-        theSuite.addTest(common.make_suite(CopyIndex3TestCase))
-        theSuite.addTest(common.make_suite(CopyIndex4TestCase))
-        theSuite.addTest(common.make_suite(CopyIndex5TestCase))
-        theSuite.addTest(common.make_suite(CopyIndex6TestCase))
-        theSuite.addTest(common.make_suite(CopyIndex7TestCase))
-        theSuite.addTest(common.make_suite(CopyIndex8TestCase))
-        theSuite.addTest(common.make_suite(CopyIndex9TestCase))
-        theSuite.addTest(common.make_suite(DefaultValues))
-        theSuite.addTest(common.make_suite(OldRecordDefaultValues))
-        theSuite.addTest(common.make_suite(Length1TestCase))
-        theSuite.addTest(common.make_suite(Length2TestCase))
-        theSuite.addTest(common.make_suite(WhereAppendTestCase))
-        theSuite.addTest(common.make_suite(DerivedTableTestCase))
-        theSuite.addTest(common.make_suite(ChunkshapeTestCase))
-        theSuite.addTest(common.make_suite(ZeroSizedTestCase))
-        theSuite.addTest(common.make_suite(IrregularStrideTestCase))
-        theSuite.addTest(common.make_suite(Issue262TestCase))
-        theSuite.addTest(common.make_suite(Issue797TestCase))
-        theSuite.addTest(common.make_suite(RemoveRowsTestCase))
-        theSuite.addTest(common.make_suite(TruncateOpen1))
-        theSuite.addTest(common.make_suite(TruncateOpen2))
-        theSuite.addTest(common.make_suite(TruncateClose1))
-        theSuite.addTest(common.make_suite(TruncateClose2))
-        theSuite.addTest(common.make_suite(TruncateBlosc2TestCase))
-        theSuite.addTest(common.make_suite(PointSelectionTestCase))
-        theSuite.addTest(common.make_suite(MDLargeColNoReopen))
-        theSuite.addTest(common.make_suite(MDLargeColReopen))
-        theSuite.addTest(common.make_suite(ExhaustedIter))
-        theSuite.addTest(common.make_suite(UninitializedRowTestCase))
-        theSuite.addTest(common.make_suite(SpecialColnamesTestCase))
-        theSuite.addTest(common.make_suite(RowContainsTestCase))
-        theSuite.addTest(common.make_suite(AccessClosedTestCase))
-        theSuite.addTest(common.make_suite(ColumnIterationTestCase))
-        theSuite.addTest(common.make_suite(TestCreateTableArgs))
-        theSuite.addTest(common.make_suite(TestCreateTableColumnAttrs))
+    the_suite.addTest(common.make_suite(BasicWriteTestCase))
+    the_suite.addTest(common.make_suite(OldRecordBasicWriteTestCase))
+    the_suite.addTest(common.make_suite(DictWriteTestCase))
+    the_suite.addTest(common.make_suite(NumPyDTWriteTestCase))
+    the_suite.addTest(common.make_suite(RecArrayOneWriteTestCase))
+    the_suite.addTest(common.make_suite(RecArrayTwoWriteTestCase))
+    the_suite.addTest(common.make_suite(RecArrayThreeWriteTestCase))
+    the_suite.addTest(common.make_suite(RecArrayAlignedWriteTestCase))
+    the_suite.addTest(common.make_suite(CompressBloscTablesTestCase))
+    the_suite.addTest(common.make_suite(CompressBlosc2TablesTestCase))
+    the_suite.addTest(common.make_suite(CompressBloscShuffleTablesTestCase))
+    the_suite.addTest(common.make_suite(CompressBlosc2ShuffleTablesTestCase))
+    the_suite.addTest(common.make_suite(CompressBloscBitShuffleTablesTestCase))
+    the_suite.addTest(
+        common.make_suite(CompressBlosc2BitShuffleTablesTestCase)
+    )
+    the_suite.addTest(common.make_suite(CompressBloscBloscLZTablesTestCase))
+    the_suite.addTest(common.make_suite(CompressBlosc2BloscLZTablesTestCase))
+    the_suite.addTest(common.make_suite(CompressBloscLZ4TablesTestCase))
+    the_suite.addTest(common.make_suite(CompressBlosc2LZ4TablesTestCase))
+    the_suite.addTest(common.make_suite(CompressBloscLZ4HCTablesTestCase))
+    the_suite.addTest(common.make_suite(CompressBlosc2LZ4HCTablesTestCase))
+    the_suite.addTest(common.make_suite(CompressBloscSnappyTablesTestCase))
+    the_suite.addTest(common.make_suite(CompressBloscZlibTablesTestCase))
+    the_suite.addTest(common.make_suite(CompressBlosc2ZlibTablesTestCase))
+    the_suite.addTest(common.make_suite(CompressBloscZstdTablesTestCase))
+    the_suite.addTest(common.make_suite(CompressBlosc2ZstdTablesTestCase))
+    the_suite.addTest(common.make_suite(CompressLZOTablesTestCase))
+    the_suite.addTest(common.make_suite(CompressLZOShuffleTablesTestCase))
+    the_suite.addTest(common.make_suite(CompressZLIBTablesTestCase))
+    the_suite.addTest(common.make_suite(CompressZLIBShuffleTablesTestCase))
+    the_suite.addTest(common.make_suite(Fletcher32TablesTestCase))
+    the_suite.addTest(common.make_suite(AllFiltersTablesTestCase))
+    the_suite.addTest(common.make_suite(CompressTwoTablesTestCase))
+    the_suite.addTest(common.make_suite(SizeOnDiskInMemoryPropertyTestCase))
+    the_suite.addTest(common.make_suite(NonNestedTableReadTestCase))
+    the_suite.addTest(common.make_suite(TableReadByteorderTestCase))
+    the_suite.addTest(common.make_suite(TableAppendStructuredArrayTestCase))
+    the_suite.addTest(common.make_suite(TableModifyStructuredArrayTestCase))
+    the_suite.addTest(common.make_suite(IterRangeTestCase))
+    the_suite.addTest(common.make_suite(RecArrayRangeTestCase))
+    the_suite.addTest(common.make_suite(GetColRangeTestCase))
+    the_suite.addTest(common.make_suite(GetItemTestCase))
+    the_suite.addTest(common.make_suite(SetItemTestCase1))
+    the_suite.addTest(common.make_suite(SetItemTestCase2))
+    the_suite.addTest(common.make_suite(SetItemTestCase3))
+    the_suite.addTest(common.make_suite(SetItemTestCase4))
+    the_suite.addTest(common.make_suite(SingleRowTestCase))
+    the_suite.addTest(common.make_suite(InterruptedRowUpdateTestCase))
+    the_suite.addTest(common.make_suite(UpdateRowTestCase1))
+    the_suite.addTest(common.make_suite(UpdateRowTestCase2))
+    the_suite.addTest(common.make_suite(UpdateRowTestCase3))
+    the_suite.addTest(common.make_suite(UpdateRowTestCase4))
+    the_suite.addTest(common.make_suite(RecArrayIO1))
+    the_suite.addTest(common.make_suite(RecArrayIO2))
+    the_suite.addTest(common.make_suite(OpenCopyTestCase))
+    the_suite.addTest(common.make_suite(CloseCopyTestCase))
+    the_suite.addTest(common.make_suite(AlignedOpenCopyTestCase))
+    the_suite.addTest(common.make_suite(AlignedCloseCopyTestCase))
+    the_suite.addTest(common.make_suite(AlignedNoPaddingOpenCopyTestCase))
+    the_suite.addTest(common.make_suite(NoPaddingReopenTestCase))
+    the_suite.addTest(common.make_suite(CopyIndex1TestCase))
+    the_suite.addTest(common.make_suite(CopyIndex2TestCase))
+    the_suite.addTest(common.make_suite(CopyIndex3TestCase))
+    the_suite.addTest(common.make_suite(CopyIndex4TestCase))
+    the_suite.addTest(common.make_suite(CopyIndex5TestCase))
+    the_suite.addTest(common.make_suite(CopyIndex6TestCase))
+    the_suite.addTest(common.make_suite(CopyIndex7TestCase))
+    the_suite.addTest(common.make_suite(CopyIndex8TestCase))
+    the_suite.addTest(common.make_suite(CopyIndex9TestCase))
+    the_suite.addTest(common.make_suite(DefaultValues))
+    the_suite.addTest(common.make_suite(OldRecordDefaultValues))
+    the_suite.addTest(common.make_suite(Length1TestCase))
+    the_suite.addTest(common.make_suite(Length2TestCase))
+    the_suite.addTest(common.make_suite(WhereAppendTestCase))
+    the_suite.addTest(common.make_suite(DerivedTableTestCase))
+    the_suite.addTest(common.make_suite(ChunkshapeTestCase))
+    the_suite.addTest(common.make_suite(ZeroSizedTestCase))
+    the_suite.addTest(common.make_suite(IrregularStrideTestCase))
+    the_suite.addTest(common.make_suite(Issue262TestCase))
+    the_suite.addTest(common.make_suite(Issue797TestCase))
+    the_suite.addTest(common.make_suite(RemoveRowsTestCase))
+    the_suite.addTest(common.make_suite(TruncateOpen1))
+    the_suite.addTest(common.make_suite(TruncateOpen2))
+    the_suite.addTest(common.make_suite(TruncateClose1))
+    the_suite.addTest(common.make_suite(TruncateClose2))
+    the_suite.addTest(common.make_suite(TruncateBlosc2TestCase))
+    the_suite.addTest(common.make_suite(PointSelectionTestCase))
+    the_suite.addTest(common.make_suite(IterSequenceTestCase))
+    the_suite.addTest(common.make_suite(MDLargeColNoReopen))
+    the_suite.addTest(common.make_suite(MDLargeColReopen))
+    the_suite.addTest(common.make_suite(ExhaustedIter))
+    the_suite.addTest(common.make_suite(UninitializedRowTestCase))
+    the_suite.addTest(common.make_suite(SpecialColnamesTestCase))
+    the_suite.addTest(common.make_suite(RowContainsTestCase))
+    the_suite.addTest(common.make_suite(AccessClosedTestCase))
+    the_suite.addTest(common.make_suite(ColumnIterationTestCase))
+    the_suite.addTest(common.make_suite(TestCreateTableArgs))
+    the_suite.addTest(common.make_suite(TestCreateTableColumnAttrs))
 
     if common.heavy:
-        theSuite.addTest(common.make_suite(CompressBzip2TablesTestCase))
-        theSuite.addTest(common.make_suite(CompressBzip2ShuffleTablesTestCase))
-        theSuite.addTest(common.make_suite(CopyIndex10TestCase))
-        theSuite.addTest(common.make_suite(CopyIndex11TestCase))
-        theSuite.addTest(common.make_suite(CopyIndex12TestCase))
-        theSuite.addTest(common.make_suite(LargeRowSize))
-        theSuite.addTest(common.make_suite(BigTablesTestCase))
+        the_suite.addTest(common.make_suite(CompressBzip2TablesTestCase))
+        the_suite.addTest(
+            common.make_suite(CompressBzip2ShuffleTablesTestCase)
+        )
+        the_suite.addTest(common.make_suite(CopyIndex10TestCase))
+        the_suite.addTest(common.make_suite(CopyIndex11TestCase))
+        the_suite.addTest(common.make_suite(CopyIndex12TestCase))
+        the_suite.addTest(common.make_suite(LargeRowSize))
+        the_suite.addTest(common.make_suite(BigTablesTestCase))
 
-    return theSuite
+    return the_suite
 
 
 if __name__ == "__main__":

@@ -8,7 +8,7 @@ from collections.abc import Sequence
 import numpy as np
 import numpy.typing as npt
 
-from .utils import SizeType, convert_to_np_atom2
+from .utils import convert_to_np_atom2
 from .carray import CArray
 
 if TYPE_CHECKING:
@@ -284,6 +284,4 @@ class EArray(CArray):
                 obj._append(self.__getitem__(tuple(slices)))
         finally:
             self._v_convert = convert
-        nbytes = np.prod(self.shape, dtype=SizeType) * self.atom.itemsize
-
-        return (obj, nbytes)
+        return (obj, obj.size_in_memory)

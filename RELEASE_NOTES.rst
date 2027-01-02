@@ -7,6 +7,18 @@
 
 .. py:currentmodule:: tables
 
+Changes from 3.12.0 to 3.12.1
+=============================
+
+* Preserve shape and dtype when converting arrays to NumPy.  Previously,
+  conversion could transpose an :class:`EArray` with a non-leading
+  enlargeable dimension or lose the shape of scalar and empty arrays
+  (:issue:`660`).
+* :meth:`Table.itersequence` no longer stops early when the sequence is longer
+  than the table, nor returns wrong rows for coordinates past the end of the
+  table, which now raise :exc:`IndexError`.  It also accepts negative
+  coordinates.
+
 
 Changes from 3.11.1 to 3.12.0
 =============================
@@ -14,15 +26,16 @@ Changes from 3.11.1 to 3.12.0
 Highlights
 ----------
 
-* Iterators for `Tables` and `Array*` objects are now separate objects
+* Iterators for ``Tables`` and ``Array*`` objects are now separate objects
   allowing to use multiple (independent) iterators simultaneously.
-* It is now possible to configure PyTables to not use `pickle`.
+* It is now possible to configure PyTables to not use ``pickle``.
   This behavior will become the default one starting form the next PyTables
   version.
 * Tests has been moved out of the main PyTables packages and are no longer
   installed together with the code.
 * A very long list of security fixes and C level sanitization has been
   implemented by several contributors. A huge thank you to all of them.
+
 
 Improvements
 ------------
@@ -55,14 +68,15 @@ Improvements
   Nonzero defaults and NaN were previously replaced with zeros (issue #423).
 * Preserve shaped Atom defaults and non-native byte order when initializing
   CArray and EArray fill values. Nonuniform defaults could previously repeat
-  their first element, and foreign-endian defaults could contain incorrect data.
+  their first element, and foreign-endian defaults could contain incorrect
+  data.
 * Make column descriptions (:class:`StringCol`, :class:`Int32Col`,
   :class:`EnumCol`, ...) and :class:`Enum` objects picklable and copyable, so
   they can be sent to other processes (issue #340).
 * Preserve ``least_significant_digit=0`` when packing and unpacking
   :class:`Filters`; it was previously dropped and read back as ``None``.
-* Accept a :class:`numpy.dtype` in :meth:`Atom.from_sctype`, as its type hints say;
-  it previously failed with an :exc:`AssertionError`.
+* Accept a :class:`numpy.dtype` in :meth:`Atom.from_sctype`, as its type
+  hints say; it previously failed with an :exc:`AssertionError`.
 * Raise a clear :exc:`ImportError` when ``tables`` is imported by mistake
   from the root of an unbuilt PyTables source checkout, instead of failing
   on the missing ``tables.utilsextension`` module (issue #242).
@@ -71,9 +85,9 @@ Improvements
   rpath. "Blosc2 library not found" is now raised only if the extensions
   cannot be loaded.
 * Do not keep a node in its parent group when creating it fails, e.g.
-  :meth:`File.create_array` with a list of :class:`str`.  The group could not be
-  listed or walked afterwards, and the name stayed taken until the file was
-  reopened.
+  :meth:`File.create_array` with a list of :class:`str`.
+  The group could not be listed or walked afterwards, and the name stayed
+  taken until the file was reopened.
 * Include the HDF5 back trace in the :exc:`HDF5ExtError` raised when a table
   cannot be created, for instance because it has too many columns
   (issue #655).
@@ -83,6 +97,7 @@ Improvements
 * Fix ``pttree`` on files without any stored data, for instance with only empty
   tables, links or variable length arrays.  It previously failed with a
   :exc:`ZeroDivisionError` or a :exc:`KeyError`.
+
 
 Breaking changes
 ----------------
@@ -98,7 +113,7 @@ Breaking changes
 * The ``tests`` folders have been moved outside the ``tables`` package
   to make it lighter once installed.
 
-  Consequently the `tables.test` function is no longer available.
+  Consequently the ``tables.test`` function is no longer available.
 
   Moreover, the ``print_versions`` function has been moved to ``tables.utils``.
 * The serialization-de-serialization of attributes and datasets via ``pickle``
@@ -107,6 +122,9 @@ Breaking changes
   virtual datasets mapped from other files) now open as ``UnImplemented``
   unless the file is opened with ``allow_external_data=True``
   (see section below).
+* Unless specifically documented otherwise, now ``start``, ``stop``, ``step``
+  parameters of many ``*Array`` and ``Tables`` methods follow the same
+  conventions used by the built-in ``slice`` function.
 
 
 Security fixes
@@ -333,7 +351,8 @@ Security fixes
   (Closes GHSA-jc4m-9v2h-9348_).
 * Pickle payloads can execute arbitrary code while they are loaded.
 
-  Untrusted files can now be opened with ``open_file(..., allow_pickle=False)``.
+  Untrusted files can now be opened with
+  ``open_file(..., allow_pickle=False)``.
 
   The :data:`parameters.ALLOW_PICKLE` parameter controls the default for
   files opened without an explicit ``allow_pickle`` argument; set it to
@@ -355,17 +374,19 @@ Security fixes
 
   See also GHSA-3r7g-mq96-7hhc_.
 
+
 Deprecations
 ------------
 
-* The `__next__` method and the `listarr` attribute of the `Table` and `Array`
-  objects is now deprecated. Such methods/attributes will be removed in the
-  next PyTables version.
-* The use of `pickle`` in PyTables is considered unsafe and is now deprecated.
+* The ``__next__`` method and the ``listarr`` attribute of the ``Table`` and
+  ``Array`` objects is now deprecated. Such methods/attributes will be removed
+  in the next PyTables version.
+* The use of ``pickle`` in PyTables is considered unsafe and is now deprecated.
   There is no concrete plan to remove it for the time being but, starting from
-  the next version, PyTables will not use `pickle` by default.
+  the next version, PyTables will not use ``pickle`` by default.
   The possibility to opt-in will be kept for the time being for backward
   compatibility.
+
 
 Bugs fixed
 ----------
@@ -384,11 +405,9 @@ Bugs fixed
   patterns of the values: indexed queries could return no rows, and sorted
   reads were out of order if there were negative values. Existing indexes on
   such columns have to be rebuilt with :meth:`Column.reindex`.
-
 * Preserve boolean grouping in compound indexed table queries. Nested
   conjunctions and disjunctions could omit matching rows, including when
   only some conditions were indexable (:issue:`564`).
-
 * Queries on a column with a ``light`` index no longer miss rows that were
   appended after the index was created.  Existing index files do not need
   to be rebuilt.
@@ -427,7 +446,8 @@ Bugs fixed
   ``StringCol(5).copy()``) no longer raises ``TypeError``, and copies of
   columns keep their ``attrs``.
 * Point selections preserve coordinate views and accept read-only index arrays.
-* Atom shapes reject non-integer dimensions instead of silently truncating them.
+* Atom shapes reject non-integer dimensions instead of silently truncating
+  them.
 * Copies of soft and external links, e.g. in a recursive copy of a group, are
   listed in their new group.  They were missing until the file was reopened,
   and a copy of the new group lost them.  Copying a link to another group

@@ -41,7 +41,8 @@ def time_read(table):
     _ = [x["precip"] for x in table.where("(time < 10)")]
     t = time() - t0
     print(
-        f"\t\t{t:.3f}s ({table.nrows * table.dtype.itemsize / t / 2**30:.1f} GB/s)"
+        f"\t\t{t:.3f}s ({table.nrows * table.dtype.itemsize / t / 2**30:.1f} "
+        "GB/s)"
     )
 
 
@@ -63,13 +64,15 @@ def pandas_create_df():
 
 def inkernel_blosc2_blosclz(table):
     print(
-        f"Time to read 6 inkernel queries with Blosc2 (blosclz): {time_inkernel(table):.3f} sec"
+        "Time to read 6 inkernel queries with Blosc2 (blosclz): "
+        f"{time_inkernel(table):.3f} sec"
     )
 
 
 def inkernel_blosc2_lz4(table):
     print(
-        f"Time to read 6 inkernel queries with Blosc2 (lz4): {time_inkernel(table):.3f} sec"
+        "Time to read 6 inkernel queries with Blosc2 (lz4): "
+        f"{time_inkernel(table):.3f} sec"
     )
 
 

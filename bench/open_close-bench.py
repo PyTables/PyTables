@@ -63,7 +63,7 @@ def check_full_browse():
         print(f"------------------ full_browse #{i} -----------------------")
         tref = clock()
         fileh = tb.open_file(filename)
-        for node in fileh:
+        for _node in fileh:
             pass
         fileh.close()
         show_stats("After full browse", tref)
@@ -74,7 +74,7 @@ def check_partial_browse():
         print(f"------------------ partial_browse #{i} --------------------")
         tref = clock()
         fileh = tb.open_file(filename)
-        for node in fileh.root.ngroup0.ngroup1:
+        for _node in fileh.root.ngroup0.ngroup1:
             pass
         fileh.close()
         show_stats("After closing file", tref)
@@ -129,21 +129,24 @@ def check_open_leaf():
 
 
 if __name__ == "__main__":
-    usage = f"""usage: {sys.argv[0]} [-v] [-p] [-n niter] [-O] [-o] [-B] [-b] [-g] [-l] [-A] [-a] [-E] [-S] datafile
-              -v verbose  (total dump of profiling)
-              -p do profiling
-              -n number of iterations for reading
-              -O Check open_close
-              -o Check only_open
-              -B Check full browse
-              -b Check partial browse
-              -A Check full browse and reading one attr each node
-              -a Check partial browse and reading one attr each node
-              -g Check open nested group
-              -l Check open nested leaf
-              -E Check everything
-              -S Check everything as subprocess
-              \n"""
+    name = sys.argv[0]
+    usage = f"""\
+usage: {name} [-v] [-p] [-n niter] [-O] [-o] [-B] [-b] [-g] [-l] [-A] [-a] [-E]
+        [-S] datafile
+    -v verbose  (total dump of profiling)
+    -p do profiling
+    -n number of iterations for reading
+    -O Check open_close
+    -o Check only_open
+    -B Check full browse
+    -b Check partial browse
+    -A Check full browse and reading one attr each node
+    -a Check partial browse and reading one attr each node
+    -g Check open nested group
+    -l Check open nested leaf
+    -E Check everything
+    -S Check everything as subprocess
+"""
 
     try:
         opts, pargs = getopt.getopt(sys.argv[1:], "vpn:OoBbAaglESs")

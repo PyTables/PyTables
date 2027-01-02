@@ -64,8 +64,8 @@ exclude_patterns = []
 html_theme = "sphinx_rtd_theme"
 html_static_path = ["_static"]
 html_theme_options = {
-    # 'sticky_navigation': True  # Set to False to disable the sticky nav while scrolling.
-    "logo_only": True,  # if we have a html_logo below, this shows /only/ the logo with no title text
+    # 'sticky_navigation': True,
+    "logo_only": True,
 }
 html_logo = "_static/logo-pytables-small.png"
 
@@ -117,7 +117,7 @@ epub_copyright = copyright
 epub_exclude_files = ["search.html"]
 
 
-# -- Options for linkcheck builder ------------------------------------------------
+# -- Options for linkcheck builder -------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#options-for-the-linkcheck-builder
 
 linkcheck_ignore = [
@@ -137,19 +137,19 @@ linkcheck_ignore = [
 # Example configuration for intersphinx: refer to the Python standard library.
 intersphinx_mapping = {"https://docs.python.org/": None}
 
-# -- External link options ----------------------------------------------------
+# -- External link options ---------------------------------------------------
 extlinks = {
     "issue": ("https://github.com/PyTables/PyTables/issues/%s", "gh-%s"),
     "PR": ("https://github.com/PyTables/PyTables/pull/%s", "gh-%s"),
     "commit": ("https://github.com/PyTables/PyTables/commit/%s", "commit %s"),
 }
 
-# -- Options for autodocumentation ---------------------------------------------
+# -- Options for autodocumentation -------------------------------------------
 autodoc_member_order = "groupwise"
 autoclass_content = "class"
 autosummary_generate = []
 
-# -- Spelling options ---------------------------------------------------------
+# -- Spelling options --------------------------------------------------------
 spelling_ignore_contributor_names = False
 
 
