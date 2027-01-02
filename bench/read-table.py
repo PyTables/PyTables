@@ -36,7 +36,7 @@ if len(sys.argv) > 1 and sys.argv[1] == "w":
     particles = np.zeros(NBUNCH, dtype=table.dtype)
 
     # Fill the table with N chunks of particles
-    for i in range(N):
+    for _i in range(N):
         table.append(particles)
     table.flush()
     print(f"Time to create: {time() - t0:.3f}s")

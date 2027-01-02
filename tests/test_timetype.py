@@ -547,15 +547,15 @@ def suite():
     Returns a test suite consisting of all the test cases in the module.
     """
 
-    theSuite = common.unittest.TestSuite()
+    the_suite = common.unittest.TestSuite()
 
-    theSuite.addTest(common.make_suite(LeafCreationTestCase))
-    theSuite.addTest(common.make_suite(OpenTestCase))
-    theSuite.addTest(common.make_suite(CompareTestCase))
-    theSuite.addTest(common.make_suite(UnalignedTestCase))
-    theSuite.addTest(common.make_suite(BigEndianTestCase))
+    the_suite.addTest(common.make_suite(LeafCreationTestCase))
+    the_suite.addTest(common.make_suite(OpenTestCase))
+    the_suite.addTest(common.make_suite(CompareTestCase))
+    the_suite.addTest(common.make_suite(UnalignedTestCase))
+    the_suite.addTest(common.make_suite(BigEndianTestCase))
 
-    return theSuite
+    return the_suite
 
 
 if __name__ == "__main__":
