@@ -10,13 +10,13 @@
 Changes from 3.12.0 to 3.12.1
 =============================
 
+* Honour the file of the destination group when *createparents* is true.
+  Previously, copying a node to a group of another file placed the copy in the
+  source file, and could remove the original node if *overwrite* was also true.
 * Preserve shape and dtype when converting arrays to NumPy.  Previously,
   conversion could transpose an :class:`EArray` with a non-leading
   enlargeable dimension or lose the shape of scalar and empty arrays
   (:issue:`660`).
-* Honour the file of the destination group when *createparents* is true.
-  Previously, copying a node to a group of another file placed the copy in the
-  source file, and could remove the original node if *overwrite* was also true.
 
 
 Changes from 3.11.1 to 3.12.0
