@@ -34,6 +34,17 @@ import warnings
 from collections import namedtuple
 
 ObjInfo = namedtuple("ObjInfo", ["addr", "rc"])
+ObjInfo.__doc__ = """ObjInfo(addr, rx)
+
+Parameters
+----------
+
+addr: int
+    address of the object within the HDF5 file.
+rc: int
+    reference count, indicate how many time the object is referenced
+    in the HDF5 file.
+"""
 ObjTimestamps = namedtuple("ObjTimestamps", ["atime", "mtime",
                                              "ctime", "btime"])
 
