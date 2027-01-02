@@ -8782,9 +8782,11 @@ class IterSequenceTestCase(common.TempFileMixin, common.PyTablesTestCase):
     def test_out_of_range(self):
         for coord in (10, 11, 1000, -11):
             for sequence in ([coord], [0, coord], np.array([coord])):
-                with self.subTest(sequence=sequence):
-                    with self.assertRaises(IndexError):
-                        self.table.itersequence(sequence)
+                with (
+                    self.subTest(sequence=sequence),
+                    self.assertRaises(IndexError),
+                ):
+                    self.table.itersequence(sequence)
 
     def test_sequence_types(self):
         coords = [4, 2, 7]
