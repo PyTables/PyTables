@@ -6,5 +6,6 @@
 ..
 .. E.g. if X.Y+1 is released,
 .. copy this file to ``RELEASE_NOTES_vX.Y+1.x.rst``,
-.. then replace current content with entries from ``RELEASE_NOTES.txt`` for X.Y releases.
+.. then replace current content with entries from ``RELEASE_NOTES.txt``
+.. for X.Y releases.
 .. include:: ../../../RELEASE_NOTES.rst

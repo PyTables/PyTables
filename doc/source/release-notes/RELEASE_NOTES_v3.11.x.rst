@@ -22,7 +22,7 @@ Changes from 3.10.2 to 3.11.0
   Please refer to https://www.pytables.org/cookbook/threading.html
   for details about threading support.
 * Python wheel packages are now generated exploiting limited API and
-  stable ABI (`abi3`).
+  stable ABI (``abi3``).
 
 
 Thanks to:

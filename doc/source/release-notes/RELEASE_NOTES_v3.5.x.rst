@@ -35,13 +35,13 @@ Improvements
    the padding is not removed now by default.  This allows for better
    compatibility with existing HDF5 applications that expect the padding
    to stay there.
-   Also, when the `description` is a NumPy struct array with padding, this
+   Also, when the ``description`` is a NumPy struct array with padding, this
    is honored now.  The previous behaviour (i.e. getting rid of paddings) can
-   be replicated by passing the new `allow_padding` parameter when opening
-   a file.  For some examples, see the new `examples/tables-with-padding.py`
-   and `examples/attrs-with-padding.py`.  For details on the implementation
+   be replicated by passing the new ``allow_padding`` parameter when opening
+   a file.  For some examples, see the new ``examples/tables-with-padding.py``
+   and ``examples/attrs-with-padding.py``.  For details on the implementation
    see :issue:`720`.
- - Added a new flag `--dont-allow-padding` in `ptrepack` utility so as to
+ - Added a new flag ``--dont-allow-padding`` in ``ptrepack`` utility so as to
    replicate the previous behaviour of removing padding during file copies.
    The default is to honor the original padding in copies.
  - Improve compatibility with numpy 1.16.

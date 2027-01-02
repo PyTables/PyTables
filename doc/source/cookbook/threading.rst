@@ -275,8 +275,8 @@ thread-safe versions of themselves::
     atexit.register(tb.file._open_files.close_all)
 
 
-At this point PyTables can be used transparently in the example program presented
-in the previous section.
+At this point PyTables can be used transparently in the example program
+presented in the previous section.
 In particular the standard PyTables API (including ``with`` statements) can be
 used in the *thread function*::
 

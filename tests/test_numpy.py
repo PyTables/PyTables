@@ -416,7 +416,7 @@ class TableReadTestCase(common.TempFileMixin, common.PyTablesTestCase):
 
         # Create an instance of an HDF5 Table
         table = self.h5file.create_table(self.h5file.root, "table", Record)
-        for i in range(self.nrows):
+        for _i in range(self.nrows):
             table.row.append()  # Fill 100 rows with default values
 
         self._reopen(mode="a")
@@ -622,7 +622,7 @@ class TableNativeFlavorTestCase(common.TempFileMixin, common.PyTablesTestCase):
             self.h5file.root, "table", TestTDescr, expectedrows=self.nrows
         )
         table.flavor = "numpy"
-        for i in range(self.nrows):
+        for _i in range(self.nrows):
             table.row.append()  # Fill 100 rows with default values
         table.flush()
 
@@ -1222,7 +1222,7 @@ class TableNativeFlavorTestCase(common.TempFileMixin, common.PyTablesTestCase):
             self._reopen(mode="a")
         table = self.h5file.root.table
         row = table.row
-        for i in range(50):
+        for _i in range(50):
             row["color"] = "a  "  # note the trailing spaces
             row.append()
         table.flush()
@@ -1409,32 +1409,32 @@ class StrlenCloseTestCase(StrlenTestCase):
 
 
 def suite():
-    theSuite = common.unittest.TestSuite()
-    niter = 1
+    the_suite = common.unittest.TestSuite()
 
-    # theSuite.addTest(make_suite(StrlenOpenTestCase))
-    # theSuite.addTest(make_suite(Basic0DOneTestCase))
-    # theSuite.addTest(make_suite(GroupsArrayTestCase))
-    for i in range(niter):
-        theSuite.addTest(common.make_suite(Basic0DOneTestCase))
-        theSuite.addTest(common.make_suite(Basic0DTwoTestCase))
-        theSuite.addTest(common.make_suite(Basic1DOneTestCase))
-        theSuite.addTest(common.make_suite(Basic1DTwoTestCase))
-        theSuite.addTest(common.make_suite(Basic1DThreeTestCase))
-        theSuite.addTest(common.make_suite(Basic2DTestCase))
-        theSuite.addTest(common.make_suite(GroupsArrayTestCase))
-        theSuite.addTest(common.make_suite(TableReadTestCase))
-        theSuite.addTest(common.make_suite(TableNativeFlavorOpenTestCase))
-        theSuite.addTest(common.make_suite(TableNativeFlavorCloseTestCase))
-        theSuite.addTest(common.make_suite(AttributesOpenTestCase))
-        theSuite.addTest(common.make_suite(AttributesCloseTestCase))
-        theSuite.addTest(common.make_suite(StrlenOpenTestCase))
-        theSuite.addTest(common.make_suite(StrlenCloseTestCase))
-        if common.heavy:
-            theSuite.addTest(common.make_suite(Basic10DTestCase))
-            # The 32 dimensions case takes forever to run!!
-            # theSuite.addTest(make_suite(Basic32DTestCase))
-    return theSuite
+    # the_suite.addTest(make_suite(StrlenOpenTestCase))
+    # the_suite.addTest(make_suite(Basic0DOneTestCase))
+    # the_suite.addTest(make_suite(GroupsArrayTestCase))
+    the_suite.addTest(common.make_suite(Basic0DOneTestCase))
+    the_suite.addTest(common.make_suite(Basic0DTwoTestCase))
+    the_suite.addTest(common.make_suite(Basic1DOneTestCase))
+    the_suite.addTest(common.make_suite(Basic1DTwoTestCase))
+    the_suite.addTest(common.make_suite(Basic1DThreeTestCase))
+    the_suite.addTest(common.make_suite(Basic2DTestCase))
+    the_suite.addTest(common.make_suite(GroupsArrayTestCase))
+    the_suite.addTest(common.make_suite(TableReadTestCase))
+    the_suite.addTest(common.make_suite(TableNativeFlavorOpenTestCase))
+    the_suite.addTest(common.make_suite(TableNativeFlavorCloseTestCase))
+    the_suite.addTest(common.make_suite(AttributesOpenTestCase))
+    the_suite.addTest(common.make_suite(AttributesCloseTestCase))
+    the_suite.addTest(common.make_suite(StrlenOpenTestCase))
+    the_suite.addTest(common.make_suite(StrlenCloseTestCase))
+
+    if common.heavy:
+        the_suite.addTest(common.make_suite(Basic10DTestCase))
+        # The 32 dimensions case takes forever to run!!
+        # the_suite.addTest(make_suite(Basic32DTestCase))
+
+    return the_suite
 
 
 if __name__ == "__main__":

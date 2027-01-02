@@ -52,7 +52,8 @@ def check_specifiers(errors, in_path, pyproject_reqs, pyproject_key):
         if got != want:
             errors.append(
                 f"{in_path}: {name}{got or ' (unconstrained)'} does not match "
-                f"pyproject.toml {pyproject_key} {name}{want or ' (unconstrained)'}"
+                f"pyproject.toml {pyproject_key} "
+                f"{name}{want or ' (unconstrained)'}"
             )
 
 

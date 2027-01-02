@@ -720,19 +720,17 @@ def suite():
     # These two are for including Enum's doctests here.
     import doctest
 
-    theSuite = common.unittest.TestSuite()
-    niter = 1
+    the_suite = common.unittest.TestSuite()
 
-    # theSuite.addTest(make_suite(EnumTableTestCase))
-    for i in range(niter):
-        theSuite.addTest(doctest.DocTestSuite(tb.misc.enum))
-        theSuite.addTest(common.make_suite(CreateColTestCase))
-        theSuite.addTest(common.make_suite(CreateAtomTestCase))
-        theSuite.addTest(common.make_suite(EnumTableTestCase))
-        theSuite.addTest(common.make_suite(EnumEArrayTestCase))
-        theSuite.addTest(common.make_suite(EnumVLArrayTestCase))
+    # the_suite.addTest(make_suite(EnumTableTestCase))
+    the_suite.addTest(doctest.DocTestSuite(tb.misc.enum))
+    the_suite.addTest(common.make_suite(CreateColTestCase))
+    the_suite.addTest(common.make_suite(CreateAtomTestCase))
+    the_suite.addTest(common.make_suite(EnumTableTestCase))
+    the_suite.addTest(common.make_suite(EnumEArrayTestCase))
+    the_suite.addTest(common.make_suite(EnumVLArrayTestCase))
 
-    return theSuite
+    return the_suite
 
 
 if __name__ == "__main__":

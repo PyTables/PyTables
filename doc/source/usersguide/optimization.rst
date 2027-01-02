@@ -320,7 +320,8 @@ through dataset filters (i.e. decompression)::
     >>> (rcdata == cdata).all()
     True
 
-The file examples/direct-chunking.py contains a more elaborate illustration of direct chunking.
+The file examples/direct-chunking.py contains a more elaborate illustration
+of direct chunking.
 
 
 .. _searchOptim:
@@ -516,12 +517,12 @@ to use different compression codecs underneath.  For example, in the same
 one can see another line where Blosc2 is used in combination with
 Zstd, and this combination is providing a compression ratio of 9x; this is
 actually larger than the one achieved by the Zlib compressor embedded in HDF5,
-which is 7.6x --BTW, the compression ratio of Blosc2 using the default compressor
-is 7.4x, not that far from standalone Zlib.
+which is 7.6x --BTW, the compression ratio of Blosc2 using the default
+compressor is 7.4x, not that far from standalone Zlib.
 
 In this case, the Blosc2 + Zstd combination still makes inkernel queries
-faster than with no using compression; so with Blosc2 you can have the best of the
-two worlds: top-class speed while keeping good compression ratios (see
+faster than with no using compression; so with Blosc2 you can have the best
+of the two worlds: top-class speed while keeping good compression ratios (see
 :ref:`figure <CompressionRatio-Zlib-Blosc-Blosc2>`).
 
 .. _CompressionRatio-Zlib-Blosc-Blosc2:
@@ -587,35 +588,25 @@ an index, or series of indexes, can be used or not.
 
 Example conditions where an index can be used:
 
-- var1 >= "foo" (var1 is used)
-
-- var1 >= mystr (var1 is used)
-
-- (var1 >= "foo") & (var4 > 0.0) (var1 is used)
-
-- ("bar" <= var1) & (var1 < "foo") (var1 is used)
-
-- (("bar" <= var1) & (var1 < "foo")) & (var4 > 0.0) (var1 is used)
-
-- (var1 >= "foo") & (var3 > 10) (var1 and var3 are used)
-
-- (var1 >= "foo") | (var3 > 10) (var1 and var3 are used)
-
-- ~(var1 >= "foo") | ~(var2 > 10) (var1 and var2 are used; var2 is an
+- ``var1 >= "foo"`` (var1 is used)
+- ``var1 >= mystr`` (var1 is used)
+- ``(var1 >= "foo") & (var4 > 0.0)`` (var1 is used)
+- ``("bar" <= var1) & (var1 < "foo")`` (var1 is used)
+- ``(("bar" <= var1) & (var1 < "foo")) & (var4 > 0.0)`` (var1 is used)
+- ``(var1 >= "foo") & (var3 > 10)`` (var1 and var3 are used)
+- ``(var1 >= "foo") | (var3 > 10)`` (var1 and var3 are used)
+- ``~(var1 >= "foo") | ~(var2 > 10)`` (var1 and var2 are used; var2 is an
   integer column)
 
 Example conditions where an index can *not* be used:
 
-- var4 > 0.0 (var4 is not indexed)
-
-- var1 != 0.0 (range has two pieces)
-
-- ~(var1 == "foo") (negated equality)
-
-- ~(var3 > 10) (var3 is a floating point column; NaN rows match the negation,
-  but not var3 <= 10)
-
-- ~(("bar" <= var1) & (var1 < "foo")) & (var4 > 0.0) (negation of a complex boolean expression)
+- ``var4 > 0.0`` (var4 is not indexed)
+- ``var1 != 0.0`` (range has two pieces)
+- ``~(var1 == "foo")`` (negated equality)
+- ``~(var3 > 10)`` (var3 is a floating point column; NaN rows match the
+  negation, but not var3 <= 10)
+- ``~(("bar" <= var1) & (var1 < "foo")) & (var4 > 0.0)``
+  (negation of a complex boolean expression)
 
 .. note:: From PyTables 2.3 on, several indexes can be used in a single query.
 
@@ -669,7 +660,8 @@ how the different optimization levels affects index time creation and index
 sizes.
 
 So, which is the effect of the different optimization levels in terms of
-query times?  You can see that in :ref:`Figure 9 <queryTimes-indexed-optlevels>`.
+query times?  You can see that in
+:ref:`Figure 9 <queryTimes-indexed-optlevels>`.
 
 .. _queryTimes-indexed-optlevels:
 
@@ -677,7 +669,9 @@ query times?  You can see that in :ref:`Figure 9 <queryTimes-indexed-optlevels>`
     :align: center
 
     **Figure 9. Times for complex queries with a cold cache (mean of 5 first
-    random queries) for different optimization levels. Benchmark made on a machine with Intel Core2 (64-bit) @ 3 GHz processor with RAID-0 disk storage.**
+    random queries) for different optimization levels.
+    Benchmark made on a machine with Intel Core2 (64-bit) @ 3 GHz processor
+    with RAID-0 disk storage.**
 
 Of course, compression also has an effect when doing indexed queries,
 although not very noticeable, as can be seen in
@@ -1384,12 +1378,9 @@ support for these filters.
 
 --------------
 
-.. [1] CArray nodes, though not
-       extensible, are chunked and have their optimum chunk size
-       automatically computed at creation time, since their final shape is known.
-
+.. [1] CArray nodes, though not extensible, are chunked and have their
+       optimum chunk size automatically computed at creation time,
+       since their final shape is known.
 .. [2] Except for Array objects.
-
-.. [3] Some users reported that the typical improvement with real
-       data is between a factor 1.5x and 2.5x over the already compressed
-       datasets.
+.. [3] Some users reported that the typical improvement with real data
+       is between a factor 1.5x and 2.5x over the already compressed datasets.
