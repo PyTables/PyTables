@@ -313,8 +313,9 @@ copied as their raw bytes, so the destination keeps them unchanged.
 Nodes that can not be copied, i.e. datasets of variable-length strings and
 :class:`UnImplemented` ones, are skipped with a warning, and the exit code is
 still 0.  The new file is only a complete copy if there are no such warnings.
-If such a node has more than one hard link, ``ptrepack`` stops with an error
-at the second one.
+If such a node has more than one hard link, ``ptrepack`` stops with an error at
+the second one, or links it to an unrelated node with the same name in the
+destination.
 
 
 Read on for a brief introduction to this utility.

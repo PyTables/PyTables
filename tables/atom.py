@@ -1311,13 +1311,18 @@ class VariableStringAtom(Atom):
     string type of HDF5.  Every item is read as a :class:`str`, and a NULL
     string as an empty one.  The strings are decoded with the character set of
     the dataset, UTF-8 or ASCII, and a read fails with an
-    :exc:`UnicodeDecodeError` if any of them is not valid.  A scalar dataset
+    :exc:`UnicodeDecodeError` if any of them is not valid.  ASCII strings are
+    :class:`str` too, unlike in attributes, which give :class:`bytes` for them,
+    so the type does not depend on the character set.  A scalar dataset
     gives a :class:`str` with ``array[()]``, and a zero-dimensional object
     array with :meth:`Array.read`.  The `dflt` is always the empty string, even
     if the dataset has another fill value.
 
-    This atom is read-only: it can not be used to create nodes, and its nodes
-    can not be modified or copied.  On the contrary, :class:`VLStringAtom` and
+    This atom is read-only: it can not be used to create nodes, and the data of
+    its nodes can not be modified or copied.  Their attributes can be changed,
+    and they can be renamed, moved and removed.  :meth:`Leaf.read_chunk`
+    returns the chunk as it is stored, with references to the strings instead
+    of the strings.  On the contrary, :class:`VLStringAtom` and
     :class:`VLUnicodeAtom` describe the rows of a :class:`VLArray`, which can
     be written.
 

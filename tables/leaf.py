@@ -325,8 +325,14 @@ class Leaf(Node):
         The size of this leaf's data in bytes as it is stored on disk.  If the
         data is compressed, this shows the compressed size.  In the case of
         uncompressed, chunked data, this may be slightly larger than the amount
-        of data, due to partially filled chunks.
+        of data, due to partially filled chunks.  The HDF5 library can not tell
+        the size of variable-length strings, so for a leaf with them this
+        raises a NotImplementedError.
         """
+        if self._has_vlstrings:
+            raise NotImplementedError(
+                "size_on_disk not implemented for variable-length strings"
+            )
         return self._get_storage_size()
 
     def __init__(

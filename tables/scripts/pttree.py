@@ -221,7 +221,8 @@ def get_tree_str(
                     hl_targets[addr] = path
 
                 except NotImplementedError as e:
-                    # size_on_disk is not implemented for VLArrays
+                    # size_on_disk is not implemented for VLArrays and
+                    # variable-length strings
                     warnings.warn(str(e), stacklevel=2)
 
             # push leaf nodes onto the stack for the next pass
@@ -289,7 +290,8 @@ def get_tree_str(
                 labels.append(f"hardlink --> {hl_targets[hl_addresses[path]]}")
 
             elif isinstance(node, (tb.Array, tb.Table)):
-                if print_size:
+                # leaves of unknown size are not counted
+                if print_size and leaf_count[path]:
                     sizestr = (
                         f"mem={b2h(in_mem[path])}, disk={b2h(on_disk[path])}"
                     )

@@ -1692,6 +1692,15 @@ class VariableStringArrayTestCase(
     def test_empty(self):
         self.check(self.h5file.root.empty[:], [])
 
+    def test_size_on_disk(self):
+        # Only the size of the references is known, not of the strings.
+        for name in ("contiguous", "gzip", "enlargeable", "scalar"):
+            with (
+                self.subTest(name=name),
+                self.assertRaisesRegex(NotImplementedError, "variable-length"),
+            ):
+                _ = self.h5file.get_node("/" + name).size_on_disk
+
     def test_nulls(self):
         self.check(self.h5file.root.nulls[:], ["", "", "", "a", "", ""])
 
@@ -1849,12 +1858,34 @@ class VariableStringArrayWriteTestCase(
                 self.assertRaises(NotImplementedError, func, *args)
         self.assertEqual(node[:].tolist(), words)
 
+    def test_metadata(self):
+        # Only the data is read-only.
+        root = self.h5file.root
+        node = root.enlargeable
+        words = node[:].tolist()
+        node.attrs.note = "new"
+        node.move("/group", "moved", createparents=True)
+        root.gzip.remove()
+        self.h5file.close()
+        self.h5file = tb.open_file(self.h5fname)
+        self.assertNotIn("/enlargeable", self.h5file)
+        self.assertNotIn("/gzip", self.h5file)
+        node = self.h5file.root.group.moved
+        self.assertEqual(node.attrs.note, "new")
+        self.assertEqual(node[:].tolist(), words)
+        # A raw chunk has references to the strings instead of the strings.
+        self.assertNotIn("déjà vu".encode(), node.read_chunk((0,)))
+
     def test_create(self):
         atom = tb.atom.VariableStringAtom()
         with self.assertRaises(TypeError):
             self.h5file.create_carray("/", "new", atom=atom, shape=(2,))
         self.assertNotIn("/new", self.h5file)
         self.assertRaises(ValueError, tb.Atom.from_kind, "varstring")
+        with self.assertRaisesRegex(
+            NotImplementedError, "columns of variable"
+        ):
+            tb.Col.from_atom(atom)
 
     def test_copy(self):
         h5file = self.h5file

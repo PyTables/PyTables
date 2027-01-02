@@ -6,6 +6,7 @@ Pass the flag -h to this for help on usage.
 
 import ast
 import argparse
+import warnings
 
 import tables as tb
 from tables.scripts import _split_file_node
@@ -35,11 +36,18 @@ def dump_leaf(leaf):
         # print((leaf.read(options.rng.start, options.rng.stop,
         #        options.rng.step))
         # This is better for large objects
-        if leaf.shape == ():
-            print(f"[SCALAR] {leaf[()]}")
-        else:
-            for i in range(*options.rng.indices(leaf.shape[0])):
-                print(f"[{i}] {leaf[i]}")
+        try:
+            if leaf.shape == ():
+                print(f"[SCALAR] {leaf[()]}")
+            else:
+                for i in range(*options.rng.indices(leaf.shape[0])):
+                    print(f"[{i}] {leaf[i]}")
+        except UnicodeDecodeError as exc:
+            warnings.warn(
+                f"problems reading leaf ``{leaf._v_pathname}``, skipping the "
+                f"rest of its data: {exc}",
+                stacklevel=2,
+            )
 
     if isinstance(leaf, tb.table.Table) and options.colinfo:
         # Show info of columns
