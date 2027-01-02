@@ -393,6 +393,10 @@ Bugs fixed
 
 * Fix ``ptrepack --non-recursive`` with tables in subgroups, which ended with
   a :exc:`NoSuchNodeError` after the copy.
+* Fix optimized Blosc2 reads of datasets where some chunks were never written,
+  for instance a multidimensional :class:`CArray` that is only partly filled
+  or a :class:`Table` enlarged with :meth:`Leaf.truncate`.  Reads, queries and
+  copies could return the contents of another chunk.
 * Fix ``ptdump --range`` with negative values or with a stop past the last
   row. The range is now applied like a Python slice.
 * ``pttree`` accepts an array, table or link as the node to display, instead

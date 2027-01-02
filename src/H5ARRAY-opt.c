@@ -47,8 +47,7 @@
 
 herr_t read_chunk_slice_b2nd(const char *filename,
                              hid_t dataset_id,
-                             hid_t space_id,
-                             hsize_t chunk_idx,
+                             const hsize_t *chunk_start,
                              int rank,
                              const hsize_t *chunk_shape,
                              const int64_t *slice_shape,
@@ -76,8 +75,6 @@ herr_t get_blosc2_slice(char *filename,
   hsize_t *chunk_shape = NULL;
   hsize_t *array_shape = NULL;
   int64_t *slice_shape = NULL;
-  int64_t *chunks_in_array = NULL;
-  int64_t *chunks_in_array_strides = NULL;
   int64_t *slice_chunks_start = NULL;
   int64_t *slice_chunks_shape = NULL;
   int64_t *slice_chunk_pos = NULL;
@@ -122,18 +119,8 @@ herr_t get_blosc2_slice(char *filename,
   H5Sget_simple_extent_dims(space_id, array_shape, NULL);
 
   slice_shape = (int64_t *)(malloc(rank * sizeof(int64_t)));  // in items
-  chunks_in_array = (int64_t *)(malloc(rank * sizeof(int64_t)));  // in chunks
   for (int i = 0; i < rank; ++i) {
     slice_shape[i] = slice_stop[i] - slice_start[i];
-    chunks_in_array[i] = ((array_shape[i] / chunk_shape[i])
-                          + ((array_shape[i] % chunk_shape[i]) ? 1 : 0));
-  }
-
-  /* Compute chunk strides */
-  chunks_in_array_strides = (int64_t *)(malloc(rank * sizeof(int64_t)));  // in chunks
-  chunks_in_array_strides[rank - 1] = 1;
-  for (int i = rank - 2; i >= 0; --i) {
-    chunks_in_array_strides[i] = chunks_in_array_strides[i + 1] * chunks_in_array[i + 1];
   }
 
   /* Compute the number of chunks overlapping the slice */
@@ -167,8 +154,6 @@ herr_t get_blosc2_slice(char *filename,
     for (int i = 0; i < rank; ++i) {
       slice_chunk_pos[i] += slice_chunks_start[i];
     }
-    int64_t slice_chunk_idx;
-    blosc2_multidim_to_unidim(slice_chunk_pos, rank, chunks_in_array_strides, &slice_chunk_idx);
 
     /* Check if the chunk overlaps the slice */
     hsize_t chunk_slice_size = typesize;  // in bytes
@@ -209,8 +194,8 @@ herr_t get_blosc2_slice(char *filename,
     chunk_slice_data = (uint8_t *)(malloc(chunk_slice_size * sizeof(uint8_t)));
 
     herr_t rv;
-    IF_NEG_OUT_RET(rv = read_chunk_slice_b2nd(filename, dataset_id, space_id,
-                                              slice_chunk_idx, rank, chunk_shape, chunk_slice_shape,
+    IF_NEG_OUT_RET(rv = read_chunk_slice_b2nd(filename, dataset_id, chunk_start,
+                                              rank, chunk_shape, chunk_slice_shape,
                                               start_in_stored_chunk, stop_in_stored_chunk,
                                               chunk_slice_size, chunk_slice_data),
                     rv - 50);
@@ -245,8 +230,6 @@ herr_t get_blosc2_slice(char *filename,
   if (slice_chunk_pos) free(slice_chunk_pos);
   if (slice_chunks_shape) free(slice_chunks_shape);
   if (slice_chunks_start) free(slice_chunks_start);
-  if (chunks_in_array_strides) free(chunks_in_array_strides);
-  if (chunks_in_array) free(chunks_in_array);
   if (slice_shape) free(slice_shape);
   if (array_shape) free(array_shape);
   if (chunk_shape) free(chunk_shape);
@@ -474,8 +457,7 @@ hid_t H5ARRAYOmake(hid_t loc_id,
 
 herr_t read_chunk_slice_b2nd(const char *filename,
                              hid_t dataset_id,
-                             hid_t space_id,
-                             hsize_t chunk_idx,
+                             const hsize_t *chunk_start,
                              int rank,
                              const hsize_t *chunk_shape,
                              const int64_t *slice_shape,
@@ -486,11 +468,15 @@ herr_t read_chunk_slice_b2nd(const char *filename,
   herr_t retval = -1;
   b2nd_array_t *array = NULL;
 
-  /* Get the address of the schunk on-disk */
+  /* Get the address of the schunk on-disk.  Look it up by coordinates, since
+   * H5Dget_chunk_info() only counts the chunks that exist in the file.
+   */
   haddr_t address;
-  IF_NEG_OUT_BTRACE(H5Dget_chunk_info(dataset_id, space_id, chunk_idx,
-                                      NULL, NULL, &address, NULL),
+  IF_NEG_OUT_BTRACE(H5Dget_chunk_info_by_coord(dataset_id, chunk_start,
+                                               NULL, &address, NULL),
                     "Failed getting chunk info of B2ND array in %s", filename);
+  IF_TRUE_OUT_BTRACE(address == HADDR_UNDEF,
+                     "Missing chunk of B2ND array in %s", filename);
 
   /* Open the schunk on-disk */
   IF_TRUE_OUT_BTRACE(b2nd_open_offset(filename, &array, address) != BLOSC2_ERROR_SUCCESS,

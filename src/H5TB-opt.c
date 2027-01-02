@@ -69,6 +69,14 @@ int fill_chunk_addrs(hid_t dataset_id, hsize_t nchunks, chunk_iter_op *chunk_op)
   // Only fill the address cache when needed
   if (chunk_op->addrs == NULL) {
     chunk_op->addrs = (haddr_t*)malloc(nchunks * sizeof(haddr_t));
+    if (chunk_op->addrs == NULL) {
+      // No memory for the cache: the reads look up each chunk instead
+      return 0;
+    }
+    // H5Dchunk_iter skips the chunks that do not exist in the file
+    for (hsize_t i = 0; i < nchunks; i++) {
+      chunk_op->addrs[i] = HADDR_UNDEF;
+    }
     // Fill the addresses for the chunks in this dataset
     H5Dchunk_iter(dataset_id, H5P_DEFAULT, (H5D_chunk_iter_op_t)chunk_cb, (void*)chunk_op);
   }
@@ -349,7 +357,7 @@ herr_t H5TBOread_records( char* filename,
 
  if (blosc2_support && !((int) blosc2_filter)) {
   /* Try to read using blosc2 (only supports native byteorder) */
-  if (read_records_blosc2(filename, chunk_op, dataset_id, mem_type_id, space_id,
+  if (read_records_blosc2(filename, chunk_op, dataset_id, mem_type_id,
                           start, nrecords, (uint8_t*)data) >= 0) {
    goto success;
   }
@@ -408,7 +416,6 @@ herr_t read_records_blosc2( char* filename,
                             chunk_iter_op chunk_op,
                             hid_t dataset_id,
                             hid_t mem_type_id,
-                            hid_t space_id,
                             hsize_t start,
                             hsize_t nrecords,
                             uint8_t *data )
@@ -421,17 +428,23 @@ herr_t read_records_blosc2( char* filename,
  hsize_t start_nchunk = start / chunklen;
  int32_t start_chunk = start % chunklen;
  for (hsize_t nchunk = start_nchunk; total_records < nrecords; nchunk++) {
-  /* Get the address of the schunk on-disk */
+  /* Get the address of the schunk on-disk.  Look it up by coordinates, since
+     H5Dget_chunk_info() only counts the chunks that exist in the file. */
   haddr_t address;
   if (chunk_op.addrs == NULL) {
-   if (H5Dget_chunk_info(dataset_id, space_id, nchunk,
-                         NULL, NULL, &address, NULL) < 0) {
+   hsize_t chunk_start = nchunk * chunklen;
+   if (H5Dget_chunk_info_by_coord(dataset_id, &chunk_start,
+                                  NULL, &address, NULL) < 0) {
     BLOSC_TRACE_ERROR("Get chunk info failed!\n");
     goto out;
    }
   }
   else {
    address = chunk_op.addrs[nchunk];
+  }
+  if (address == HADDR_UNDEF) {
+   BLOSC_TRACE_ERROR("Missing chunk %zd in %s\n", nchunk, filename);
+   goto out;
   }
 
   /* Open the schunk on-disk */

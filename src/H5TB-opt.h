@@ -46,7 +46,6 @@ herr_t read_records_blosc2( char* filename,
                             chunk_iter_op chunk_op,
                             hid_t dataset_id,
                             hid_t mem_type_id,
-                            hid_t space_id,
                             hsize_t start,
                             hsize_t nrecords,
                             uint8_t *data );

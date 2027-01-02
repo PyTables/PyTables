@@ -945,6 +945,54 @@ class Blosc2Ndim4ChunkOptTestCase(BasicTestCase):
     slices = (slice(0, 8), slice(7, 13), slice(3, 12), slice(1, 3))
 
 
+@common.unittest.skipIf(
+    not common.blosc2_avail, "BLOSC2 compression library not available"
+)
+class Blosc2MissingChunksTestCase(
+    common.TempFileMixin, common.PyTablesTestCase
+):
+    """Read an array where only some of the chunks have been written."""
+
+    def setUp(self):
+        super().setUp()
+        self.array = self.h5file.create_carray(
+            "/",
+            "array",
+            atom=tb.Int32Atom(dflt=-1),
+            shape=(8, 100),
+            chunkshape=(2, 50),
+            filters=tb.Filters(complevel=1, complib="blosc2"),
+        )
+        self.expected = np.full((8, 100), -1, dtype="int32")
+        data = np.arange(800, dtype="int32").reshape(8, 100)
+        # Write the chunks out of order.  The first row of chunks gets none,
+        # and the next two get only one each.
+        for key in (
+            (slice(6, 8), slice(None)),
+            (slice(2, 4), slice(50, 100)),
+            (slice(4, 6), slice(0, 50)),
+        ):
+            self.array[key] = data[key]
+            self.expected[key] = data[key]
+        self.h5file.flush()
+
+    def _check_rows(self):
+        for row in range(8):
+            for cols in (slice(0, 50), slice(50, 100), slice(None)):
+                np.testing.assert_array_equal(
+                    self.array[row, cols], self.expected[row, cols]
+                )
+        np.testing.assert_array_equal(self.array[1:7], self.expected[1:7])
+
+    def test_read(self):
+        self._check_rows()
+
+    def test_read_reopened(self):
+        self._reopen()
+        self.array = self.h5file.root.array
+        self._check_rows()
+
+
 # The file used in the test below is created with this script,
 # producing a chunked array that lacks chunk rank/shape in filter args.
 # It is a reduced version of ``examples/direct-chunk-shape.py``,
@@ -3397,6 +3445,7 @@ def suite():
     the_suite.addTest(common.make_suite(Blosc2Ndim3MinChunkOptTestCase))
     the_suite.addTest(common.make_suite(Blosc2Ndim3ChunkOptTestCase))
     the_suite.addTest(common.make_suite(Blosc2Ndim4ChunkOptTestCase))
+    the_suite.addTest(common.make_suite(Blosc2MissingChunksTestCase))
     the_suite.addTest(common.make_suite(Blosc2NDNoChunkshape))
     the_suite.addTest(common.make_suite(LZOComprTestCase))
     the_suite.addTest(common.make_suite(LZOShuffleTestCase))
