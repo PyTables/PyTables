@@ -1,3 +1,4 @@
+import pickle
 import sys
 import warnings
 
@@ -4692,6 +4693,61 @@ class SizeOnDiskPropertyTestCase(
         self.assertRaises(
             NotImplementedError, getattr, self.array, "size_on_disk"
         )
+
+
+class ObjectAtomProtocolTestCase(
+    common.TempFileMixin, common.PyTablesTestCase
+):
+    """The pickle protocol used for object atoms (gh-472)."""
+
+    def test_default_is_highest_protocol(self):
+        """Omitting the protocol keeps writing the highest one."""
+        atom = tb.ObjectAtom()
+        self.assertEqual(atom.protocol, pickle.HIGHEST_PROTOCOL)
+        self.assertEqual(repr(atom), "ObjectAtom()")
+
+        obj = {"values": [1, 2, 3]}
+        with self.assertWarns(tb.PickleSecurityWarning):
+            stored = atom.toarray(obj).tobytes()
+        # Protocols 2 and later start with the PROTO opcode (0x80) and then
+        # the protocol number.
+        self.assertEqual(stored[1], pickle.HIGHEST_PROTOCOL)
+        self.assertEqual(stored, pickle.dumps(obj, pickle.HIGHEST_PROTOCOL))
+
+    def test_explicit_protocol_is_written(self):
+        """An explicit protocol is the one used to serialize each row."""
+        atom = tb.ObjectAtom(protocol=4)
+        self.assertEqual(atom.protocol, 4)
+        self.assertEqual(repr(atom), "ObjectAtom(protocol=4)")
+
+        obj = [1, "two", (3, 4)]
+        with self.assertWarns(tb.PickleSecurityWarning):
+            stored = atom.toarray(obj).tobytes()
+        self.assertEqual(stored[1], 4)
+        self.assertEqual(stored, pickle.dumps(obj, 4))
+
+    def test_protocol_is_kept_after_reopening(self):
+        """A reopened array appends with the protocol it was created with."""
+        array = self.h5file.create_vlarray(
+            "/", "objects", atom=tb.ObjectAtom(protocol=2)
+        )
+        obj = {"n": 7}
+        with self.assertWarns(tb.PickleSecurityWarning):
+            array.append(obj)
+        name = array._v_pathname
+        self._reopen()
+        array = self.h5file.get_node(name)
+
+        self.assertEqual(array.atom.protocol, 2)
+        with self.assertWarns(tb.PickleSecurityWarning):
+            array.append(obj)
+        self.assertEqual(array.read(), [obj, obj])
+
+    def test_invalid_protocol_is_rejected(self):
+        self.assertRaises(ValueError, tb.ObjectAtom, pickle.HIGHEST_PROTOCOL + 1)
+        self.assertRaises(ValueError, tb.ObjectAtom, -1)
+        self.assertRaises(TypeError, tb.ObjectAtom, "4")
+        self.assertRaises(TypeError, tb.ObjectAtom, True)
 
 
 class AccessClosedTestCase(common.TempFileMixin, common.PyTablesTestCase):

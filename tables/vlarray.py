@@ -414,6 +414,8 @@ class VLArray(hdf5extension.VLArray, Leaf):
         # can retrieve the proper class after a re-opening operation.
         if not hasattr(atom, "size"):  # it is a pseudo-atom
             self.attrs.PSEUDOATOM = atom.kind
+            if isinstance(atom, ObjectAtom):
+                self.attrs.OBJECT_PROTOCOL = atom.protocol
 
         return self._v_objectid
 
@@ -432,7 +434,18 @@ class VLArray(hdf5extension.VLArray, Leaf):
             elif kind == "vlunicode":
                 atom = VLUnicodeAtom()
             elif kind == "object":
-                atom = ObjectAtom()
+                # Older files only stored "object".  A protocol recorded next
+                # to it keeps a reopened array writing the protocol it was
+                # created with, instead of falling back to the highest one.
+                try:
+                    protocol = self.attrs.OBJECT_PROTOCOL
+                except AttributeError:
+                    protocol = None  # written before protocols were recorded
+                atom = (
+                    ObjectAtom()
+                    if protocol is None
+                    else ObjectAtom(protocol=protocol)
+                )
             else:
                 raise ValueError(f"pseudo-atom name ``{kind}`` not known.")
         elif self._v_file.format_version[:1] == "1":
