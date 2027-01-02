@@ -94,6 +94,93 @@ class HardLinkTestCase(common.TempFileMixin, common.PyTablesTestCase):
         if common.verbose:
             print("Final object tree:", self.h5file)
 
+    def test04_copy_with_hardlinks(self):
+        """Copying the children of a group while keeping the hard links."""
+
+        top = self.h5file.create_group("/", "top")
+        self.h5file.create_array("/top/a", "x", [1], createparents=True)
+        self.h5file.create_hard_link(top, "b", "/top/a")
+        self.h5file.create_array(top, "c", [2])
+        self.h5file.create_hard_link(top, "d", "/top/c")
+        self.h5file.create_soft_link(top, "e", "/top/b")
+        self.h5file.create_soft_link(top, "f", "/nonexistent")
+
+        h5fname2 = tempfile.mktemp(".h5")
+        self.addCleanup(Path(h5fname2).unlink, missing_ok=True)
+        # Copy the links both as direct children and as deeper descendants.
+        for where, dstwhere in (("/top", "/"), ("/", "/top")):
+            stats = dict.fromkeys(
+                ("groups", "leaves", "links", "hardlinks", "bytes"), 0
+            )
+            with (
+                self.subTest(where=where),
+                tb.open_file(h5fname2, "w") as h5file2,
+            ):
+                if where == "/":
+                    for name in ("arr1", "group1", "larr2", "lgroup1"):
+                        self.h5file.remove_node("/", name, recursive=True)
+                self.h5file.get_node(where)._f_copy_children(
+                    h5file2.root,
+                    recursive=True,
+                    use_hardlinks=True,
+                    stats=stats,
+                )
+                new = h5file2.get_node(dstwhere)
+                self._checkEqualityGroup(new.a, new.b, hardlink=True)
+                self._checkEqualityLeaf(new.c, new.d, hardlink=True)
+                self.assertEqual(list(new._v_links), ["e", "f"])
+                self.assertEqual(new.e.target, "/top/b")
+                self.assertEqual(new.f.target, "/nonexistent")
+            self.assertEqual(stats["groups"], 1 + (where == "/"))
+            self.assertEqual(stats["leaves"], 2)
+            self.assertEqual(stats["links"], 2)
+            self.assertEqual(stats["hardlinks"], 2)
+
+    def test05_copy_cycles_with_hardlinks(self):
+        """Copying groups that contain a hard link to themselves."""
+
+        self.h5file.create_hard_link("/", "loop", "/")
+        self.h5file.create_hard_link("/group1", "loop", "/group1")
+        self.h5file.create_hard_link("/group1", "back", "/")
+        paths = [node._v_pathname for node in self.h5file.walk_nodes("/")]
+
+        h5fname2 = tempfile.mktemp(".h5")
+        self.addCleanup(Path(h5fname2).unlink, missing_ok=True)
+        self.h5file.copy_file(h5fname2, use_hardlinks=True)
+        with tb.open_file(h5fname2) as h5file2:
+            root = h5file2.root
+            self._checkEqualityGroup(root, root.loop, hardlink=True)
+            self._checkEqualityGroup(root, root.group1.back, hardlink=True)
+            self._checkEqualityGroup(
+                root.group1, root.group1.loop, hardlink=True
+            )
+            # Nothing is copied twice.
+            self.assertEqual(
+                [node._v_pathname for node in h5file2.walk_nodes("/")], paths
+            )
+
+        with tb.open_file(h5fname2, "w") as h5file2:
+            new = self.h5file.copy_node(
+                "/group1", h5file2.root, recursive=True, use_hardlinks=True
+            )
+            self._checkEqualityGroup(new, new.loop, hardlink=True)
+            self._checkEqualityGroup(new, new.back.group1, hardlink=True)
+
+    def test06_copy_cycles_in_same_file(self):
+        """Copying a group with a hard link to a parent of the copy."""
+
+        root = self.h5file.root
+        self.h5file.create_hard_link("/group1", "up", "/")
+        self.h5file.create_group("/", "new2")
+        self.h5file.copy_node(
+            "/group1", "/", "new1", recursive=True, use_hardlinks=True
+        )
+        self.h5file.copy_children(
+            "/group1", "/new2", recursive=True, use_hardlinks=True
+        )
+        self._checkEqualityGroup(root.new1, root.new1.up.new1, hardlink=True)
+        self._checkEqualityGroup(root.new2, root.new2.up.new2, hardlink=True)
+
 
 class HardLinkTraversalTestCase(common.TempFileMixin, common.PyTablesTestCase):
     def _check_walks(self, groups, nodes, arrays, where="/"):
