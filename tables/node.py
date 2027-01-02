@@ -893,6 +893,16 @@ class Node(metaclass=MetaNode):
                     f"has a node named ``{name}``; you may want to use the "
                     f"``overwrite`` argument"
                 )
+            dstfile = parent._v_file
+            dstpath = join_path(parent._v_pathname, name)
+            # Removing an ancestor removes this node too.
+            if dstfile is self._v_file and self._v_pathname.startswith(
+                dstpath + "/"
+            ):
+                raise NodeError(
+                    f"can not overwrite node ``{dstpath}`` because it "
+                    f"contains the source node ``{self._v_pathname}``"
+                )
             parent._f_get_child(name)._f_remove(True)
 
     def _g_check_name(self, name: str) -> None:

@@ -742,6 +742,22 @@ class OpenFileTestCase(common.TempFileMixin, common.PyTablesTestCase):
 
         self.assertIs(srcNode, dstNode)
 
+    def test10_2f_overwriteAncestor(self):
+        """Checking that a node can not overwrite a group that contains it."""
+
+        self._reopen(mode="r+", node_cache_slots=self.node_cache_slots)
+        array = self.h5file.create_array(
+            "/outer/inner", "array", [1, 2], createparents=True
+        )
+
+        for operation in (self.h5file.move_node, self.h5file.copy_node):
+            with self.assertRaisesRegex(tb.NodeError, "contains the source"):
+                operation("/outer/inner/array", "/", "outer", overwrite=True)
+            self.assertIn("/outer/inner/array", self.h5file)
+        with self.assertRaisesRegex(tb.NodeError, "contains the source"):
+            self.h5file.root.outer.inner._f_move("/", "outer", overwrite=True)
+        self.assertEqual(array.read(), [1, 2])
+
     def test11_moveGroup(self):
         """Checking moving a Group and access it after a close/open."""
 
