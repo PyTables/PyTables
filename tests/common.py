@@ -1,6 +1,7 @@
 """Utilities for PyTables' test suites."""
 
 import os
+import ctypes
 import tempfile
 import unittest
 from time import perf_counter as clock
@@ -9,6 +10,7 @@ from pathlib import Path
 import numpy as np
 
 import tables as tb
+from tables import utilsextension
 from tables.utilsextension import which_lib_version
 
 verbose = os.environ.get("VERBOSE", "FALSE") == "TRUE"
@@ -219,6 +221,45 @@ class PyTablesTestCase(unittest.TestCase):
             are_arrays_equal(node1[:], node2[:]),
             "node1 and node2 does not have the same values.",
         )
+
+
+class DataspacesMixin:
+    def check_dataspaces(self, func, *args, error=None):
+        """Check that `func` closes all the HDF5 dataspaces that it opens.
+
+        The dataspaces are only counted if the HDF5 library can be called with
+        ctypes, else that part is reported as skipped and the test goes on.
+        The `error` that `func` has to raise is always checked.
+        """
+        try:
+            library = ctypes.CDLL(utilsextension.__file__)
+            create, close = library.H5Screate, library.H5Sclose
+            is_valid = library.H5Iis_valid
+        except (AttributeError, OSError):
+            create = None
+        else:
+            create.restype = ctypes.c_int64
+            close.argtypes = is_valid.argtypes = [ctypes.c_int64]
+
+        def new_id():
+            id_ = create(0)  # H5S_SCALAR
+            self.assertGreater(id_, 0)
+            close(id_)
+            return id_
+
+        # The identifiers are consecutive numbers.
+        first = new_id() if create else None
+        if error is None:
+            func(*args)
+        else:
+            self.assertRaises(error, func, *args)
+        if create is None:
+            with self.subTest("open dataspaces"):
+                self.skipTest("HDF5 can not be called, dataspaces not counted")
+        else:
+            ids = range(first + 1, new_id())
+            self.assertGreater(len(ids), 0)
+            self.assertEqual([id_ for id_ in ids if is_valid(id_) > 0], [])
 
 
 class TestFileMixin:

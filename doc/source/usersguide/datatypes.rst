@@ -150,6 +150,7 @@ Here you have a quick reference to the complete set of supported data types:
     time64             floating point time        POSIX's struct timeval 8               float
     datetime64 [3]_    NumPy datetime             long long              8               datetime
     enum               enumerated value           enum                   -               -
+    varstring [4]_     variable-length string     char*                  -               str
     ================== ========================== ====================== =============== ==================
 
 .. rubric:: Footnotes
@@ -158,3 +159,5 @@ Here you have a quick reference to the complete set of supported data types:
 .. [2] currently in numpy_. "float96" and "float128" are equivalent of
        "longdouble" i.e. 80 bit extended precision floating point.
 .. [3] only for array elements, see :class:`tables.DateTime64Atom`.
+.. [4] only for reading the elements of existing arrays, provisional, see
+       :class:`tables.atom.VariableStringAtom`.

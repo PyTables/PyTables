@@ -223,6 +223,7 @@ class EArray(CArray):
         """
         self._g_check_open()
         self._v_file._check_writable()
+        self._check_no_vlstrings("appending")
 
         # Convert the sequence into a NumPy object
         nparr = convert_to_np_atom2(sequence, self.atom)

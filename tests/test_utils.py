@@ -1,6 +1,7 @@
 import sys
 import copy
 import ntpath
+import warnings
 import posixpath
 from io import StringIO
 from pathlib import Path
@@ -179,6 +180,28 @@ class PTDumpRangeTestCase(common.TempFileMixin, common.PyTablesTestCase):
             self.assertEqual(rows, [f"[{i}] {10 + i}" for i in expected], rng)
 
 
+class PTDumpInvalidStringsTestCase(common.PyTablesTestCase):
+    """Test ptdump with strings that can not be decoded"""
+
+    def test_dump(self):
+        argv = ["ptdump", "-d", str(common.test_filename("vlstrings.h5"))]
+        with (
+            patch.object(sys, "argv", argv),
+            patch.object(ptdump, "options", copy.copy(ptdump.options)),
+            patch("sys.stdout", new_callable=StringIO) as stdout,
+            warnings.catch_warnings(record=True) as caught,
+        ):
+            warnings.simplefilter("always")
+            self.assertEqual(ptdump.main(), 0)
+
+        messages = "\n".join(str(warning.message) for warning in caught)
+        for name in ("invalid_ascii", "invalid_utf8"):
+            self.assertIn(f"problems reading leaf ``/{name}``", messages)
+        # The next node is dumped too.
+        _, _, rest = stdout.getvalue().partition("\n/nulls ")
+        self.assertIn("\n[3] a\n", rest)
+
+
 class PTTreeTestCase(common.PyTablesTestCase):
     """Test ptdump"""
 
@@ -218,6 +241,17 @@ class PTTreeLeafTestCase(common.TempFileMixin, common.PyTablesTestCase):
         tree = pttree.get_tree_str(self.h5file, "/table")
         self.assertIn("table (Table)", tree)
         self.assertIn("Total branch leaves:    1", tree)
+
+    def test_variable_length_strings(self):
+        h5fname = common.test_filename("vlstrings.h5")
+        with (
+            tb.open_file(h5fname) as h5file,
+            self.assertWarnsRegex(UserWarning, "size_on_disk"),
+        ):
+            tree = pttree.get_tree_str(h5file, "/", print_size=True)
+        # There is no wrong size, neither of the leaf nor in the total.
+        self.assertIn("--ascii (Array)\n+--blosc2 (CArray)\n", tree)
+        self.assertIn("Total branch leaves:    0", tree)
 
 
 class PTTreeEmptyTestCase(common.TempFileMixin, common.PyTablesTestCase):
@@ -264,6 +298,7 @@ def suite():
     the_suite.addTest(common.make_suite(PTRepackNonRecursiveTestCase))
     the_suite.addTest(common.make_suite(PTDumpTestCase))
     the_suite.addTest(common.make_suite(PTDumpRangeTestCase))
+    the_suite.addTest(common.make_suite(PTDumpInvalidStringsTestCase))
     the_suite.addTest(common.make_suite(PTTreeTestCase))
     the_suite.addTest(common.make_suite(PTTreeLeafTestCase))
     the_suite.addTest(common.make_suite(PTTreeEmptyTestCase))

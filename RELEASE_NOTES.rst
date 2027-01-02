@@ -14,6 +14,15 @@ Changes from 3.12.0 to 3.12.1
   conversion could transpose an :class:`EArray` with a non-leading
   enlargeable dimension or lose the shape of scalar and empty arrays
   (:issue:`660`).
+* Read datasets of variable-length strings, e.g. the ones that h5py creates for
+  Python strings, as :class:`Array`, :class:`CArray` or :class:`EArray` nodes
+  that return object arrays of ``str``.  They can not be written or copied yet.
+  The new :class:`tables.atom.VariableStringAtom` is provisional and may change
+  in future versions (:issue:`48`).
+* Close the HDF5 dataspaces that stayed open after reading a scalar array with
+  ``array[()]`` and after a failed read.  Reading an empty range of a scalar
+  array into an empty ``out`` array raises :exc:`ValueError` now, instead of
+  writing outside of it.
 * :meth:`Table.itersequence` no longer stops early when the sequence is longer
   than the table, nor returns wrong rows for coordinates past the end of the
   table, which now raise :exc:`IndexError`.  It also accepts negative

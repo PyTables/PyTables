@@ -51,7 +51,7 @@ ObjTimestamps = namedtuple("ObjTimestamps", ["atime", "mtime",
 import numpy as np
 
 from . import ptpickle as pickle
-from .atom import Atom
+from .atom import Atom, VariableStringAtom
 from .utils import check_file_access, byteorders, correct_byteorder, SizeType
 from .exceptions import HDF5ExtError, DataTypeWarning
 from .description import descr_from_dtype
@@ -80,20 +80,21 @@ from numpy cimport (
     PyArray_NDIM,
     PyArray_STRIDE,
 )
-from libc.stdlib cimport malloc, free
+from libc.stdlib cimport calloc, malloc, free
 from libc.string cimport strlen
 from cpython.bytes cimport (
     PyBytes_AsString,
     PyBytes_FromStringAndSize,
     PyBytes_Check,
 )
-from cpython.unicode cimport PyUnicode_DecodeUTF8
+from cpython.unicode cimport PyUnicode_DecodeASCII, PyUnicode_DecodeUTF8
 
 from .definitions cimport (
     uintptr_t,
     hid_t,
     herr_t,
     hsize_t,
+    hssize_t,
     hvl_t,
     uint32_t,
     H5S_seloper_t,
@@ -152,6 +153,7 @@ from .definitions cimport (
     H5Dread_chunk,
     H5Dwrite_chunk,
     H5Tclose,
+    H5Tget_cset,
     H5Tis_variable_str,
     H5Tget_sign,
     H5Tget_precision,
@@ -181,6 +183,7 @@ from .definitions cimport (
     H5Pget_virtual_filename,
     H5Pget_virtual_dsetname,
     H5D_VIRTUAL,
+    H5Sget_simple_extent_npoints,
     H5Sselect_all,
     H5Sselect_elements,
     H5Sselect_hyperslab,
@@ -1789,6 +1792,71 @@ def _supports_opt_blosc2_read_write(byteorder, filter_list, file_mode):
     return (opt_read, opt_write)
 
 
+cdef bint _is_null_dataspace(hid_t dataset_id) except -1:
+    """Whether the dataset has no elements in spite of its rank being 0."""
+    cdef hid_t space_id = H5Dget_space(dataset_id)
+    cdef hssize_t npoints = H5Sget_simple_extent_npoints(space_id)
+
+    H5Sclose(space_id)
+    if npoints < 0:
+        raise HDF5ExtError("Problems getting the number of elements.")
+    return npoints == 0
+
+
+cdef void* _alloc_items(
+    hsize_t nitems, size_t item_size, hid_t *space_id
+) except NULL:
+    """Allocate a zeroed buffer for items that are converted to objects.
+
+    Set `space_id` to its dataspace, which is needed to free the strings in it:
+    after the read it would be too late to find out that it can't be created.
+    """
+    cdef void *buf
+
+    space_id[0] = H5Screate_simple(1, &nitems, NULL)
+    if space_id[0] < 0:
+        raise HDF5ExtError("Unable to create the dataspace of the buffer.")
+    buf = calloc(nitems, item_size)
+    if buf == NULL:
+        H5Sclose(space_id[0])
+        raise MemoryError("Unable to allocate the read buffer")
+    return buf
+
+
+cdef void _free_items(hid_t type_id, hid_t space_id, void *buf) noexcept:
+    """Free a buffer of `_alloc_items` and the strings HDF5 put in it."""
+    if H5Tis_variable_str(type_id) > 0:
+        H5Dvlen_reclaim(type_id, space_id, H5P_DEFAULT, buf)
+    H5Sclose(space_id)
+    free(buf)
+
+
+cdef int load_vlstrings(
+    hid_t type_id, char **strings, ndarray nparr
+) except -1:
+    """Load variable-length strings as an array of `str` objects.
+
+    The `strings` are decoded with the character set of `type_id`.  HDF5 may
+    store an empty string as NULL, as it does for the elements never written.
+    """
+    cdef size_t i
+    cdef ndarray flatarr = nparr.reshape(-1)
+    cdef bint utf8 = H5Tget_cset(type_id) == H5T_CSET_UTF8
+
+    for i in range(<size_t>nparr.size):
+        if strings[i] == NULL:
+            flatarr[i] = ""
+        elif utf8:
+            flatarr[i] = PyUnicode_DecodeUTF8(
+                strings[i], strlen(strings[i]), NULL
+            )
+        else:
+            flatarr[i] = PyUnicode_DecodeASCII(
+                strings[i], strlen(strings[i]), NULL
+            )
+    return 0
+
+
 cdef class Array(Leaf):
   # Instance variables declared in .pxd
 
@@ -2015,12 +2083,20 @@ cdef class Array(Leaf):
       atom = Atom.from_kind("uint", H5Tget_size(self.type_id))
       if set_order(self.type_id, sys.byteorder.encode("ascii")) < 0:
         raise HDF5ExtError("Unable to set native bitfield byte order.")
+    elif class_id == H5T_STRING and H5Tis_variable_str(self.type_id) > 0:
+      atom = VariableStringAtom()
     else:
       atom = atom_from_hdf5_type(self.type_id)
 
     # Get the rank for this array object
     if H5ARRAYget_ndims(self.dataset_id, &self.rank) < 0:
       raise HDF5ExtError("Problems getting ndims!")
+    if (
+        atom.kind == "varstring"
+        and self.rank == 0
+        and _is_null_dataspace(self.dataset_id)
+    ):
+      raise TypeError(f"Array ``{self.name}`` is empty, it has no string")
     # Allocate space for the dimension axis info
     self.dims = <hsize_t *>malloc(self.rank * sizeof(hsize_t))
     self.maxdims = <hsize_t *>malloc(self.rank * sizeof(hsize_t))
@@ -2124,15 +2200,16 @@ cdef class Array(Leaf):
     cdef int extdim
     cdef size_t item_size = H5Tget_size(self.type_id)
     cdef void * refbuf = NULL
+    cdef hid_t ref_space_id
 
     # Number of rows to read
     nrows = get_len_of_range(start, stop, step)
 
     # Get the pointer to the buffer data area
-    if self.atom.kind == "reference":
+    if self.atom.kind in ("reference", "varstring"):
       # H5ARRAYread fills every element of the selected rows, not one per
       # row, so the buffer has to hold the whole output array.
-      refbuf = malloc(nparr.size * item_size)
+      refbuf = _alloc_items(nparr.size, item_size, &ref_space_id)
       rbuf = refbuf
     else:
       rbuf = PyArray_DATA(nparr)
@@ -2154,9 +2231,11 @@ cdef class Array(Leaf):
       # Get the pointer to the buffer data area
       if self.atom.kind == "reference":
         load_reference(self.dataset_id, <hobj_ref_t *>rbuf, item_size, nparr)
+      elif self.atom.kind == "varstring":
+        load_vlstrings(self.type_id, <char **>rbuf, nparr)
     finally:
       if refbuf:
-        free(refbuf)
+        _free_items(self.type_id, ref_space_id, refbuf)
         refbuf = NULL
 
     if self.atom.kind == "time":
@@ -2178,6 +2257,7 @@ cdef class Array(Leaf):
     cdef void *rbuf
     cdef size_t item_size = H5Tget_size(self.type_id)
     cdef void * refbuf = NULL
+    cdef hid_t ref_space_id
 
     # Get the pointer to the buffer data area of startl, stopl and stepl arrays
     start = <hsize_t *>PyArray_DATA(startl)
@@ -2185,8 +2265,8 @@ cdef class Array(Leaf):
     step = <hsize_t *>PyArray_DATA(stepl)
 
     # Get the pointer to the buffer data area
-    if self.atom.kind == "reference":
-      refbuf = malloc(nparr.size * item_size)
+    if self.atom.kind in ("reference", "varstring"):
+      refbuf = _alloc_items(nparr.size, item_size, &ref_space_id)
       rbuf = refbuf
     else:
       rbuf = PyArray_DATA(nparr)
@@ -2215,9 +2295,11 @@ cdef class Array(Leaf):
       # Get the pointer to the buffer data area
       if self.atom.kind == "reference":
         load_reference(self.dataset_id, <hobj_ref_t *>rbuf, item_size, nparr)
+      elif self.atom.kind == "varstring":
+        load_vlstrings(self.type_id, <char **>rbuf, nparr)
     finally:
       if refbuf:
-        free(refbuf)
+        _free_items(self.type_id, ref_space_id, refbuf)
         refbuf = NULL
 
     if self.atom.kind == "time":
@@ -2239,6 +2321,7 @@ cdef class Array(Leaf):
     cdef void *rbuf
     cdef size_t item_size = H5Tget_size(self.type_id)
     cdef void * refbuf = NULL
+    cdef hid_t ref_space_id
 
     # Get the dataspace handle
     space_id = H5Dget_space(self.dataset_id)
@@ -2248,38 +2331,39 @@ cdef class Array(Leaf):
     size = len(coords)
     mem_space_id = H5Screate_simple(1, &size, NULL)
 
-    # Select the dataspace to be read
-    H5Sselect_elements(space_id, H5S_SELECT_SET,
-                       <size_t>size, <hsize_t *>PyArray_DATA(coords))
-
-    # Get the pointer to the buffer data area
-    if self.atom.kind == "reference":
-      refbuf = malloc(nparr.size * item_size)
-      rbuf = refbuf
-    else:
-      rbuf = PyArray_DATA(nparr)
-
-    # Do the actual read
-    with nogil:
-        ret = H5Dread(self.dataset_id, self.type_id, mem_space_id, space_id,
-                      H5P_DEFAULT, rbuf)
-
     try:
+      # Select the dataspace to be read
+      H5Sselect_elements(space_id, H5S_SELECT_SET,
+                         <size_t>size, <hsize_t *>PyArray_DATA(coords))
+
+      # Get the pointer to the buffer data area
+      if self.atom.kind in ("reference", "varstring"):
+        refbuf = _alloc_items(nparr.size, item_size, &ref_space_id)
+        rbuf = refbuf
+      else:
+        rbuf = PyArray_DATA(nparr)
+
+      # Do the actual read
+      with nogil:
+          ret = H5Dread(self.dataset_id, self.type_id, mem_space_id, space_id,
+                        H5P_DEFAULT, rbuf)
+
       if ret < 0:
         raise HDF5ExtError("Problems reading the array data.")
 
       # Get the pointer to the buffer data area
       if self.atom.kind == "reference":
         load_reference(self.dataset_id, <hobj_ref_t *>rbuf, item_size, nparr)
+      elif self.atom.kind == "varstring":
+        load_vlstrings(self.type_id, <char **>rbuf, nparr)
     finally:
       if refbuf:
-        free(refbuf)
+        _free_items(self.type_id, ref_space_id, refbuf)
         refbuf = NULL
-
-    # Terminate access to the memory dataspace
-    H5Sclose(mem_space_id)
-    # Terminate access to the dataspace
-    H5Sclose(space_id)
+      # Terminate access to the memory dataspace
+      H5Sclose(mem_space_id)
+      # Terminate access to the dataspace
+      H5Sclose(space_id)
 
     if self.atom.kind == "time":
       # Swap the byteorder by hand (this is not currently supported by HDF5)
@@ -2343,6 +2427,7 @@ cdef class Array(Leaf):
     cdef void *rbuf
     cdef size_t item_size = H5Tget_size(self.type_id)
     cdef void * refbuf = NULL
+    cdef hid_t ref_space_id
 
     # Get the dataspace handle
     space_id = H5Dget_space(self.dataset_id)
@@ -2352,41 +2437,42 @@ cdef class Array(Leaf):
     size = nparr.nbytes // self.atom.dtype.itemsize
     mem_space_id = H5Screate_simple(1, &size, NULL)
 
-    # Select the dataspace to be read
-    # Start by selecting everything
-    H5Sselect_all(space_id)
-    # Now refine with outstanding selections
-    for args in selection:
-      self.perform_selection(space_id, *args)
-
-    # Get the pointer to the buffer data area
-    if self.atom.kind == "reference":
-      refbuf = malloc(nparr.size * item_size)
-      rbuf = refbuf
-    else:
-      rbuf = PyArray_DATA(nparr)
-
-    # Do the actual read
-    with nogil:
-        ret = H5Dread(self.dataset_id, self.type_id, mem_space_id, space_id,
-                      H5P_DEFAULT, rbuf)
-
     try:
+      # Select the dataspace to be read
+      # Start by selecting everything
+      H5Sselect_all(space_id)
+      # Now refine with outstanding selections
+      for args in selection:
+        self.perform_selection(space_id, *args)
+
+      # Get the pointer to the buffer data area
+      if self.atom.kind in ("reference", "varstring"):
+        refbuf = _alloc_items(nparr.size, item_size, &ref_space_id)
+        rbuf = refbuf
+      else:
+        rbuf = PyArray_DATA(nparr)
+
+      # Do the actual read
+      with nogil:
+          ret = H5Dread(self.dataset_id, self.type_id, mem_space_id, space_id,
+                        H5P_DEFAULT, rbuf)
+
       if ret < 0:
         raise HDF5ExtError("Problems reading the array data.")
 
       # Get the pointer to the buffer data area
       if self.atom.kind == "reference":
         load_reference(self.dataset_id, <hobj_ref_t *>rbuf, item_size, nparr)
+      elif self.atom.kind == "varstring":
+        load_vlstrings(self.type_id, <char **>rbuf, nparr)
     finally:
       if refbuf:
-        free(refbuf)
+        _free_items(self.type_id, ref_space_id, refbuf)
         refbuf = NULL
-
-    # Terminate access to the memory dataspace
-    H5Sclose(mem_space_id)
-    # Terminate access to the dataspace
-    H5Sclose(space_id)
+      # Terminate access to the memory dataspace
+      H5Sclose(mem_space_id)
+      # Terminate access to the dataspace
+      H5Sclose(space_id)
 
     if self.atom.kind == "time":
       # Swap the byteorder by hand (this is not currently supported by HDF5)

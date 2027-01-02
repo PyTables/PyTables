@@ -652,6 +652,68 @@ class ReadOutArgumentTests(common.TempFileMixin, common.PyTablesTestCase):
             self.assertIn("output array size invalid, got", str(exc))
 
 
+class NumericReadTestCase(
+    common.DataspacesMixin, common.TempFileMixin, common.PyTablesTestCase
+):
+    """Test that reading numbers leaves nothing behind."""
+
+    def test_scalar_out(self):
+        # A scalar is also read for an empty range, so `out` must hold it.
+        scalar = self.h5file.create_array("/", "scalar", np.int64(7))
+        memory = np.zeros(3, dtype="int64")
+        with self.assertRaises(ValueError):
+            scalar.read(0, 0, out=memory[1:1])
+        self.assertEqual(memory.tolist(), [0, 0, 0])
+        out = np.zeros((), dtype="int64")
+        scalar.read(0, 0, out=out)
+        self.assertEqual(out[()], 7)
+
+    def test_scalar_dataspaces(self):
+        scalar = self.h5file.create_array("/", "scalar", np.int64(7))
+        self.check_dataspaces(scalar.__getitem__, ())
+        self.check_dataspaces(scalar.read)
+
+    def open_broken_array(self):
+        """Get an array whose data does not match its checksum."""
+        data = np.array([5, 6, 7], dtype="int64")
+        filters = tb.Filters(fletcher32=True)
+        self.h5file.create_carray("/", "array", obj=data, filters=filters)
+        self.h5file.close()
+        path = Path(self.h5fname)
+        content = path.read_bytes()
+        self.assertEqual(content.count(data.tobytes()), 1)
+        path.write_bytes(content.replace(data.tobytes(), bytes(data.nbytes)))
+        self.h5file = tb.open_file(self.h5fname)
+        return self.h5file.root.array
+
+    def test_failing_read(self):
+        array = self.open_broken_array()
+        for func, *args in (
+            (array.read,),
+            (array.__getitem__, slice(None)),
+            (array.__getitem__, [1, 0]),
+            (array.__getitem__, np.array([False, True, True])),
+        ):
+            with self.subTest(func=func.__name__, args=args):
+                self.check_dataspaces(func, *args, error=tb.HDF5ExtError)
+
+    def test_failing_read_cause(self):
+        # The error has the back trace of HDF5, in spite of the cleanup.
+        array = self.open_broken_array()
+        for func, *args in (
+            (array.read,),
+            (array.__getitem__, [1, 0]),
+            (array.__getitem__, np.array([False, True, True])),
+        ):
+            with self.subTest(func=func.__name__, args=args):
+                with self.assertRaises(tb.HDF5ExtError) as caught:
+                    func(*args)
+                functions = [
+                    entry[2] for entry in caught.exception.h5backtrace
+                ]
+                self.assertIn("H5Dread", functions)
+
+
 class SizeOnDiskInMemoryPropertyTestCase(
     common.TempFileMixin, common.PyTablesTestCase
 ):
@@ -3265,6 +3327,7 @@ def suite():
     # The 32 dimensions case is tested on GroupsArray
     # the_suite.addTest(make_suite(Basic32DTestCase))
     the_suite.addTest(common.make_suite(ReadOutArgumentTests))
+    the_suite.addTest(common.make_suite(NumericReadTestCase))
     the_suite.addTest(common.make_suite(NumPyConversionTestCase))
     the_suite.addTest(common.make_suite(SizeOnDiskInMemoryPropertyTestCase))
     the_suite.addTest(common.make_suite(GroupsArrayTestCase))

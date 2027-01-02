@@ -141,6 +141,11 @@ class Col(atom.Atom):
             raise NotImplementedError(
                 "datetime64 columns are not supported yet, sorry"
             )
+        if prefix == "VariableString":
+            raise NotImplementedError(
+                "columns of variable-length strings are not supported yet, "
+                "sorry"
+            )
         kwargs = atom._get_init_args()
         colclass = cls._class_from_prefix[prefix]
         return colclass(pos=pos, _offset=_offset, **kwargs)

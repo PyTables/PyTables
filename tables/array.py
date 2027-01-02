@@ -124,7 +124,11 @@ class Array(hdf5extension.Array, Leaf):
 
     @property
     def size_in_memory(self) -> int:
-        """Size of the array's data in bytes when fully loaded in memory."""
+        """Size of the array's data in bytes when fully loaded in memory.
+
+        For variable-length strings only the references to the ``str`` objects
+        are counted, not the strings themselves.
+        """
         return self.nrows * self.rowsize
 
     def __init__(
@@ -226,8 +230,13 @@ class Array(hdf5extension.Array, Leaf):
     def _g_open(self) -> int:
         """Get the metadata info for an array in file."""
         oid, self.atom, self.shape, self._v_chunkshape = self._open_array()
+        self._has_vlstrings = self.atom.kind == "varstring"
 
         self.nrowsinbuf = self._calc_nrowsinbuf()
+        if self._has_vlstrings and self.rowsize:
+            # The strings can have any length, so only read about 100 at once,
+            # like the rows of a VLArray.
+            self.nrowsinbuf = max(1, 100 * self.atom.size // self.rowsize)
 
         return oid
 
@@ -599,7 +608,7 @@ class Array(hdf5extension.Array, Leaf):
         mshape = tuple(x for x in mshape if x != 0)
         return selection, reorder, mshape
 
-    def __getitem__(self, key: SelectionType) -> list | np.ndarray:
+    def __getitem__(self, key: SelectionType) -> list | np.ndarray | str:
         """Get a row, a range of rows or a slice from the array.
 
         The set of tokens allowed for the key is the same as that for extended
@@ -644,7 +653,11 @@ class Array(hdf5extension.Array, Leaf):
                 )
                 arr = self._read_selection(selection, reorder, shape)
 
-        if self.flavor == "numpy" or not self._v_convert:
+        if (
+            self.flavor == "numpy"
+            or not self._v_convert
+            or isinstance(arr, str)
+        ):
             return arr
 
         return internal_to_flavor(arr, self.flavor)
@@ -687,6 +700,7 @@ class Array(hdf5extension.Array, Leaf):
 
         """
         self._g_check_open()
+        self._check_no_vlstrings("writing")
 
         # Create an array compliant with the specified slice
         nparr = convert_to_np_atom2(value, self.atom)
@@ -841,6 +855,8 @@ class Array(hdf5extension.Array, Leaf):
         shape = list(self.shape)
         if shape:
             shape[self.maindim] = nrowstoread
+        else:
+            nrowstoread = 1  # a scalar is read whatever the range is
         if out is None:
             arr = np.empty(dtype=self.atom.dtype, shape=shape)
         else:
@@ -857,6 +873,10 @@ class Array(hdf5extension.Array, Leaf):
             # chance to refuse a buffer that is not writeable.
             if not out.flags["WRITEABLE"]:
                 raise ValueError("output array is read-only")
+            if self._has_vlstrings and out.dtype != self.atom.dtype:
+                raise ValueError(
+                    "output array must be of object type to read strings"
+                )
             arr = out
         # Protection against reading empty arrays
         if 0 not in shape:
@@ -892,6 +912,8 @@ class Array(hdf5extension.Array, Leaf):
         the data selected with the other parameters.  Note that the array's
         datatype is not checked and no type casting is performed, so if it
         does not match the datatype on disk, the output will not be correct.
+        Only for variable-length strings, a ValueError will be raised if the
+        array is not of object type.
         Also, this parameter is only valid when the array's flavor is set
         to 'numpy'.  Otherwise, a TypeError will be raised.
 

@@ -111,6 +111,8 @@ Atom Sub-classes
 .. autoclass:: EnumAtom
     :members:
 
+.. autoclass:: tables.atom.VariableStringAtom
+
 
 Pseudo atoms
 ~~~~~~~~~~~~

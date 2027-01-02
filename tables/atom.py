@@ -508,7 +508,7 @@ class Atom(metaclass=MetaAtom):
         # This incompatibility detection may get out-of-date and is
         # too hard-wired, but I couldn't come up with something
         # smarter.  -- Ivan (2007-02-08)
-        if kind in ["datetime", "enum"]:
+        if kind in ["datetime", "enum", "varstring"]:
             raise ValueError(
                 f"the ``{kind}`` kind is not supported; "
                 "please use the appropriate constructor"
@@ -1301,6 +1301,54 @@ class ReferenceAtom(Atom):
 
     def __repr__(self) -> str:
         return f"ReferenceAtom(shape={self.shape})"
+
+
+class VariableStringAtom(Atom):
+    """Defines an atom of type object to read variable-length strings.
+
+    It is the atom of the :class:`Array`, :class:`CArray` and :class:`EArray`
+    nodes that other applications, e.g. h5py, created with the variable-length
+    string type of HDF5.  Every item is read as a :class:`str`, and a NULL
+    string as an empty one.  The strings are decoded with the character set of
+    the dataset, UTF-8 or ASCII, and a read fails with an
+    :exc:`UnicodeDecodeError` if any of them is not valid.  ASCII strings are
+    :class:`str` too, unlike in attributes, which give :class:`bytes` for them,
+    so the type does not depend on the character set.  A scalar dataset
+    gives a :class:`str` with ``array[()]``, and a zero-dimensional object
+    array with :meth:`Array.read`.  The `dflt` is always the empty string, even
+    if the dataset has another fill value.
+
+    This atom is read-only: it can not be used to create nodes, and the data of
+    its nodes can not be modified or copied.  Their attributes can be changed,
+    and they can be renamed, moved and removed.  :meth:`Leaf.read_chunk`
+    returns the chunk as it is stored, with references to the strings instead
+    of the strings.  On the contrary, :class:`VLStringAtom` and
+    :class:`VLUnicodeAtom` describe the rows of a :class:`VLArray`, which can
+    be written.
+
+    .. note::
+
+       This class is provisional: its API may change in future versions.
+
+    .. versionadded:: 3.12.1
+
+    """
+
+    kind = "varstring"
+    type = "varstring"  # noqa: A003
+    _deftype = "varstring"
+    _defvalue = ""
+
+    @property  # type: ignore[misc]
+    def itemsize(self) -> int:  # type: ignore[override]
+        """Size in bytes of a single item in the atom."""
+        return self.dtype.base.itemsize
+
+    def __init__(self, shape: Shape = ()) -> None:
+        Atom.__init__(self, "object", shape, self._defvalue)
+
+    def __repr__(self) -> str:
+        return f"VariableStringAtom(shape={self.shape})"
 
 
 # Pseudo-atom classes
