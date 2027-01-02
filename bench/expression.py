@@ -122,13 +122,15 @@ if __name__ == "__main__":
     import sys
     import getopt
 
-    usage = f"""usage: {sys.argv[0]} [-T] [-M] [-c] [-w] [-v] [-z complib]
-           -T use tables.Expr
-           -M use numpy.memmap
-           -c do the computation only
-           -w write inputs only
-           -v verbose mode
-           -z select compression library ('zlib' or 'lzo').  Default is None.
+    name = sys.argv[0]
+    usage = f"""\
+usage: {name} [-T] [-M] [-c] [-w] [-v] [-z complib]
+    -T use tables.Expr
+    -M use numpy.memmap
+    -c do the computation only
+    -w write inputs only
+    -v verbose mode
+    -z select compression library ('zlib' or 'lzo').  Default is None.
 """
 
     try:

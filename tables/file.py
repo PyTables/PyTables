@@ -13,7 +13,7 @@ from __future__ import annotations
 import os
 import atexit
 import weakref
-import datetime
+import datetime as dt
 import warnings
 from typing import Any, Self, Literal
 from pathlib import Path
@@ -283,14 +283,13 @@ def open_file(
         data is stored in other files (HDF5 external storage and virtual
         datasets).  The default is :data:`parameters.ALLOW_EXTERNAL_DATA`,
         initially false.  Only enable it for files you trust.
+    kwargs :
+        In addition, it recognizes the (lowercase) names of parameters
+        present in :file:`tables/parameters.py` as additional keyword
+        arguments.
 
-    Notes
-    -----
-    In addition, it recognizes the (lowercase) names of parameters
-    present in :file:`tables/parameters.py` as additional keyword
-    arguments.
-    See :ref:`parameter_files` for a detailed info on the supported
-    parameters.
+        See :ref:`parameter_files` for a detailed info on the supported
+        parameters.
 
     .. note::
 
@@ -3009,9 +3008,9 @@ class File(hdf5extension.File):
             / (RootGroup) 'Table Benchmark'
             /tuple0 (Table(np.int64(100),)lzo(1)) 'This is the table title'
             /group0 (Group) ''
-            /group0/tuple1 (Table(np.int64(100),)lzo(1)) 'This is the table title'
+            /group0/tuple1 (Table(np.int64(100),)lzo(1)) 'This is the table ...
             /group0/group1 (Group) ''
-            /group0/group1/tuple2 (Table(np.int64(100),)lzo(1)) 'This is the table title'
+            /group0/group1/tuple2 (Table(np.int64(100),)lzo(1)) 'This is ...
             /group0/group1/group2 (Group) ''
             >>> f.close()
 
@@ -3021,8 +3020,8 @@ class File(hdf5extension.File):
 
         # Print all the nodes (Group and Leaf objects) on object tree
         try:
-            date = datetime.datetime.fromtimestamp(
-                Path(self.filename).stat().st_mtime, datetime.UTC
+            date = dt.datetime.fromtimestamp(
+                Path(self.filename).stat().st_mtime, dt.UTC
             ).isoformat(timespec="seconds")
         except OSError:
             # in-memory file

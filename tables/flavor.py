@@ -36,7 +36,7 @@ Variables
 
 from __future__ import annotations
 
-import datetime
+import datetime as dt
 import warnings
 from typing import Any, Literal
 from collections.abc import Callable, Sequence
@@ -427,7 +427,7 @@ def convert_datetime(array: Any, dtype: np.dtype) -> np.ndarray:
         return np.array("NaT", dtype=dtype)
     if hasattr(array, "to_datetime64"):
         array = array.to_datetime64()  # pandas, NumPy ignores its nanoseconds
-    elif isinstance(array, datetime.date):
+    elif isinstance(array, dt.date):
         array = np.datetime64(array)
 
     nparr = np.asarray(array)

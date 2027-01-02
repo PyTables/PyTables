@@ -652,7 +652,7 @@ class AttributeSet(hdf5extension.AttributeSet):
             ) from exc
 
     def __contains__(self, name: str) -> bool:
-        """Return True if the set contains an attribute with the specified name.
+        """Return True if the set contains the specified attribute.
 
         A true value is returned if the attribute set has an attribute
         with the given name, false otherwise.

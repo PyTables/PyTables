@@ -178,7 +178,7 @@ Moreover:
   * the *lineSeparator* property is no more available and the ``\n``
     character is always used as line separator.
 
-- The `__version__` module constants has been removed from almost all the
+- The ``__version__`` module constants has been removed from almost all the
   modules (it was not used after the switch to Git).  Of course the package
   level constant (:data:`tables.__version__`) still remains.
   Closes :issue:`112`.

@@ -413,25 +413,30 @@ if __name__ == "__main__":
     except Exception:
         psyco_imported = 0
 
-    usage = f"""usage: {sys.argv[0]} [-v] [-p] [-R] [-r] [-w] [-c level] [-l complib] [-S] [-F] [-n nrows] [-x] [-b file] [-t] [-h] [-k riter] [-m indexmode] [-N range] [-d range] datafile
-            -v verbose
-            -p use "psyco" if available
-            -R use Random values for filling
-            -r only read test
-            -w only write test
-            -c sets a compression level (do not set it or 0 for no compression)
-            -l sets the compression library ("zlib", "lzo", "ucl", "bzip2" or "none")
-            -S activate shuffling filter
-            -F activate fletcher32 filter
-            -n set the number of rows in tables (in krows)
-            -x don't make indexes
-            -b bench filename
-            -t worsT searching case
-            -h heavy benchmark (operations without strings)
-            -m index mode for reading ("indexed" | "inkernel" | "standard")
-            -N introduce (uniform) noise within range into the values
-            -d the interval for look values (int, float) at. Default is 3.
-            -k number of iterations for reading\n"""
+    name = sys.argv[0]
+    usage = f"""\
+usage: {name} [-v] [-p] [-R] [-r] [-w] [-c level] [-l complib] [-S] [-F]
+        [-n nrows] [-x] [-b file] [-t] [-h] [-k riter] [-m indexmode]
+        [-N range] [-d range] datafile
+    -v verbose
+    -p use "psyco" if available
+    -R use Random values for filling
+    -r only read test
+    -w only write test
+    -c sets a compression level (do not set it or 0 for no compression)
+    -l sets the compression library ("zlib", "lzo", "ucl", "bzip2" or "none")
+    -S activate shuffling filter
+    -F activate fletcher32 filter
+    -n set the number of rows in tables (in krows)
+    -x don't make indexes
+    -b bench filename
+    -t worsT searching case
+    -h heavy benchmark (operations without strings)
+    -m index mode for reading ("indexed" | "inkernel" | "standard")
+    -N introduce (uniform) noise within range into the values
+    -d the interval for look values (int, float) at. Default is 3.
+    -k number of iterations for reading
+"""
 
     try:
         opts, pargs = getopt.getopt(

@@ -71,7 +71,7 @@ class Stream32:
         for tup in int_generator(nrows):
             sout += "{}\t{}\n".format(*tup)
             if n is not None and len(sout) > n:
-                for i in range(n, len(sout), n):
+                for _i in range(n, len(sout), n):
                     rout = sout[:n]
                     sout = sout[n:]
                     yield rout
@@ -170,17 +170,19 @@ if __name__ == "__main__":
     except Exception:
         psyco_imported = 0
 
-    usage = f"""usage: {sys.argv[0]} [-v] [-p] [-m] [-i] [-q] [-c] [-R range] [-n nrows] file
-            -v verbose
-            -p use "psyco" if available
-            -m use random values to fill the table
-            -q do query
-            -c create the database
-            -i index the table
-            -2 use sqlite2 (default is use sqlite3)
-            -R select a range in a field in the form "start,stop" (def "0,10")
-            -n sets the number of rows (in krows) in each table
-            \n"""
+    name = sys.argv[0]
+    usage = f"""\
+usage: {name} [-v] [-p] [-m] [-i] [-q] [-c] [-R range] [-n nrows] file
+    -v verbose
+    -p use "psyco" if available
+    -m use random values to fill the table
+    -q do query
+    -c create the database
+    -i index the table
+    -2 use sqlite2 (default is use sqlite3)
+    -R select a range in a field in the form "start,stop" (def "0,10")
+    -n sets the number of rows (in krows) in each table
+"""
 
     try:
         opts, pargs = getopt.getopt(sys.argv[1:], "vpmiqc2R:n:")

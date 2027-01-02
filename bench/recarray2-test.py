@@ -7,8 +7,10 @@ import recarray
 import chararray
 import recarray2  # This is my modified version
 
-usage = f"""usage: {sys.argv[0]} recordlength
-     Set recordlength to 1000 at least to obtain decent figures!
+name = sys.argv[0]
+usage = f"""\
+usage: {name} recordlength
+    Set record length to 1000 at least to obtain decent figures!
 """
 
 try:

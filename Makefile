@@ -74,16 +74,12 @@ distclean: cleaner
 	$(RM) -r dist
 
 lint:
-	$(PYTHON) -m flake8 --count --statistics $(TARGET) tests examples
-	$(PYTHON) -m pydocstyle --count $(TARGET)
-	$(PYTHON) -m isort --check $(TARGET) tests examples
-	$(PYTHON) -m black --check $(TARGET) tests examples
-	# $(PYTHON) -m mypy --check-untyped-defs --ignore-missing-imports $(TARGET) tests examples
 	ruff check $(TARGET) tests examples
-	# ruff format --check $(TARGET) tests examples
+	ruff format --check $(TARGET) tests examples
 	codespell
-	# cython-lint
+	# cython-lint tables
 	$(PYTHON) ci/check_requirements_sync.py
+	# $(PYTHON) -m mypy --check-untyped-defs --ignore-missing-imports $(TARGET) tests examples
 
 docs: ext html latex
 	# $(MAKE) PYTHONPATH=${PWD} -C doc html
@@ -139,8 +135,4 @@ ANNOUNCE.txt: ANNOUNCE.txt.in $(TARGET)/__init__.py
 
 %.txt: %.in
 	# pip-compile -U --allow-unsafe --generate-hashes --strip-extras $<
-	uv pip compile --python 3.12 -U --allow-unsafe --generate-hashes --strip-extras -o $@ $<
-
-requirements-docs.txt: requirements-docs.in
-	# pip-compile -U --allow-unsafe --generate-hashes --strip-extras $<
-	uv pip compile -U --allow-unsafe --generate-hashes --strip-extras -o $@ $<
+	uv pip compile --universal --python-version 3.11 -U --allow-unsafe --generate-hashes --strip-extras -o $@ $<

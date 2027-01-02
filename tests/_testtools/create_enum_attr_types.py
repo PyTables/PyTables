@@ -7,7 +7,7 @@ The output path is explicit and H5Fcreate replaces only that requested file.
 from __future__ import annotations
 
 import os
-import ctypes as C
+import ctypes
 import struct
 import hashlib
 import argparse
@@ -36,11 +36,11 @@ def main() -> None:
         if library is None:
             library = "hdf5.dll" if os.name == "nt" else "libhdf5.so"
     try:
-        h5 = C.CDLL(library)
+        h5 = ctypes.CDLL(library)
 
-        hid = C.c_int64
-        herr = C.c_int
-        hsize = C.c_uint64
+        hid = ctypes.c_int64
+        herr = ctypes.c_int
+        hsize = ctypes.c_uint64
 
         def fn(name, restype, *argtypes):
             function = getattr(h5, name)
@@ -49,32 +49,44 @@ def main() -> None:
             return function
 
         H5open = fn("H5open", herr)
-        H5Fcreate = fn("H5Fcreate", hid, C.c_char_p, C.c_uint, hid, hid)
+        H5Fcreate = fn(
+            "H5Fcreate", hid, ctypes.c_char_p, ctypes.c_uint, hid, hid
+        )
         H5Fclose = fn("H5Fclose", herr, hid)
-        H5Oopen = fn("H5Oopen", hid, hid, C.c_char_p, hid)
+        H5Oopen = fn("H5Oopen", hid, hid, ctypes.c_char_p, hid)
         H5Oclose = fn("H5Oclose", herr, hid)
-        H5Screate = fn("H5Screate", hid, C.c_int)
+        H5Screate = fn("H5Screate", hid, ctypes.c_int)
         H5Sclose = fn("H5Sclose", herr, hid)
         H5Tclose = fn("H5Tclose", herr, hid)
-        H5Tcreate = fn("H5Tcreate", hid, C.c_int, C.c_size_t)
-        H5Tset_order = fn("H5Tset_order", herr, hid, C.c_int)
-        H5Tset_precision = fn("H5Tset_precision", herr, hid, C.c_size_t)
-        H5Tset_sign = fn("H5Tset_sign", herr, hid, C.c_int)
+        H5Tcreate = fn("H5Tcreate", hid, ctypes.c_int, ctypes.c_size_t)
+        H5Tset_order = fn("H5Tset_order", herr, hid, ctypes.c_int)
+        H5Tset_precision = fn("H5Tset_precision", herr, hid, ctypes.c_size_t)
+        H5Tset_sign = fn("H5Tset_sign", herr, hid, ctypes.c_int)
         H5Tenum_create = fn("H5Tenum_create", hid, hid)
         H5Tenum_insert = fn(
-            "H5Tenum_insert", herr, hid, C.c_char_p, C.c_void_p
+            "H5Tenum_insert", herr, hid, ctypes.c_char_p, ctypes.c_void_p
         )
-        H5Tget_native_type = fn("H5Tget_native_type", hid, hid, C.c_int)
+        H5Tget_native_type = fn("H5Tget_native_type", hid, hid, ctypes.c_int)
         try:
             H5Tarray_create = fn(
-                "H5Tarray_create2", hid, hid, C.c_uint, C.POINTER(hsize)
+                "H5Tarray_create2",
+                hid,
+                hid,
+                ctypes.c_uint,
+                ctypes.POINTER(hsize),
             )
         except AttributeError:
             H5Tarray_create = fn(
-                "H5Tarray_create", hid, hid, C.c_int, C.POINTER(hsize)
+                "H5Tarray_create",
+                hid,
+                hid,
+                ctypes.c_int,
+                ctypes.POINTER(hsize),
             )
-        H5Acreate2 = fn("H5Acreate2", hid, hid, C.c_char_p, hid, hid, hid, hid)
-        H5Awrite = fn("H5Awrite", herr, hid, hid, C.c_void_p)
+        H5Acreate2 = fn(
+            "H5Acreate2", hid, hid, ctypes.c_char_p, hid, hid, hid, hid
+        )
+        H5Awrite = fn("H5Awrite", herr, hid, hid, ctypes.c_void_p)
         H5Aclose = fn("H5Aclose", herr, hid)
 
         H5open()
@@ -85,7 +97,7 @@ def main() -> None:
         H5T_ORDER_LE = 0
         H5T_SGN_2 = 1
         native = {
-            name: C.c_int64.in_dll(h5, name).value
+            name: ctypes.c_int64.in_dll(h5, name).value
             for name in (
                 "H5T_STD_I16BE_g",
                 "H5T_STD_I32LE_g",
@@ -101,7 +113,7 @@ def main() -> None:
             try:
                 for member_name, member_value in members:
                     raw = struct.pack(fmt, member_value)
-                    raw_buffer = C.create_string_buffer(raw)
+                    raw_buffer = ctypes.create_string_buffer(raw)
                     checked(
                         H5Tenum_insert(
                             enum_id, member_name.encode(), raw_buffer
@@ -116,7 +128,7 @@ def main() -> None:
                     H5Tget_native_type(enum_id, 0), f"native type {name}"
                 )
                 raw_value = struct.pack("=" + fmt[-1], value)
-                value_buffer = C.create_string_buffer(raw_value)
+                value_buffer = ctypes.create_string_buffer(raw_value)
                 checked(
                     H5Awrite(attr_id, native_id, value_buffer), f"write {name}"
                 )
@@ -188,7 +200,7 @@ def main() -> None:
                     (b"ZERO", 0),
                     (b"VALUE", 0xFEDC),
                 ):
-                    raw_buffer = C.create_string_buffer(
+                    raw_buffer = ctypes.create_string_buffer(
                         struct.pack(">H", member_value)
                     )
                     checked(
@@ -215,7 +227,7 @@ def main() -> None:
                 native_array_type = checked(
                     H5Tget_native_type(array_type, 0), "native array datatype"
                 )
-                values = C.create_string_buffer(
+                values = ctypes.create_string_buffer(
                     struct.pack("=HH", 0x1234, 0xFEDC)
                 )
                 checked(
@@ -244,7 +256,7 @@ def main() -> None:
                 checked(H5Tset_sign(wide_base, H5T_SGN_2), "wide sign")
                 wide_enum = checked(H5Tenum_create(wide_base), "wide enum")
                 wide_value = (1).to_bytes(16, "little", signed=True)
-                raw_value = C.create_string_buffer(wide_value)
+                raw_value = ctypes.create_string_buffer(wide_value)
                 checked(
                     H5Tenum_insert(wide_enum, b"VALUE", raw_value),
                     "wide member",

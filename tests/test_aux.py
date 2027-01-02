@@ -36,9 +36,9 @@ class TestAuxiliaryFunctions(unittest.TestCase):
 
 
 def suite():
-    theSuite = unittest.TestSuite()
-    theSuite.addTest(common.make_suite(TestAuxiliaryFunctions))
-    return theSuite
+    the_suite = unittest.TestSuite()
+    the_suite.addTest(common.make_suite(TestAuxiliaryFunctions))
+    return the_suite
 
 
 if __name__ == "__main__":

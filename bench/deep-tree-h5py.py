@@ -35,7 +35,7 @@ def show_stats(explain, tref):
 def populate(f, nlevels):
     g = f
     arr = np.zeros((10,), "f4")
-    for i in range(nlevels):
+    for _i in range(nlevels):
         g["DS1"] = arr
         g["DS2"] = arr
         g.create_group("group2_")
@@ -43,12 +43,12 @@ def populate(f, nlevels):
 
 
 def getnode(f, nlevels, niter, range_):
-    for i in range(niter):
+    for _i in range(niter):
         nlevel = random.randrange(
             (nlevels - range_) / 2, (nlevels + range_) / 2
         )
         groupname = ""
-        for i in range(nlevel):
+        for _i in range(nlevel):
             groupname += "/group"
         groupname += "/DS1"
         f[groupname]
