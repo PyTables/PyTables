@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os
 import weakref
 import warnings
 from typing import TYPE_CHECKING, Any, Literal, NoReturn
@@ -696,7 +695,7 @@ class Group(hdf5extension.Group, Node):
                     addr, rc = srcchild._get_obj_info()
                     if rc > 1 and addr in address_map:
                         where, name = address_map[addr][0]
-                        localsrc = os.path.join(where, name)
+                        localsrc = join_path(where, name)
                         dstparent._v_file.create_hard_link(
                             dstparent, srcchild.name, localsrc
                         )
@@ -712,6 +711,9 @@ class Group(hdf5extension.Group, Node):
                         dstchild = srcchild._g_copy_as_child(
                             dstparent, **kwargs
                         )
+                        if dstchild is None:
+                            # A skipped node has no copy to link to.
+                            continue
                         if isinstance(srcchild, Group):
                             parentstack.append((srcchild, dstchild))
 
@@ -1100,7 +1102,7 @@ class Group(hdf5extension.Group, Node):
                 addr, rc = child._get_obj_info()
                 if rc > 1 and addr in address_map:
                     where, name = address_map[addr][0]
-                    localsrc = os.path.join(where, name)
+                    localsrc = join_path(where, name)
                     dstparent._v_file.create_hard_link(
                         dstparent, child.name, localsrc
                     )
@@ -1113,10 +1115,11 @@ class Group(hdf5extension.Group, Node):
                     if stats is not None:
                         stats["hardlinks"] += 1
                 else:
-                    child._f_copy(
+                    dstchild = child._f_copy(
                         dstparent, None, overwrite, recursive, **kwargs
                     )
-                    if rc > 1:
+                    # A skipped node has no copy to link to.
+                    if rc > 1 and dstchild is not None:
                         address_map[addr] = [
                             (dstparent._v_pathname, child.name)
                         ]

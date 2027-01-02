@@ -219,6 +219,7 @@ class SoftLink(linkextension.SoftLink, Link):
         "target",
         "dereference",
         "is_dangling",
+        "_get_obj_info",
         "copy",
         "move",
         "remove",
@@ -329,6 +330,10 @@ class SoftLink(linkextension.SoftLink, Link):
         if not target.startswith("/"):
             target = self._v_parent._g_join(target)
         return target not in self._v_file
+
+    def _get_obj_info(self) -> tuple[int, int]:
+        # Like ExternalLink, a SoftLink has no object of its own.
+        return 0, 1
 
     def __str__(self) -> str:
         """Return a short string representation of the link.
