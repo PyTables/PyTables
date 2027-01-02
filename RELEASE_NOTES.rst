@@ -19,6 +19,10 @@ Changes from 3.12.0 to 3.12.1
   buffer were written to the wrong rows.  A container smaller than the result
   was not filled if the inputs have a step, and one larger than the result
   could raise a :exc:`ValueError`.
+* :meth:`Table.itersequence` no longer stops early when the sequence is longer
+  than the table, nor returns wrong rows for coordinates past the end of the
+  table, which now raise :exc:`IndexError`.  It also accepts negative
+  coordinates.
 
 
 Changes from 3.11.1 to 3.12.0
