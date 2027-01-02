@@ -356,11 +356,6 @@ def _column__create_index(
         )
 
     # Check that the datatype is indexable.
-    if dtype.str[1:] == "u8":
-        raise NotImplementedError(
-            "indexing 64-bit unsigned integer columns "
-            "is not supported yet, sorry"
-        )
     if dtype.kind == "c":
         raise TypeError("complex columns can not be indexed")
     if dtype.shape != ():

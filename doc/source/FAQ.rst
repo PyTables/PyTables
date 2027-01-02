@@ -422,6 +422,10 @@ values with::
 However, this approach will generally lead to slow speed (specially on Win32
 platforms, where the values will be converted to Python ``long`` values).
 
+You can create an index on an ``UInt64Col`` for sorted reads with
+:meth:`Table.read_sorted` or :meth:`Table.itersorted`. The condition limitation
+described above also applies when the column is indexed.
+
 
 I'm already using PyTables 2.x but I'm still getting numarray objects instead of NumPy ones!
 --------------------------------------------------------------------------------------------
