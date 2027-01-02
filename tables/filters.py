@@ -370,6 +370,7 @@ bitshuffle=False, fletcher32=True, least_significant_digit=None)
             # Override some inputs when compression is not enabled.
             complib = None  # make it clear there is no compression
             shuffle = False  # shuffling and not compressing makes no sense
+            bitshuffle = False
             least_significant_digit = None
         elif complib not in all_complibs:
             # Do not try to use a meaningful level for unsupported libs.

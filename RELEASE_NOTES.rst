@@ -20,6 +20,10 @@ Changes from 3.12.0 to 3.12.1
   could raise :exc:`ValueError`, and :meth:`Table.modify_column` without
   `stop` could overwrite several rows when given a single one
   (:issue:`338`).
+* :meth:`Table.itersequence` no longer stops early when the sequence is longer
+  than the table, nor returns wrong rows for coordinates past the end of the
+  table, which now raise :exc:`IndexError`.  It also accepts negative
+  coordinates.
 
 
 Changes from 3.11.1 to 3.12.0
