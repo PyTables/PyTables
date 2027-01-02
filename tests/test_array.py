@@ -1367,6 +1367,45 @@ class CopyIndex12TestCase(CopyIndexTestCase):
     step = 1
 
 
+class HypersliceTestCase(common.TempFileMixin, common.PyTablesTestCase):
+    def test_plane_selection(self):
+        """Keep sliced singleton axes and drop only integer-indexed axes."""
+        data = np.arange(60).reshape(3, 1, 4, 5)
+        arr = self.h5file.create_carray(
+            "/",
+            "planes",
+            obj=data,
+            chunkshape=(2, 1, 2, 3),
+            filters=tb.Filters(complevel=1, complib="zlib"),
+        )
+        for key in (
+            (1, slice(None), slice(None), slice(None)),
+            (slice(None), 0, slice(None), np.int64(-1)),
+            (Ellipsis, -2, slice(1, 2)),
+            (np.array(-3), Ellipsis, slice(None, None, 2)),
+            (slice(1, 1), Ellipsis),
+            (1, 0, -1, 2),
+            (),
+        ):
+            with self.subTest(key=key):
+                np.testing.assert_array_equal(arr[key], data[key])
+                self.assertEqual(np.shape(arr[key]), np.shape(data[key]))
+        for index in (-4, 3):
+            with self.assertRaises(IndexError):
+                arr[index]
+
+    def test_plane_assignment(self):
+        """Use the same shape for broadcasting into a filtered plane."""
+        data = np.zeros((3, 1, 4, 5), dtype="i4")
+        arr = self.h5file.create_carray(
+            "/", "planes", obj=data, filters=tb.Filters(complevel=1)
+        )
+        values = np.arange(12).reshape(3, 1, 4)
+        data[..., -1] = values
+        arr[..., -1] = values
+        np.testing.assert_array_equal(arr[:], data)
+
+
 class GetItemTestCase(common.TempFileMixin, common.PyTablesTestCase):
     def test00_single(self):
         """Single element access (character types)"""
@@ -3265,6 +3304,7 @@ def suite():
     # The 32 dimensions case is tested on GroupsArray
     # the_suite.addTest(make_suite(Basic32DTestCase))
     the_suite.addTest(common.make_suite(ReadOutArgumentTests))
+    the_suite.addTest(common.make_suite(HypersliceTestCase))
     the_suite.addTest(common.make_suite(NumPyConversionTestCase))
     the_suite.addTest(common.make_suite(SizeOnDiskInMemoryPropertyTestCase))
     the_suite.addTest(common.make_suite(GroupsArrayTestCase))

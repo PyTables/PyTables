@@ -337,70 +337,61 @@ class Array(hdf5extension.Array, Leaf):
         keys: SelectionType,
     ) -> tuple[np.ndarray, np.ndarray, np.ndarray, list[int]]:
         """Implement the common part of `__getitem__` and `__setitem__`."""
-        maxlen = len(self.shape)
-        shape = (maxlen,)
-        startl = np.empty(shape=shape, dtype=SizeType)
-        stopl = np.empty(shape=shape, dtype=SizeType)
-        stepl = np.empty(shape=shape, dtype=SizeType)
-        stop_none = np.zeros(shape=shape, dtype=SizeType)
+        sizes = self.shape
+        ndim = len(sizes)
+        startl = np.empty(ndim, dtype=SizeType)
+        stopl = np.empty(ndim, dtype=SizeType)
+        stepl = np.empty(ndim, dtype=SizeType)
         if not isinstance(keys, tuple):
             keys = (keys,)
-        nkeys = len(keys)
+
+        # Build the result shape as we go. Integer indices drop an axis,
+        # whereas slices retain it even if they select just one element.
+        shape = []
         dim = 0
-        # Here is some problem when dealing with [...,...] params
-        # but this is a bit weird way to pass parameters anyway
         for key in keys:
-            ellipsis = 0  # Sentinel
-            if isinstance(key, type(Ellipsis)):
-                ellipsis = 1
-                for diml in range(dim, len(self.shape) - (nkeys - dim) + 1):
+            if key is Ellipsis:
+                for _ in range(ndim - len(keys) + 1):
                     startl[dim] = 0
-                    stopl[dim] = self.shape[diml]
+                    stopl[dim] = sizes[dim]
                     stepl[dim] = 1
+                    shape.append(int(sizes[dim]))
                     dim += 1
-            elif dim >= maxlen:
+                continue
+            if dim >= ndim:
                 raise IndexError(
                     f"Too many indices for object '{self._v_pathname}'"
                 )
-            elif is_idx(key):
-                key = operator.index(key)
 
-                # Protection for index out of range
-                if key < -self.shape[dim] or key >= self.shape[dim]:
+            if isinstance(key, slice):
+                if key.start is None and key.stop is None and key.step is None:
+                    start, stop, step = 0, int(sizes[dim]), 1
+                    shape.append(stop)
+                else:
+                    start, stop, step = self._process_range(
+                        key.start, key.stop, key.step, dim=dim
+                    )
+                    shape.append(len(range(start, stop, step)))
+            elif is_idx(key):
+                start = operator.index(key)
+                size = int(sizes[dim])
+                if start < 0:
+                    start += size
+                if not 0 <= start < size:
                     raise IndexError("Index out of range")
-                if key < 0:
-                    # To support negative values (Fixes bug #968149)
-                    key += self.shape[dim]
-                start, stop, step = self._process_range(
-                    key, key + 1, 1, dim=dim
-                )
-                stop_none[dim] = 1
-            elif isinstance(key, slice):
-                start, stop, step = self._process_range(
-                    key.start, key.stop, key.step, dim=dim
-                )
+                stop, step = start + 1, 1
             else:
                 raise TypeError(f"Non-valid index or slice: {key}")
-            if not ellipsis:
-                startl[dim] = start
-                stopl[dim] = stop
-                stepl[dim] = step
-                dim += 1
+            startl[dim] = start
+            stopl[dim] = stop
+            stepl[dim] = step
+            dim += 1
 
-        # Complete the other dimensions, if needed
-        if dim < len(self.shape):
-            for diml in range(dim, len(self.shape)):
-                startl[dim] = 0
-                stopl[dim] = self.shape[diml]
-                stepl[dim] = 1
-                dim += 1
-
-        # Compute the shape for the container properly. Fixes #1288792
-        shape = []
-        for dim in range(len(self.shape)):
-            new_dim = len(range(startl[dim], stopl[dim], stepl[dim]))
-            if not (new_dim == 1 and stop_none[dim]):
-                shape.append(new_dim)
+        for axis in range(dim, ndim):
+            startl[axis] = 0
+            stopl[axis] = sizes[axis]
+            stepl[axis] = 1
+            shape.append(int(sizes[axis]))
 
         return startl, stopl, stepl, shape
 
