@@ -169,15 +169,13 @@ class BitForBitTestCase(
 
 
 def suite():
-    theSuite = common.unittest.TestSuite()
-    niter = 1
+    the_suite = common.unittest.TestSuite()
     # common.heavy = 1 # Uncomment this only for testing purposes!
 
-    for i in range(niter):
-        theSuite.addTest(common.make_suite(TimestampTestCase))
-        theSuite.addTest(common.make_suite(BitForBitTestCase))
+    the_suite.addTest(common.make_suite(TimestampTestCase))
+    the_suite.addTest(common.make_suite(BitForBitTestCase))
 
-    return theSuite
+    return the_suite
 
 
 if __name__ == "__main__":

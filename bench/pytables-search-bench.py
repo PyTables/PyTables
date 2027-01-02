@@ -150,18 +150,21 @@ if __name__ == "__main__":
     except Exception:
         psyco_imported = 0
 
-    usage = f"""usage: {sys.argv[0]} [-v] [-p] [-m] [-c] [-q] [-i] [-z complevel] [-l complib] [-R range] [-n nrows] file
-            -v verbose
-            -p use "psyco" if available
-            -m use random values to fill the table
-            -q do a query (both indexed and non-indexed version)
-            -i do a query (exclude non-indexed version)
-            -c create the database
-            -z compress with zlib (no compression by default)
-            -l use complib for compression (zlib used by default)
-            -R select a range in a field in the form "start,stop" (def "0,10")
-            -n sets the number of rows (in krows) in each table
-            \n"""
+    name = sys.argv[0]
+    usage = f"""\
+usage: {name} [-v] [-p] [-m] [-c] [-q] [-i] [-z complevel] [-l complib]
+        [-R range] [-n nrows] file
+    -v verbose
+    -p use "psyco" if available
+    -m use random values to fill the table
+    -q do a query (both indexed and non-indexed version)
+    -i do a query (exclude non-indexed version)
+    -c create the database
+    -z compress with zlib (no compression by default)
+    -l use complib for compression (zlib used by default)
+    -R select a range in a field in the form "start,stop" (def "0,10")
+    -n sets the number of rows (in krows) in each table
+"""
 
     try:
         opts, pargs = getopt.getopt(sys.argv[1:], "vpmcqiz:l:R:n:")

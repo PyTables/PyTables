@@ -48,7 +48,7 @@ class BasicTestCase(common.TempFileMixin, common.PyTablesTestCase):
         self.assertTrue(ndays * self.nrows > 2**31)
         if common.verbose:
             print(f"Writing {ndays} days...")
-        for day in range(ndays):
+        for _day in range(ndays):
             table.append(day_block)
         table.flush()
 
@@ -92,17 +92,15 @@ class ZlibTestCase(BasicTestCase):
 
 
 def suite():
-    theSuite = common.unittest.TestSuite()
-    niter = 1
-    # common.heavy = 1  # Uncomment this only for testing purposes
+    the_suite = common.unittest.TestSuite()
 
-    for n in range(niter):
-        theSuite.addTest(common.make_suite(BloscTestCase))
-        theSuite.addTest(common.make_suite(Blosc2TestCase))
-        if common.heavy:
-            theSuite.addTest(common.make_suite(ZlibTestCase))
+    the_suite.addTest(common.make_suite(BloscTestCase))
+    the_suite.addTest(common.make_suite(Blosc2TestCase))
 
-    return theSuite
+    if common.heavy:
+        the_suite.addTest(common.make_suite(ZlibTestCase))
+
+    return the_suite
 
 
 if __name__ == "__main__":

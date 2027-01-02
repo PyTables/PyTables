@@ -203,7 +203,7 @@ class Expr:
         self.names, _ = ne.necompiler.getExprNames(expr, context)
 
         # Raise a ValueError in case we have unsupported objects
-        for name, var in vars_.items():
+        for var in vars_.values():
             if type(var) in (int, float, str):
                 continue
             if not isinstance(var, (tb.Leaf, tb.Column)):
@@ -631,7 +631,7 @@ value of dimensions that are orthogonal (and preferably close) to the
     def _eval_buffer(
         self, slice_pos: list[int], slices: tuple[slice, ...]
     ) -> np.ndarray:
-        """Evaluate one buffer without changing the inputs' flavor conversion."""
+        """Evaluate a buffer without changing the inputs' flavor conversion."""
         # Snapshot all flags before changing any: operands may share an array.
         conversions = [
             (val, val._v_convert)

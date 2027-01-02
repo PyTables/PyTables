@@ -81,7 +81,7 @@ class SelectValuesTestCase(common.TempFileMixin, common.PyTablesTestCase):
         )
         count = 0
         for i in range(0, self.nrows, self.nrep):
-            for j in range(self.nrep):
+            for _j in range(self.nrep):
                 if self.random:
                     k = random.randrange(self.nrows)
                 elif self.values is not None:
@@ -1464,20 +1464,23 @@ class SelectValuesTestCase(common.TempFileMixin, common.PyTablesTestCase):
         self.assertEqual(results1, results2)
 
         # This selection to be commented out
-        #         condition = 't1col>=sl'
-        #         self.assertTrue(not table1.will_query_use_indexing(condition))
-        #         results1 = [p['var1'] for p in table1.where(condition,start=2,
-        #                                                     stop=-1,step=1)]
-        #         results2 = [p["var1"] for p in table2.iterrows(2, -1, 1)
-        #                     if p["var1"] >= sl]
-        #         if verbose:
-        #             print "Limit:", sl
-        #             print "Selection results (in-kernel):", results1
-        #             print "Should look like:", results2
-        #             print "Length results:", len(results1)
-        #             print "Should be:", len(results2)
-        #         self.assertEqual(len(results1), len(results2))
-        #         self.assertEqual(results1, results2)
+        # condition = 't1col>=sl'
+        # self.assertTrue(not table1.will_query_use_indexing(condition))
+        # results1 = [
+        #     p['var1']
+        #     for p in table1.where(condition,start=2, stop=-1,step=1)
+        # ]
+        # results2 = [
+        #     p["var1"] for p in table2.iterrows(2, -1, 1) if p["var1"] >= sl
+        # ]
+        # if verbose:
+        #     print "Limit:", sl
+        #     print "Selection results (in-kernel):", results1
+        #     print "Should look like:", results2
+        #     print "Length results:", len(results1)
+        #     print "Should be:", len(results2)
+        # self.assertEqual(len(results1), len(results2))
+        # self.assertEqual(results1, results2)
 
         # Fourth selection
         # results1 = [p['var1'] for p in
@@ -2345,7 +2348,7 @@ class SelectValuesTestCase(common.TempFileMixin, common.PyTablesTestCase):
         # Append more rows in already created indexes
         count = 0
         for i in range(0, self.nrows // 2, self.nrep):
-            for j in range(self.nrep):
+            for _j in range(self.nrep):
                 if self.random:
                     k = random.randrange(self.nrows)
                 elif self.values is not None:
@@ -3547,20 +3550,18 @@ class SideEffectNumPyQuicksort(common.PyTablesTestCase):
 
 
 def suite():
-    theSuite = common.unittest.TestSuite()
+    the_suite = common.unittest.TestSuite()
 
-    niter = 1
+    for cdata in iclassdata():
+        class_ = eval(cdata[0])
+        if not class_.heavy or common.heavy:
+            suite_ = common.make_suite(class_)
+            the_suite.addTest(suite_)
+    the_suite.addTest(common.make_suite(LastRowReuseBuffers))
+    the_suite.addTest(common.make_suite(BuffersizeMultipleChunksize))
+    the_suite.addTest(common.make_suite(SideEffectNumPyQuicksort))
 
-    for n in range(niter):
-        for cdata in iclassdata():
-            class_ = eval(cdata[0])
-            if not class_.heavy or common.heavy:
-                suite_ = common.make_suite(class_)
-                theSuite.addTest(suite_)
-        theSuite.addTest(common.make_suite(LastRowReuseBuffers))
-        theSuite.addTest(common.make_suite(BuffersizeMultipleChunksize))
-        theSuite.addTest(common.make_suite(SideEffectNumPyQuicksort))
-    return theSuite
+    return the_suite
 
 
 if __name__ == "__main__":

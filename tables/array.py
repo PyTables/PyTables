@@ -421,10 +421,10 @@ class Array(hdf5extension.Array, Leaf):
 
         The second value returned tells how to reorder the list axis: when
         `reading`, the position in the data read of every requested index,
-        which may be repeated; otherwise the order in which to write the values.
+        which may be repeated; otherwise the order in which to write the
+        values.
 
         Note: This is a backport from the h5py project.
-
         """
         # Internal functions
 
@@ -449,7 +449,7 @@ class Array(hdf5extension.Array, Leaf):
 
             final_args = []
             n_args = len(args)
-            for idx, arg in enumerate(args):
+            for _idx, arg in enumerate(args):
                 if arg is Ellipsis:
                     final_args.extend((slice(None),) * (rank - n_args + 1))
                 else:
@@ -610,8 +610,8 @@ class Array(hdf5extension.Array, Leaf):
         Furthermore, NumPy-style fancy indexing, where a list of indices in a
         certain axis is specified, is also supported.  Note that only one list
         per selection is supported right now, and that it may repeat indices
-        only for reading.  Finally, NumPy-style point and boolean selections are
-        supported as well.
+        only for reading.  Finally, NumPy-style point and boolean selections
+        are supported as well.
 
         Examples
         --------

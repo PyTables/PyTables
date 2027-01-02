@@ -901,7 +901,8 @@ class BasicTestCase(common.TempFileMixin, common.PyTablesTestCase):
         if common.verbose:
             print("\n", "-=" * 30)
             print(
-                f"Running {self.__class__.__name__}.test13_severalEnableDisable..."
+                "Running "
+                f"{self.__class__.__name__}.test13_severalEnableDisable..."
             )
 
         self.h5file.enable_undo()
@@ -2168,7 +2169,8 @@ class CopyNodeTestCase(common.TempFileMixin, common.PyTablesTestCase):
         if common.verbose:
             print("\n", "-=" * 30)
             print(
-                f"Running {self.__class__.__name__}.test02_copyLeafOverwrite..."
+                "Running "
+                f"{self.__class__.__name__}.test02_copyLeafOverwrite..."
             )
 
         # Enable undo/redo.
@@ -2764,27 +2766,22 @@ class CreateParentsTestCase(common.TempFileMixin, common.PyTablesTestCase):
 
 
 def suite():
-    theSuite = common.unittest.TestSuite()
-    niter = 1
-    # common.heavy = 1  # uncomment this only for testing purposes
+    the_suite = common.unittest.TestSuite()
 
-    for n in range(niter):
-        theSuite.addTest(common.make_suite(BasicTestCase))
-        theSuite.addTest(common.make_suite(PersistenceTestCase))
-        theSuite.addTest(common.make_suite(CreateArrayTestCase))
-        theSuite.addTest(common.make_suite(CreateGroupTestCase))
-        theSuite.addTest(common.make_suite(RenameNodeTestCase))
-        theSuite.addTest(common.make_suite(MoveNodeTestCase))
-        theSuite.addTest(common.make_suite(RemoveNodeTestCase))
-        theSuite.addTest(common.make_suite(CopyNodeTestCase))
-        theSuite.addTest(common.make_suite(AttributesTestCase))
-        theSuite.addTest(common.make_suite(ComplexTestCase))
-        theSuite.addTest(common.make_suite(NotLoggedTestCase))
-        theSuite.addTest(common.make_suite(CreateParentsTestCase))
-    if common.heavy:
-        pass
+    the_suite.addTest(common.make_suite(BasicTestCase))
+    the_suite.addTest(common.make_suite(PersistenceTestCase))
+    the_suite.addTest(common.make_suite(CreateArrayTestCase))
+    the_suite.addTest(common.make_suite(CreateGroupTestCase))
+    the_suite.addTest(common.make_suite(RenameNodeTestCase))
+    the_suite.addTest(common.make_suite(MoveNodeTestCase))
+    the_suite.addTest(common.make_suite(RemoveNodeTestCase))
+    the_suite.addTest(common.make_suite(CopyNodeTestCase))
+    the_suite.addTest(common.make_suite(AttributesTestCase))
+    the_suite.addTest(common.make_suite(ComplexTestCase))
+    the_suite.addTest(common.make_suite(NotLoggedTestCase))
+    the_suite.addTest(common.make_suite(CreateParentsTestCase))
 
-    return theSuite
+    return the_suite
 
 
 if __name__ == "__main__":

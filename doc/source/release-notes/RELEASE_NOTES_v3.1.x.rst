@@ -7,7 +7,7 @@ Bugs fixed
 - Fixed a critical bug that caused an exception at import time.
   The error was triggered when a bug in long-double detection is detected
   in the HDF5 library (see :issue:`275`) and numpy_ does not expose
-  `float96` or `float128`. Closes :issue:`344`.
+  ``float96`` or ``float128``. Closes :issue:`344`.
 - The internal Blosc_ library has been updated to version 1.3.5.
   This fixes a false buffer overrun condition that made c-blosc to fail,
   even if the problem was not real.
@@ -26,7 +26,7 @@ Improvements
   Thanks to Andreas Hilboll.
 - Removed the :file:`examples/nested-iter.py` considered no longer useful.
   Closes :issue:`343`.
-- Better detection of the `-msse2` compiler flag.
+- Better detection of the ``-msse2`` compiler flag.
 
 
 Changes from 3.0 to 3.1.0
@@ -67,9 +67,9 @@ Improvements
   changes`_ section.
   See also :issue:`130`, :issue:`129` :issue:`292` and :issue:`216`.
 - PyTables is now able to detect and use external installations of the Blosc_
-  library (closes :issue:`104`).  If Blosc_ is not found in the system, and the
-  user do not specify a custom installation directory, then it is used an internal
-  copy of the Blosc_ source code.
+  library (closes :issue:`104`).  If Blosc_ is not found in the system,
+  and the user do not specify a custom installation directory,
+  then it is used an internal copy of the Blosc_ source code.
 - Automatically disable extended float support if a buggy version of HDF5
   is detected (see also `Issues with H5T_NATIVE_LDOUBLE`_).
   See also :issue:`275`, :issue:`290` and :issue:`300`.

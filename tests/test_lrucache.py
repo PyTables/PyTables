@@ -20,7 +20,10 @@ class TestObjectCacheUpdateSlot(unittest.TestCase):
     TIMEOUT = 5.0  # seconds; generous for slow CI machines
 
     def _setitem_in_thread(self, cache, key, value, size):
-        """Call cache.setitem in a daemon thread, returning (thread, result)."""
+        """Call cache.setitem in a daemon thread.
+
+        Return (thread, result).
+        """
         result = []
 
         def _run():
@@ -52,7 +55,7 @@ class TestObjectCacheUpdateSlot(unittest.TestCase):
         )
 
     def test_eviction_with_nine_occupied_slots(self):
-        """Same scenario with 9 occupied slots (still < 10, still triggers bug)."""
+        """With 9 occupied slots (still < 10, still triggers bug)."""
         max_size = 1000
         cache = ObjectCache(10, max_size, "test_nine_occupied")
 
@@ -70,7 +73,7 @@ class TestObjectCacheUpdateSlot(unittest.TestCase):
         )
 
     def test_eviction_with_ten_or_more_occupied_slots(self):
-        """With >= 10 occupied slots the original code works; verify no regression."""
+        """With >= 10 occupied slots the original code works."""
         max_size = 2000
         cache = ObjectCache(20, max_size, "test_ten_occupied")
 
@@ -87,7 +90,7 @@ class TestObjectCacheUpdateSlot(unittest.TestCase):
         )
 
     def test_normal_insertion_no_eviction_needed(self):
-        """Basic sanity: insertion that does not exceed maxcachesize must work."""
+        """CHeck that insertion that does not exceed maxcachesize works."""
         cache = ObjectCache(4, 100, "test_no_eviction")
         cache.setitem("k1", "v1", 10)
         cache.setitem("k2", "v2", 10)
@@ -97,9 +100,9 @@ class TestObjectCacheUpdateSlot(unittest.TestCase):
 
 
 def suite():
-    theSuite = unittest.TestSuite()
-    theSuite.addTest(common.make_suite(TestObjectCacheUpdateSlot))
-    return theSuite
+    the_suite = unittest.TestSuite()
+    the_suite.addTest(common.make_suite(TestObjectCacheUpdateSlot))
+    return the_suite
 
 
 if __name__ == "__main__":

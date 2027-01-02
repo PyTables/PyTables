@@ -307,7 +307,8 @@ class OpenFileTestCase(common.TempFileMixin, common.PyTablesTestCase):
         if common.verbose:
             print("\n", "-=" * 30)
             print(
-                f"Running {self.__class__.__name__}.test05b_removeGroupRecursively..."
+                "Running "
+                f"{self.__class__.__name__}.test05b_removeGroupRecursively..."
             )
 
         # Delete a group with leafs
@@ -1270,7 +1271,6 @@ class OpenFileTestCase(common.TempFileMixin, common.PyTablesTestCase):
         self.assertEqual(closed_warnings, [])
 
     def test_del_does_not_evict_newer_registered_node(self):
-        """``_g_del_location`` during deletion keeps a newer node registered."""
         self.h5file.create_array("/", "arr", [1, 2])
         arr = self.h5file.get_node("/arr")
 
@@ -1529,12 +1529,12 @@ class ThreadingTestCase(common.TempFileMixin, common.PyTablesTestCase):
 
         threads = []
         q = queue.Queue()
-        for i in range(10):
+        for _i in range(10):
             t = threading.Thread(target=run, args=(filename, q))
             t.start()
             threads.append(t)
 
-        for i in range(10):
+        for _i in range(10):
             self.assertEqual(q.get(), "OK")
 
         for t in threads:
@@ -2050,7 +2050,8 @@ class FlavorTestCase(common.TempFileMixin, common.PyTablesTestCase):
                 self.assertEqual(
                     node.flavor,
                     tb.flavor.internal_flavor,
-                    f"flavor of node ``{node._v_pathname}`` is not internal: {node.flavor!r}",
+                    f"flavor of node ``{node._v_pathname}`` is not internal: "
+                    f"{node.flavor!r}",
                 )
 
     def test07_restrict_flavors(self):
@@ -2423,10 +2424,10 @@ except tb.HDF5ExtError, e:
     # FAIL: None (tests.test_basics.HDF5ErrorHandling)
     # ----------------------------------------------------------------------
     # Traceback (most recent call last):
-    #   File "/Users/faltet/software/PyTables-upstream/tables/tests/test_basics.py",
+    #   File "~/software/PyTables-upstream/tables/tests/test_basics.py",
     #   line 2231, in test_enable_messages
     #     self.assertIn("HDF5-DIAG", stderr.decode('ascii'))
-    # AssertionError: 'HDF5-DIAG' not found in 'Traceback (most recent call last):\n
+    # AssertionError: 'HDF5-DIAG' not found in 'Traceback (most recent ...):\n
     # symbol not found in flat namespace \'_blosc2_cbuffer_sizes\'\n'
     # As the fix is not clear to me, I prefer to disable it until a more robust
     # path is found.
@@ -2775,33 +2776,31 @@ class TestSysattrCompatibility(common.PyTablesTestCase):
 
 
 def suite():
-    theSuite = common.unittest.TestSuite()
-    niter = 1
+    the_suite = common.unittest.TestSuite()
 
-    for i in range(niter):
-        theSuite.addTest(common.make_suite(OpenFileFailureTestCase))
-        theSuite.addTest(common.make_suite(NodeCacheOpenFile))
-        theSuite.addTest(common.make_suite(NoNodeCacheOpenFile))
-        theSuite.addTest(common.make_suite(DictNodeCacheOpenFile))
-        theSuite.addTest(common.make_suite(CheckFileTestCase))
-        theSuite.addTest(common.make_suite(ThreadingTestCase))
-        theSuite.addTest(common.make_suite(PythonAttrsTestCase))
-        theSuite.addTest(common.make_suite(StateTestCase))
-        theSuite.addTest(common.make_suite(FlavorTestCase))
-        theSuite.addTest(common.make_suite(UnicodeFilename))
-        theSuite.addTest(common.make_suite(PathLikeFilename))
-        theSuite.addTest(common.make_suite(FilePropertyTestCase))
-        theSuite.addTest(common.make_suite(BloscBigEndian))
-        theSuite.addTest(common.make_suite(BloscSubprocess))
-        theSuite.addTest(common.make_suite(HDF5ErrorHandling))
-        theSuite.addTest(common.make_suite(ImportFromSourceTree))
-        theSuite.addTest(common.make_suite(Blosc2LookupFailure))
-        theSuite.addTest(common.make_suite(TestDescription))
-        theSuite.addTest(common.make_suite(TestAtom))
-        theSuite.addTest(common.make_suite(TestCol))
-        theSuite.addTest(common.make_suite(TestSysattrCompatibility))
+    the_suite.addTest(common.make_suite(OpenFileFailureTestCase))
+    the_suite.addTest(common.make_suite(NodeCacheOpenFile))
+    the_suite.addTest(common.make_suite(NoNodeCacheOpenFile))
+    the_suite.addTest(common.make_suite(DictNodeCacheOpenFile))
+    the_suite.addTest(common.make_suite(CheckFileTestCase))
+    the_suite.addTest(common.make_suite(ThreadingTestCase))
+    the_suite.addTest(common.make_suite(PythonAttrsTestCase))
+    the_suite.addTest(common.make_suite(StateTestCase))
+    the_suite.addTest(common.make_suite(FlavorTestCase))
+    the_suite.addTest(common.make_suite(UnicodeFilename))
+    the_suite.addTest(common.make_suite(PathLikeFilename))
+    the_suite.addTest(common.make_suite(FilePropertyTestCase))
+    the_suite.addTest(common.make_suite(BloscBigEndian))
+    the_suite.addTest(common.make_suite(BloscSubprocess))
+    the_suite.addTest(common.make_suite(HDF5ErrorHandling))
+    the_suite.addTest(common.make_suite(ImportFromSourceTree))
+    the_suite.addTest(common.make_suite(Blosc2LookupFailure))
+    the_suite.addTest(common.make_suite(TestDescription))
+    the_suite.addTest(common.make_suite(TestAtom))
+    the_suite.addTest(common.make_suite(TestCol))
+    the_suite.addTest(common.make_suite(TestSysattrCompatibility))
 
-    return theSuite
+    return the_suite
 
 
 if __name__ == "__main__":

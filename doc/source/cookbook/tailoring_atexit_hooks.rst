@@ -1,9 +1,9 @@
 :author: AskJakobsen
 :date: 2012-06-01 09:31:14
 
-========================
-Tailoring `atexit` hooks
-========================
+==========================
+Tailoring ``atexit`` hooks
+==========================
 
 In some situations you may want to tailor the typical messages that PyTables
 outputs::
@@ -60,4 +60,5 @@ then, you won't get the closing messages anymore because the new registered
 function is executed before the existing one.
 If you want the messages back again, just set the verbose parameter to true.
 
-You can also use the `atexit` hooks to perform other cleanup functions as well.
+You can also use the ``atexit`` hooks to perform other cleanup functions as
+well.

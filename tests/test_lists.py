@@ -448,24 +448,22 @@ class GE2ListTestCase(GeneratorTestCase):
 
 
 def suite():
-    theSuite = common.unittest.TestSuite()
-    niter = 1
+    the_suite = common.unittest.TestSuite()
 
-    for i in range(niter):
-        theSuite.addTest(common.make_suite(Basic0DOneTestCase))
-        theSuite.addTest(common.make_suite(Basic0DTwoTestCase))
-        # theSuite.addTest(make_suite(Basic1DZeroTestCase))
-        theSuite.addTest(common.make_suite(Basic1DOneTestCase))
-        theSuite.addTest(common.make_suite(Basic1DTwoTestCase))
-        theSuite.addTest(common.make_suite(Basic1DFourTestCase))
-        theSuite.addTest(common.make_suite(Basic2DTestCase))
-        theSuite.addTest(common.make_suite(Basic10DTestCase))
-        theSuite.addTest(common.make_suite(GI1ListTestCase))
-        theSuite.addTest(common.make_suite(GI2ListTestCase))
-        theSuite.addTest(common.make_suite(GE1ListTestCase))
-        theSuite.addTest(common.make_suite(GE2ListTestCase))
+    the_suite.addTest(common.make_suite(Basic0DOneTestCase))
+    the_suite.addTest(common.make_suite(Basic0DTwoTestCase))
+    # the_suite.addTest(make_suite(Basic1DZeroTestCase))
+    the_suite.addTest(common.make_suite(Basic1DOneTestCase))
+    the_suite.addTest(common.make_suite(Basic1DTwoTestCase))
+    the_suite.addTest(common.make_suite(Basic1DFourTestCase))
+    the_suite.addTest(common.make_suite(Basic2DTestCase))
+    the_suite.addTest(common.make_suite(Basic10DTestCase))
+    the_suite.addTest(common.make_suite(GI1ListTestCase))
+    the_suite.addTest(common.make_suite(GI2ListTestCase))
+    the_suite.addTest(common.make_suite(GE1ListTestCase))
+    the_suite.addTest(common.make_suite(GE2ListTestCase))
 
-    return theSuite
+    return the_suite
 
 
 if __name__ == "__main__":

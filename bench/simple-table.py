@@ -29,9 +29,8 @@ if 1:
     print("chunkshape:", chunkshape)
 
     t0 = time()
-    for i in range(0, N, M):
+    for _i in range(0, N, M):
         table.append(a)
-    # table.append(a[1:-1])
     table.flush()
     print(f"Time for storing: {time() - t0: .3f}s")
 

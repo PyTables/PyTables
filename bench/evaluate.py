@@ -66,7 +66,7 @@ def _compute(result, function, arguments, start=None, stop=None, step=None):
 
         # Compute the slice to be filled in destination
         sl = []
-        for i in range(maindim):
+        for _i in range(maindim):
             sl.append(slice(None, None, None))
         sl.append(slice(start3, stop3, None))
         # Get the values for computing the buffer

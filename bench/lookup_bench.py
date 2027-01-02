@@ -107,7 +107,7 @@ class DB:
         """Fill the array."""
         earray = self.con.root.earray
         arr = self.get_array(0, self.step)
-        for j, i in enumerate(range(0, self.nrows, self.step)):
+        for j, _i in enumerate(range(0, self.nrows, self.step)):
             stop = (j + 1) * self.step
             stop = min(stop, self.nrows)
             # ##arr = self.get_array(i, stop, dtype)
@@ -145,7 +145,7 @@ class DB:
         np.random.seed(rseed)
         np.random.randint(self.nrows)
         ltimes = []
-        for i in range(niter):
+        for _i in range(niter):
             t1 = clock()
             self.do_query(earray, np.random.randint(self.nrows))
             ltimes.append(clock() - t1)
@@ -163,20 +163,23 @@ if __name__ == "__main__":
     import sys
     import getopt
 
-    usage = f"""usage: {sys.argv[0]} [-v] [-m] [-c] [-q] [-x] [-z complevel] [-l complib] [-N niter] [-n nrows] [-d datadir] [-t] type [-s] chunksize
-            -v verbose
-            -m use random values to fill the array
-            -q do a (random) lookup
-            -x choose a different seed for random numbers (i.e. avoid FS cache)
-            -c create the file
-            -z compress with zlib (no compression by default)
-            -l use complib for compression (zlib used by default)
-            -N number of iterations for reading
-            -n sets the number of rows in the array
-            -d directory to save data (default: data.nobackup)
-            -t select the type for array ('int' or 'float'. def 'float')
-            -s select the chunksize for array
-            \n"""
+    name = sys.argv[0]
+    usage = f"""\
+usage: {name} [-v] [-m] [-c] [-q] [-x] [-z complevel] [-l complib] [-N niter]
+        [-n nrows] [-d datadir] [-t] type [-s] chunksize
+    -v verbose
+    -m use random values to fill the array
+    -q do a (random) lookup
+    -x choose a different seed for random numbers (i.e. avoid FS cache)
+    -c create the file
+    -z compress with zlib (no compression by default)
+    -l use complib for compression (zlib used by default)
+    -N number of iterations for reading
+    -n sets the number of rows in the array
+    -d directory to save data (default: data.nobackup)
+    -t select the type for array ('int' or 'float'. def 'float')
+    -s select the chunksize for array
+"""
 
     try:
         opts, pargs = getopt.getopt(sys.argv[1:], "vmcqxz:l:N:n:d:t:s:")
